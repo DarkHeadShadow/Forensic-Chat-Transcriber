@@ -67,6 +67,16 @@ A `verify` sorrendje: audit lánc ellenőrzése → munkapéldányok teljes újr
 
 Új modulok: `video/decoder.py`, `video/continuity.py`, `video/frame_store.py` (PNG és crop), `video/pipeline.py`, `selection/config.py`, `selection/metrics.py`, `selection/selector.py`. Új migráció: `0002_gap_job_link.sql` (gap ↔ feladat).
 
+## M3: layout-felismerés
+
+A `process` a képkocka-lépés után a profil layout-adapterét futtatja a kiválasztott képkockákon. Külön `layout` feladat, saját idempotencia-kulccsal (layout-beállítás + felhasznált képkocka-feladat). A képkocka-PNG hash-ét használat előtt ellenőrzi. Eredmény: `frame_layouts`, buborékonként `observations` (kivágott PNG + hash), alrégiók a `layout_regions` táblában (`0003` migráció). Részletek, mérések és korlátok: [LAYOUT.md](LAYOUT.md).
+
+Új modulok:
+
+- `profile.py`: profilbetöltés (kiválasztás + adapter);
+- `jobs.py`: közös feladat-életciklus, a képkocka-lépés is ezt használja;
+- `layout/model.py`, `layout/signal_android.py`, `layout/generic.py`, `layout/evaluate.py` (mérés annotált mintán), `layout/pipeline.py`.
+
 ## Ügyadatbázis
 
 Séma: `src/engine/fct_engine/storage/sql/0001_initial.sql` (táblánként magyar kommentekkel). Lényeges invariánsok:

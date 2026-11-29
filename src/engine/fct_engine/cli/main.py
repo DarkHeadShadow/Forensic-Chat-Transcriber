@@ -12,7 +12,7 @@ Kimenet:
 
 Korlátozások:
     Implementált parancsok: ``doctor`` (M0), ``case init``, ``ingest``,
-    ``verify`` (M1), ``process`` (M2: csak a képkocka-lépés). Az ``export``
+    ``verify`` (M1), ``process`` (M2 képkocka + M3 layout). Az ``export``
     az M6-ban kerül ide; addig az argparse hibás paraméterként (2-es kód)
     utasítja el.
     A hibákat itt, a CLI határán fordítjuk kilépési kóddá; csak ismert,
@@ -89,12 +89,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_ingest.set_defaults(handler=commands.cmd_ingest)
 
     p_process = sub.add_parser(
-        "process", help="Feldolgozás: képkocka-dekódolás, kiválasztás és mentés (M2)."
+        "process", help="Feldolgozás: képkockák (M2) és layout-elemzés (M3)."
     )
     _add_common(p_process)
     p_process.add_argument("--evidence-id", required=True, help="A feldolgozandó bizonyíték.")
     p_process.add_argument(
-        "--profile", default="generic", help="Feldolgozási profil (alapértelmezés: generic)."
+        "--profile", default="generic",
+        help="Feldolgozási profil: generic vagy signal-android (alapértelmezés: generic)."
     )
     # GPU opt-in későbbi mérföldkő; addig csak a CPU választható (plan.md 3.).
     p_process.add_argument("--device", choices=["cpu"], default="cpu", help="Számítási eszköz.")

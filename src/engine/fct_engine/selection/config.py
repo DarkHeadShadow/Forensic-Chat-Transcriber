@@ -21,7 +21,6 @@ Korlátozások:
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -75,6 +74,11 @@ class SelectionConfig:
         static_min_interval_ms: Nyugalmi állapotban két kiválasztás között
             legalább ennyi idő telik el (500 ms = legfeljebb 2 kép/s,
             plan.md 6.2).
+        roi_top_frac: A vizsgálati sáv (ROI) felett kihagyott rész aránya. A
+            nem görgő fejléc nélkül az átfedés a görgő területhez mérhető
+            (plan.md 6.2: előszűrés kicsinyített ROI-n). Generikus: 0.
+        roi_bottom_frac: A vizsgálati sáv alatt kihagyott rész aránya (pl.
+            beviteli sáv). Generikus: 0.
         truncation_tolerance_ms: Ha az utolsó dekódolt képkocka ennél
             korábban van a konténerben megadott végnél, a streamet csonkoltnak
             tekintjük (gap).
@@ -96,6 +100,8 @@ class SelectionConfig:
     settle_min_change: float = 0.002
     static_min_interval_ms: int = 500
     truncation_tolerance_ms: int = 500
+    roi_top_frac: float = 0.0
+    roi_bottom_frac: float = 0.0
 
     def __post_init__(self) -> None:
         """Ellenőrzi az értékek értelmes tartományát.
@@ -117,6 +123,9 @@ class SelectionConfig:
             problems.append("min_overlap < target_overlap")
         if not -1.0 <= self.cut_hist_correlation <= 1.0:
             problems.append("cut_hist_correlation")
+        if not (0.0 <= self.roi_top_frac and 0.0 <= self.roi_bottom_frac
+                and self.roi_top_frac + self.roi_bottom_frac <= 0.6):
+            problems.append("roi_top_frac / roi_bottom_frac")
         if self.min_shift_px < 0:
             problems.append("min_shift_px")
         if not 2 <= self.local_cell <= self.thumb_width:
@@ -193,17 +202,12 @@ def default_profiles_dir() -> Path:
     return Path(__file__).resolve().parents[4] / "profiles"
 
 
-#: Az elfogadott profilnév mintája (útvonal-bejárás ellen: nincs '/', '..').
-def _valid_profile_name(name: str) -> bool:
-    """Igaz, ha a profilnév csak kisbetűt, számot és kötőjelet tartalmaz."""
-    return bool(name) and all(c.islower() or c.isdigit() or c == "-" for c in name)
-
-
 def load_profile_selection(name: str, profiles_dir: Path | None = None) -> SelectionConfig:
     """Betölti egy profil kiválasztási konfigurációját.
 
-    A profil helye: ``<profilmappa>/<név>/profile.json``, amelynek
-    ``selection`` szakasza tartalmazza a küszöböket.
+    A teljes profil (layout-adapterrel együtt) betöltése a
+    :func:`fct_engine.profile.load_profile` feladata; ez a függvény annak
+    kiválasztási szakaszát adja vissza.
 
     Args:
         name: A profil neve (pl. ``"generic"``).
@@ -215,15 +219,7 @@ def load_profile_selection(name: str, profiles_dir: Path | None = None) -> Selec
     Raises:
         InputError: Érvénytelen név, hiányzó vagy hibás profilfájl.
     """
-    if not _valid_profile_name(name):
-        raise InputError("profile_name_invalid", "Érvénytelen profilnév.", {"profile": name})
-    path = (profiles_dir or default_profiles_dir()) / name / "profile.json"
-    if not path.is_file():
-        raise InputError("profile_not_found", "A profil nem található.", {"path": str(path)})
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise InputError("profile_invalid_json", "A profilfájl nem érvényes JSON.") from exc
-    if not isinstance(data, dict) or data.get("profile") != name:
-        raise InputError("profile_mismatch", "A profilfájl neve nem egyezik.", {"profile": name})
-    return config_from_mapping(data.get("selection", {}))
+    # Helyi import: a profile modul ezt a modult importálja (körkörösség elkerülése).
+    from fct_engine.profile import load_profile
+
+    return load_profile(name, profiles_dir).selection

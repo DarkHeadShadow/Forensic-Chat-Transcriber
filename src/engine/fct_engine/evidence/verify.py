@@ -118,7 +118,7 @@ class VerifyReport:
 
 
 def verify_frames(case: CaseHandle, chunk_size: int = DEFAULT_CHUNK_SIZE) -> FramesCheck:
-    """Ellenőrzi a mentett képkocka-PNG-k meglétét és SHA-256 lenyomatát.
+    """Ellenőrzi a mentett képkocka-PNG-k és buborék-kivágások meglétét és SHA-256 lenyomatát.
 
     A képkocka a forrásmegjelölés része (plan.md 5. szakasz: a pontos PNG
     mindig elérhető); módosulása vagy hiánya a review és az export
@@ -142,7 +142,19 @@ def verify_frames(case: CaseHandle, chunk_size: int = DEFAULT_CHUNK_SIZE) -> Fra
         path = case.root / str(row["png_relpath"])
         if not path.is_file() or hash_file(path, chunk_size=chunk_size).sha256 != row["sha256"]:
             invalid.append(str(row["frame_id"]))
-    return FramesCheck(checked=len(rows), invalid=tuple(invalid))
+    # M3-tól a buborék-kivágások (observation crop) is forrásmegjelölés részei.
+    crops = case.conn.execute(
+        "SELECT o.observation_id, o.crop_relpath, o.crop_sha256 FROM observations o "
+        "JOIN frames f ON f.frame_id = o.frame_id JOIN evidence e ON e.evidence_id = f.evidence_id "
+        "WHERE e.case_id = ? AND o.crop_relpath IS NOT NULL ORDER BY o.rowid",
+        (case.case_id,),
+    ).fetchall()
+    for row in crops:
+        path = case.root / str(row["crop_relpath"])
+        expected = row["crop_sha256"]
+        if not path.is_file() or hash_file(path, chunk_size=chunk_size).sha256 != expected:
+            invalid.append(str(row["observation_id"]))
+    return FramesCheck(checked=len(rows) + len(crops), invalid=tuple(invalid))
 
 
 def _digest_matches(digest: FileDigest, sha256: str, sha512: str | None) -> bool:

@@ -1,0 +1,37 @@
+# `signal-android` profil
+
+Signal Android chatfelvételekhez (álló kép, világos és sötét téma). A JSON nem enged kommentet, ezért a mezők leírása itt található (plan.md 13. szakasz). A küszöbök **szintetikus, nyilvános képernyőképek alapján közelített felületen** kalibráltak (M3); valódi felvételeken (M8 benchmark) újra kell hangolni őket. Az algoritmus és a mérések: [docs/LAYOUT.md](../../docs/LAYOUT.md).
+
+## `selection`
+
+A `generic` profil értékei ([../generic/README.md](../generic/README.md)), két eltéréssel:
+
+| Kulcs | Érték | Miért |
+| --- | --- | --- |
+| `roi_top_frac` | 0,125 | A nem görgő fejléc (állapotsor + eszköztár ≈ 80 dp) kimarad. Így az átfedés a görgő területhez mérhető: ROI nélkül ~0,39, ROI-val 0,52 a mért valós átfedés (cél: 0,5). |
+| `roi_bottom_frac` | 0,1 | A beviteli sáv (≈ 64 dp) kimarad. |
+
+## `layout`
+
+Egység: dp, ahol `d = képszélesség / 360` px/dp. A szín csak kiegészítő jel, a döntés geometriai (plan.md 6.3).
+
+| Kulcs | Jelentés |
+| --- | --- |
+| `bg_delta` | Csatornánkénti eltérés a háttértől, amely fölött a pixel „nem háttér”. |
+| `min_bg_fraction` | A bal és jobb szélső 4 dp-s sáv ekkora része legyen háttérszínű; különben (tapéta, fénykép, színsáv) `unsupported`. |
+| `open_dp` | Nyitó szűrő mérete: eltávolítja a vékony szöveget és ikonokat; az ennél kisebb látható buborékszelet nem ismerhető fel. |
+| `inner_margin_dp`, `ring_dp` | A buborékon belüli elemzés befelé erodált területe (az élsimított szél ne legyen „szöveg”), illetve a kitöltőszín mérésére szolgáló szélső gyűrű. |
+| `header_min_dp`, `header_search_frac`, `header_gap_dp` | Fejléc-keresés: a felső sáv tartalomblokkja, legalább ennyi dp, a határ a blokk utáni hézagban legfeljebb ennyivel lejjebb. |
+| `composer_search_frac`, `composer_gap_dp` | Beviteli sáv keresése alulról. |
+| `min_bubble_h_dp`, `min_bubble_w_dp`, `min_partial_h_dp` | Buborék minimális mérete; a nézetablak szélén levágott darabnál kisebb magasság is elég. |
+| `min_fill_ratio`, `min_partial_fill_ratio` | A befoglaló téglalap kitöltöttsége (lekerekített téglalap ≈ 0,9; levágott rövid darab ≈ 0,7). |
+| `edge_margin_max_dp`, `avatar_edge_margin_max_dp`, `min_opposite_gap_dp` | Irány: kimenő a jobb margóhoz igazodik (≤ 20 dp), bejövő a bal margóhoz (≤ 64 dp, csoportban avatarral), a túloldalon legalább 40 dp szabad. Különben az irány `unknown`. |
+| `partial_edge_tol_dp`, `straight_edge_min` | Csonkoltság: a nézetablak szélét érinti, és az ottani sor kiterjedése ≥ 0,9 (egyenes vágás, nem lekerekített sarok). |
+| `region_delta`, `region_open_dp`, `region_min_h_dp`, `region_min_w_frac`, `quote_uniform_min` | Buboréken belüli alrégiók: a kitöltéstől eltérő, vastag területek; egyszínű → idézet, sokszínű → csatolmány. |
+| `text_delta`, `line_merge_gap_dp` | Szövegpixel a kitöltéssel kontrasztos pixel; sorok a vetület szakaszai. |
+| `footer_cluster_gap_dp`, `footer_right_dp`, `footer_min_left_frac` | Lábléc (idő, kézbesítés): az utolsó sor jobbra zárt, különálló csoportja, nem magasabb a törzssoroknál. |
+| `sender_color_delta` | Feladócímke (csoport, bejövő): színben eltérő vagy telített első sor. |
+| `reaction_delta`, `reaction_search_dp`, `reaction_attach_dp`, `reaction_max_h_dp`, `reaction_max_w_dp` | Reakció: a buborék aljához tapadó kis elem; reakciónyi elem soha nem buborék. |
+| `avatar_max_dp` | Avatar: bal oldali kör, a bejövő buborék aljához igazítva. |
+| `date_center_tol_frac`, `date_max_h_dp` | Dátumelválasztó: buborékon kívüli, középre igazított rövid szöveg. |
+| `max_unknown_fraction` | Ha az ismeretlen irányú buborékok aránya ennél nagyobb: `unsupported`; ha 0-nál nagyobb: `uncertain`. |

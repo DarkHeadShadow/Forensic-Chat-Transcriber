@@ -4,6 +4,22 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M3 (2026-11-29)
+
+- Layout-felismerés: `layout/model.py` (adatmodell, adapter-szerződés), `layout/signal_android.py` (Signal Android, világos/sötét), `layout/generic.py` (generikus mód), `layout/evaluate.py` (mérés annotált mintán), `layout/pipeline.py` (layout-feladat).
+- `profile.py`: profilbetöltés (kiválasztás + layout-adapter); `profiles/signal/profile.json` + leírás; a generikus profil `layout_adapter` kulcsot kapott.
+- `jobs.py`: közös feladat-életciklus (idempotencia, `--resume`, megszakítás, takarítás).
+- `0003_layout.sql`: `frame_layouts`, `layout_regions`, `observations.job_id`; append-only triggerek.
+- Kiválasztás-ROI (`roi_top_frac`, `roi_bottom_frac`).
+- CLI `process`: a képkocka-lépés után layout-lépés; a `verify` a buborék-kivágásokat is ellenőrzi.
+- `docs/LAYOUT.md`; szintetikus Signal-szerű generátor és idegen felületek (`tests/synthetic_signal.py`).
+- Tesztek: 34 új (összesen 194: 193 sikeres, 1 indokoltan kihagyva).
+
+### Módosítva – M3
+
+- `video/pipeline.py`: a közös `jobs` életciklusra épül (viselkedés változatlan, az M2 tesztek változatlanul sikeresek).
+- `selection/config.py`: a profilbetöltés a `profile` modulra delegál.
+
 ### Hozzáadva – M2 (2026-11-29)
 
 - Képkocka-pipeline: `video/decoder.py` (PyAV, fájlobjektumos megnyitás, PTS/time_base, forgatás, VFR), `video/continuity.py` (decode_error, corrupt_frame, timestamp_jump, stream_ended_early), `video/frame_store.py` (veszteségmentes PNG + SHA-256, bbox-ellenőrzött crop), `video/pipeline.py` (feladat, idempotencia, `--resume`, megszakítás, záró hash-ellenőrzés, atomikus véglegesítés).

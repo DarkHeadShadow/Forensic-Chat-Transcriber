@@ -1,6 +1,7 @@
 {
   "profile": "generic",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "layout_adapter": "generic",
   "selection": {
     "thumb_width": 160,
     "sharpness_width": 720,
@@ -17,6 +18,8 @@
     "local_change_threshold": 0.02,
     "settle_min_change": 0.002,
     "static_min_interval_ms": 500,
-    "truncation_tolerance_ms": 500
+    "truncation_tolerance_ms": 500,
+    "roi_top_frac": 0.0,
+    "roi_bottom_frac": 0.0
   }
 }

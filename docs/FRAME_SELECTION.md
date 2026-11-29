@@ -88,7 +88,11 @@ A fázis-korreláció periodikus, ezért fél képmagasságnál nagyobb eltolás
 
 A küszöbök a `profiles/generic/profile.json`-ban vannak, leírásuk a `profiles/generic/README.md`-ben. Valós felvételeken (M8) újrahangolandók.
 
-## 5. Ismert korlátok
+## 5. Vizsgálati sáv (ROI) – M3 kiegészítés
+
+Profilból megadható sáv (`roi_top_frac`, `roi_bottom_frac`), amelyen a metrikák számolódnak. A nem görgő fejléc és beviteli sáv miatt ROI nélkül az átfedés optimistán torzul. Mérés szintetikus Signal-felvételen (720 × 1600 px, 2400 px görgetés): a kiválasztott képkockák valós átfedése a görgő területen ROI nélkül 0,38–0,40, ROI-val 0,52 (cél: 0,5). Hiány emiatt nem maradt el (nagy ugrásnál a becslés megbízhatatlan, és 0 átfedéssel számol), a ROI a pontosságot javítja. Generikus profil: nincs ROI.
+
+## 6. Ismert korlátok
 
 - A mozgásmodell eltolás (görgetés). Nagyítás, forgatás vagy animáció vágásnak vagy változásnak minősülhet. Ez az irány konzervatív: több kiválasztás, esetleg gap.
 - Két azonos témájú chat közti váltás gapet ad (nem vágást). Ez szándékos, a vizsgáló dönt.

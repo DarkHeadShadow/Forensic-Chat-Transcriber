@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** M2 – képkocka-feldolgozás kész (lásd [STATUS.md](STATUS.md)). Chat-felismerés (layout, OCR) még nincs; éles ügyadat feldolgozására nem alkalmas.
+> **Állapot:** M3 – Signal layout-felismerés kész (lásd [STATUS.md](STATUS.md)), szintetikus felületen validálva. OCR még nincs; éles ügyadat feldolgozására nem alkalmas.
 
 ## Dokumentáció
 
@@ -12,6 +12,7 @@ Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból
 - [FCT-arculati-integracio.md](FCT-arculati-integracio.md) – arculati követelmények; állapot: [docs/BRANDING.md](docs/BRANDING.md)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/FORENSIC_POLICY.md](docs/FORENSIC_POLICY.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md), [docs/NAMING.md](docs/NAMING.md)
 - Képkocka-kiválasztás: [docs/FRAME_SELECTION.md](docs/FRAME_SELECTION.md)
+- Layout-felismerés: [docs/LAYOUT.md](docs/LAYOUT.md)
 - Döntések: [docs/adr/](docs/adr/)
 
 ## Gyors kezdés
@@ -30,7 +31,7 @@ $env:FCT_TESSDATA = "$PWD\models\tessdata"     # eng + hun + osd nyelvi adatok
 & $py -m fct_engine doctor                     # környezetfelmérés (0 = rendben, 5 = hiányzó komponens)
 & $py -m fct_engine case init --case-dir D:\FCT-Cases\Demo --name "Demó"
 & $py -m fct_engine ingest --case-dir D:\FCT-Cases\Demo --input .\felvetel.mp4 --sha512
-& $py -m fct_engine process --case-dir D:\FCT-Cases\Demo --evidence-id <UUID> --profile generic
+& $py -m fct_engine process --case-dir D:\FCT-Cases\Demo --evidence-id <UUID> --profile signal-android
 & $py -m fct_engine verify --case-dir D:\FCT-Cases\Demo --check-source
 ```
 

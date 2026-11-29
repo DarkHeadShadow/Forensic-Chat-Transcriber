@@ -29,7 +29,8 @@ from fct_engine.cli.exit_codes import ExitCode
 from fct_engine.evidence.ingest import ingest_file
 from fct_engine.evidence.probe import default_prober
 from fct_engine.evidence.verify import verify_case
-from fct_engine.selection.config import load_profile_selection
+from fct_engine.layout.pipeline import run_layout_job
+from fct_engine.profile import load_profile
 from fct_engine.storage.case import init_case, open_case
 from fct_engine.video.pipeline import run_frame_job
 
@@ -131,7 +132,7 @@ def _make_progress_printer() -> Callable[[int, int], None]:
 
 
 def cmd_process(args: argparse.Namespace) -> ExitCode:
-    """``process``: képkocka-feldolgozás (M2: dekódolás, kiválasztás, mentés, gap).
+    """``process``: képkocka-feldolgozás (M2) és layout-elemzés (M3).
 
     Args:
         args: Feldolgozott argumentumok (``case_dir``, ``evidence_id``,
@@ -140,23 +141,29 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
 
     Returns:
         0 hibátlan feldolgozásnál; 5 (részleges eredmény), ha dekódolási
-        hiba, sérült képkocka vagy csonkolt stream miatt hiány keletkezett.
+        hiba, sérült képkocka vagy csonkolt stream miatt hiány keletkezett,
+        vagy ha egyes képkockák felülete a profilnak nem felelt meg.
     """
     examiner = resolve_examiner(args.examiner)
-    config = load_profile_selection(args.profile)
+    profile = load_profile(args.profile)
     with open_case(Path(args.case_dir), examiner=examiner) as case:
         result = run_frame_job(
             case,
             args.evidence_id,
             examiner=examiner,
-            config=config,
+            config=profile.selection,
             profile=args.profile,
             resume=args.resume,
             stream_index=args.stream_index,
             progress=_make_progress_printer(),
         )
+        # M3: layout-lépés a kész képkocka-feladat kimenetén.
+        layout = run_layout_job(
+            case, args.evidence_id, result.job_id, examiner=examiner, profile=profile,
+            resume=args.resume,
+        )
     if args.json:
-        emit_json(result.to_dict())
+        emit_json({**result.to_dict(), "layout": layout.to_dict()})
     else:
         decoded = result.frames_decoded if result.frames_decoded is not None else "-"
         print(
@@ -168,7 +175,11 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
         )
         for gap in result.gaps:
             print(f"  - {gap.reason}: {gap.start_us} – {gap.end_us} µs ({gap.uncertainty})")
-    return ExitCode.SUCCESS if result.status == "SUCCEEDED" else ExitCode.PARTIAL_RESULT
+        states = ", ".join(f"{k}: {v}" for k, v in sorted(layout.statuses.items())) or "-"
+        print(f"Layout ({args.profile}): {layout.status}; képkockák: {states}; "
+              f"buborékok: {layout.observations}")
+    ok = result.status == "SUCCEEDED" and layout.status == "SUCCEEDED"
+    return ExitCode.SUCCESS if ok else ExitCode.PARTIAL_RESULT
 
 
 def cmd_verify(args: argparse.Namespace) -> ExitCode:

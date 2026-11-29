@@ -37,16 +37,14 @@ Korlátozások:
 from __future__ import annotations
 
 import os
-import shutil
-import stat
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from fct_engine import PIPELINE_ID
-from fct_engine.errors import FctError, InputError, IntegrityError, ProcessingError, UsageError
+from fct_engine.errors import InputError, IntegrityError
 from fct_engine.evidence.hashing import hash_file
+from fct_engine.jobs import CancelledByUser, begin_job, fail_job
 from fct_engine.selection.config import SelectionConfig
 from fct_engine.selection.selector import FrameSelector, Gap
 from fct_engine.storage import audit, db
@@ -129,24 +127,7 @@ class FrameJobResult:
         }
 
 
-class CancelledByUser(Exception):  # noqa: N818 - szándékos név: nem hiba, hanem kért leállás
-    """A felhasználó a feldolgozás leállítását kérte."""
-
-
-def _remove_tree(path: Path) -> None:
-    """Eltávolít egy saját staging/kimeneti mappát (csak olvasható fájlokkal együtt).
-
-    Args:
-        path: A törlendő mappa; csak a pipeline által létrehozott mappára hívható.
-    """
-    if not path.exists():
-        return
-    for item in path.iterdir():
-        os.chmod(item, stat.S_IREAD | stat.S_IWRITE)
-    shutil.rmtree(path)
-
-
-def _load_evidence(case: CaseHandle, evidence_id: str) -> tuple[Path, str, str | None]:
+def load_evidence(case: CaseHandle, evidence_id: str) -> tuple[Path, str, str | None]:
     """Betölti a bizonyíték munkapéldányának útvonalát és lenyomatait.
 
     Raises:
@@ -169,31 +150,6 @@ def _load_evidence(case: CaseHandle, evidence_id: str) -> tuple[Path, str, str |
             {"evidence_id": evidence_id},
         )
     return case.root / str(row["stored_relpath"]), str(row["sha256"]), row["sha512"]
-
-
-def _set_job_status(
-    case: CaseHandle,
-    job_id: str,
-    status: str,
-    *,
-    examiner: str,
-    action: str,
-    error: FctError | None = None,
-    details: dict[str, object] | None = None,
-) -> None:
-    """Frissíti a feladat állapotát, és auditálja egy tranzakcióban."""
-    with db.transaction(case.conn):
-        case.conn.execute(
-            "UPDATE jobs SET status = ?, finished_utc = ?, error_code = ?, error_message = ? "
-            "WHERE job_id = ?",
-            (status, utc_now_iso(), error.code if error else None,
-             error.message if error else None, job_id),
-        )
-        audit.append_event(
-            case.conn, actor=examiner, action=action, object_id=job_id,
-            details={"status": status, "error_code": error.code if error else None,
-                     **(details or {})},
-        )
 
 
 def run_frame_job(
@@ -229,49 +185,18 @@ def run_frame_job(
         InputError / IntegrityError / ProcessingError: lásd a modul leírását.
         CancelledByUser, KeyboardInterrupt: megszakítás; a feladat ``CANCELLED``.
     """
-    evidence_path, expected_sha256, expected_sha512 = _load_evidence(case, evidence_id)
+    evidence_path, expected_sha256, expected_sha512 = load_evidence(case, evidence_id)
     config_hash = config.sha256
 
-    # --- Idempotencia -----------------------------------------------------
-    previous = case.conn.execute(
-        "SELECT job_id, status FROM jobs WHERE evidence_id = ? AND kind = ? AND pipeline_id = ? "
-        "AND config_sha256 = ? ORDER BY created_utc DESC LIMIT 1",
-        (evidence_id, JOB_KIND, PIPELINE_ID, config_hash),
-    ).fetchone()
-    if previous is not None:
-        prev_id, prev_status = str(previous["job_id"]), str(previous["status"])
-        if prev_status in ("SUCCEEDED", "PARTIAL"):
-            return _reuse(case, prev_id, prev_status, examiner)
-        if not resume:
-            raise UsageError(
-                "job_incomplete_resume_required",
-                "Ehhez a bizonyítékhoz és konfigurációhoz van befejezetlen feladat; "
-                "újraindításhoz add meg a --resume kapcsolót.",
-                {"job_id": prev_id, "status": prev_status},
-            )
-        if prev_status == "RUNNING":
-            # Összeomlott futás maradványa: lezárjuk, a staging adatot eldobjuk.
-            _set_job_status(
-                case, prev_id, "FAILED", examiner=examiner, action="process_abandoned",
-                error=ProcessingError("abandoned", "Félbemaradt futás, resume felülírta."),
-            )
-        _remove_tree(case.root / FRAMES_DIR / f"{prev_id}.part")
-
-    # --- Új feladat ----------------------------------------------------------
-    job_id = str(uuid.uuid4())
-    now = utc_now_iso()
-    with db.transaction(case.conn):
-        case.conn.execute(
-            "INSERT INTO jobs (job_id, case_id, evidence_id, kind, status, pipeline_id, "
-            "config_sha256, created_utc, started_utc) VALUES (?, ?, ?, ?, 'RUNNING', ?, ?, ?, ?)",
-            (job_id, case.case_id, evidence_id, JOB_KIND, PIPELINE_ID, config_hash, now, now),
-        )
-        audit.append_event(
-            case.conn, actor=examiner, action="process_start", object_id=job_id,
-            details={"evidence_id": evidence_id, "kind": JOB_KIND, "pipeline_id": PIPELINE_ID,
-                     "profile": profile, "config_sha256": config_hash,
-                     "config": config.to_dict(), "resume": resume},
-        )
+    # --- Idempotencia és indítás (közös feladat-életciklus) -------------------
+    start = begin_job(
+        case, evidence_id, kind=JOB_KIND, config_sha256=config_hash, examiner=examiner,
+        resume=resume, staging_root=case.root / FRAMES_DIR,
+        audit_details={"profile": profile, "config": config.to_dict()},
+    )
+    if start.reused:
+        return _reuse(case, start.job_id, start.status)
+    job_id = start.job_id
 
     staging = case.root / FRAMES_DIR / f"{job_id}.part"
     final_dir = case.root / FRAMES_DIR / job_id
@@ -302,29 +227,17 @@ def run_frame_job(
         os.replace(staging, final_dir)
         db.fsync_directory(final_dir.parent)
         _commit(case, job_id, evidence_id, status, records, gaps, decoded, issues, examiner)
-    except (CancelledByUser, KeyboardInterrupt):
-        _remove_tree(staging)
-        _set_job_status(case, job_id, "CANCELLED", examiner=examiner, action="process_cancelled")
-        raise
-    except FctError as error:
-        _remove_tree(staging)
-        _remove_tree(final_dir)
-        _set_job_status(case, job_id, "FAILED", examiner=examiner, action="process_failed",
-                        error=error)
-        raise
-    except BaseException:
-        # Váratlan hiba: takarítás, a feladat FAILED, a kivétel továbbmegy.
-        _remove_tree(staging)
-        _remove_tree(final_dir)
-        _set_job_status(case, job_id, "FAILED", examiner=examiner, action="process_failed",
-                        error=ProcessingError("unexpected_error", "Váratlan feldolgozási hiba."))
+    except BaseException as error:
+        # Hiba vagy megszakítás: takarítás, a feladat FAILED/CANCELLED, a
+        # kivétel változatlanul továbbmegy.
+        fail_job(case, job_id, examiner, error, staging, final_dir)
         raise
 
     return FrameJobResult(job_id, status, False, decoded, len(records), tuple(gaps), issues)
 
 
-def _reuse(case: CaseHandle, job_id: str, status: str, examiner: str) -> FrameJobResult:
-    """Egy kész feladat eredményét adja vissza újrafeldolgozás nélkül (auditálva)."""
+def _reuse(case: CaseHandle, job_id: str, status: str) -> FrameJobResult:
+    """Egy kész feladat eredményét adja vissza újrafeldolgozás nélkül (a begin_job auditál)."""
     count = int(case.conn.execute(
         "SELECT COUNT(*) FROM frames WHERE job_id = ?", (job_id,)
     ).fetchone()[0])
@@ -334,9 +247,6 @@ def _reuse(case: CaseHandle, job_id: str, status: str, examiner: str) -> FrameJo
         (job_id,),
     ).fetchall()
     gaps = tuple(Gap(r[0], r[1], r[2], str(r[3])) for r in gap_rows)
-    with db.transaction(case.conn):
-        audit.append_event(case.conn, actor=examiner, action="process_reused", object_id=job_id,
-                           details={"status": status})
     return FrameJobResult(job_id, status, True, None, count, gaps, None)
 
 

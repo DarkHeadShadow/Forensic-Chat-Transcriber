@@ -4,6 +4,6 @@ Messenger-felületenkénti profilok (ROI-k, küszöbök, PSM beállítások). A 
 
 | Mappa | Tartalom | Mérföldkő |
 | --- | --- | --- |
-| `signal/` | Signal Android, világos/sötét | M3 |
+| `signal/` | `signal-android`: Signal Android, világos/sötét (szintetikus felületen kalibrálva, lásd docs/LAYOUT.md) | M3 – kész |
 | `viber/`, `whatsapp/` | | M9 |
-| `generic/` | ismeretlen felület, figyelmeztetéssel | M3 |
+| `generic/` | ismeretlen felület: nincs buborékfelismerés, `generic` állapot + figyelmeztetés | M3 – kész |

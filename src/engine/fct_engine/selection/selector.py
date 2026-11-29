@@ -160,6 +160,12 @@ class FrameSelector:
         """
         cfg = self.config
         gray = to_gray(image)
+        # Vizsgálati sáv (ROI): a nem görgő fejléc / beviteli sáv nélkül az
+        # elmozdulás és az átfedés a ténylegesen görgő területhez mérhető.
+        height = gray.shape[0]
+        top = int(height * cfg.roi_top_frac)
+        bottom = height - int(height * cfg.roi_bottom_frac)
+        gray = gray[top:bottom]
         thumb = make_thumb(gray, cfg.thumb_width)
         score = sharpness(gray, cfg.sharpness_width)
         usable = score >= cfg.min_sharpness and not corrupt

@@ -23,6 +23,7 @@ A különbségek 0–1 skálán értendők: 0 = azonos, 1 = maximális eltérés
 | `local_change_threshold` | A legjobban megváltozott cella átlagos különbsége, amely fölött helyi új információt feltételezünk (reakció, időbélyeg, kézbesítési jelzés). A teljes képre átlagolt különbség ezekre vak. | x264 mérés: tömörítési zaj ≤ 0,0054 (CRF 28), időbélyeg ≈ 0,077, reakció ≈ 0,21. |
 | `settle_min_change` | Görgetés megállásakor ennél nagyobb változásnál a megállt képet kiválasztjuk. | |
 | `static_min_interval_ms` | Nyugalmi állapotban két kiválasztás közti minimális idő. | 500 ms = legfeljebb 2 kép/s (plan.md 6.2). |
+| `roi_top_frac`, `roi_bottom_frac` | A vizsgálati sáv (ROI) felett / alatt kihagyott rész aránya; a nem görgő fejléc és beviteli sáv nélkül az átfedés a görgő területhez mérhető (plan.md 6.2). | Generikus: 0 (ismeretlen felület). Signal: 0,125 / 0,1. |
 | `truncation_tolerance_ms` | Ha az utolsó képkocka ennél korábban van a konténer szerinti végnél, a stream csonkoltnak minősül. | |
 
 A betöltő szigorú: ismeretlen kulcs hibát okoz, hogy egy elgépelt küszöbnév ne maradjon csendben hatástalan. A konfiguráció SHA-256 lenyomata a feldolgozási feladat idempotencia-kulcsának része, és bekerül az audit naplóba.
