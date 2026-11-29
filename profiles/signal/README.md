@@ -40,13 +40,13 @@ Egység: dp, ahol `d = képszélesség / 360` px/dp. A szín csak kiegészítő 
 
 | Kulcs | Érték | Jelentés |
 | --- | --- | --- |
-| `engine` | `tesseract` | Az OCR-motor (M4: csak Tesseract; PaddleOCR jóváhagyásra vár, a Windows OCR-ből a magyar nyelv hiányzik). |
-| `languages` | `hun+eng` | Nyelvek (a CLI `--lang hun,eng` felülírhatja). A kód csak `[a-z0-9_]` és `+` karaktert fogad el, mert az érték a Tesseract parancssorába kerül. |
+| `engine` | `tesseract` | Alapértelmezett OCR-motor. A `paddleocr` összehasonlító motor is választható külön környezettel; a `--ocr-engine` felülírhatja a profilértéket. |
+| `languages` | `hun+eng` | Tesseract nyelvei (a CLI `--lang hun,eng` felülírhatja). PaddleOCR-nál ez csak a kérés metaadata: a nyelvi képességet a kiválasztott helyi modell határozza meg. |
 | `variants` | `gray_norm` | Régiónként futtatott előfeldolgozási változat(ok). A benchmark (`benchmark/reports/ocr-2026-11-29.md`) alapján egyetlen `gray_norm`: CER 0,40%, kitalált szöveg 0/180. Több változatnál a nagyobb átlagos bizonyosságú nyer – üres régiónál ez a kitalált szöveget részesítheti előnyben, ezért nem alapértelmezett. |
-| `psm` | törzs 6, feladó 7, lábléc 7, idézet 6 | Tesseract oldalszegmentálás régiófajtánként (6 = szövegblokk, 7 = egy sor), a plan.md 14. szakasza szerint profilban rögzítve. |
-| `oem` | 1 | Csak LSTM motor. |
+| `psm` | törzs 6, feladó 7, lábléc 7, idézet 6 | Tesseract oldalszegmentálás régiófajtánként (6 = szövegblokk, 7 = egy sor), a plan.md 14. szakasza szerint profilban rögzítve. PaddleOCR-nál nem alkalmazott. |
+| `oem` | 1 | Tesseractnál csak LSTM motor; PaddleOCR-nál nem alkalmazott. |
 | `min_confidence` | 60 | Ez alatti átlagos bizonyosságnál `low_confidence` jelzés (review). |
 | `uncertain_word_confidence` | 50 | Ez alatti szóbizonyosságnál a szó bizonytalan (`uncertain_words`). |
 | `region_margin_px` | 4 | A régió köré (a buborékon belül) vett kontextusmargó. |
-| `workers` / `queue_size` | 2 / 32 | Párhuzamos Tesseract-folyamatok és a korlátos sor (plan.md 3. szakasz induló értékei). |
-| `model_sha256` | `hun`, `eng` | Rögzített modell-lenyomatok (`tessdata_fast`). Eltérő modellfájl esetén a feladat el sem indul (`ocr_model_hash_mismatch`). Más modell használatához (pl. `tessdata_best`) a lenyomatot itt kell frissíteni. |
+| `workers` / `queue_size` | 2 / 32 | Párhuzamos Tesseract-folyamatok és a korlátos sor (plan.md 3. szakasz induló értékei). A PaddleOCR worker egyetlen tartós folyamatban sorosítja a kéréseket. |
+| `model_sha256` | `hun`, `eng` | Tesseract: rögzített `tessdata_fast` nyelvi lenyomatok. PaddleOCR-profilnál a kulcsok `det` és `rec`; ezek az adott modell szerepének SHA-256 lenyomatai. Eltérés esetén a feladat el sem indul (`ocr_model_hash_mismatch`). |

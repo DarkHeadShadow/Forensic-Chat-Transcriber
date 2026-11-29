@@ -9,6 +9,7 @@
 
 # --- Python környezet és gyorsítótárak --------------------------------------
 .venv/
+.venv-paddle/
 venv/
 __pycache__/
 *.py[cod]

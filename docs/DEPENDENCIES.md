@@ -1,6 +1,6 @@
 # Függőségek
 
-Állapot: M1, 2026-11-29.
+Állapot: M4, 2026-11-29.
 
 ## Fejlesztői környezet (telepítve, jóváhagyással)
 
@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Python | 3.13.15, workspace `.venv` | A terv 3.12-t jelölt; a gépen nincs, a 3.13 jóváhagyva. |
 | Fejlesztői csomagok | `src/engine/requirements-dev.lock` | pytest 9.2.0, ruff 0.17.6, mypy 2.4.1, **Pillow 13.0.0** (MIT-CMU; M4: TrueType, magyar ékezetes tesztszöveg) és függőségeik; csak a `.venv`-ben. |
+| PaddleOCR-környezet | `src/engine/requirements-paddle.lock`, külön `.venv-paddle` | Python 3.13.15, PaddleOCR 3.7.0, PaddlePaddle 3.3.1; CPU, kizárólag helyi modellekkel. Az OpenCV-függőségütközés miatt nem telepíthető a fő `.venv`-be. |
 | .NET SDK | 10.0.404 | M7-től használjuk. |
 | FFmpeg / ffprobe | 9.0.2 essentials build (gyan.dev), winget `Gyan.FFmpeg.Essentials`, felhasználói hatókör | A winget a telepítő hash-ét ellenőrizte. **Licenc: GPL-3.0** – lásd lent. |
 | Tesseract | 5.5.3.20260724, `C:\Program Files\Tesseract-OCR\` | Előzetesen telepítve; nincs a PATH-on, a `doctor` és az `FCT_TESSERACT` kezeli. |
@@ -39,7 +40,7 @@ Külső program: ffprobe (ingest). A PyAV wheel saját, beépített FFmpeg-et ta
 | --- | --- |
 | Tesseract 5.5.3 (LSTM, `tessdata_fast` hun+eng) | **Használatban** (baseline). Helyi, hálózat nélküli; a modell-lenyomatok a profilban rögzítve. |
 | Windows OCR | **Kizárva:** a gépen csak `en-US` felismerő nyelv érhető el (lekérdezve 2026-11-29); a magyar támogatás nem igazolható (plan.md 14.). |
-| PaddleOCR | **Jóváhagyásra vár.** A Python 3.13-hoz elérhető (paddleocr 3.7.0, paddlepaddle 3.3.1 – csak metaadat lekérdezve). Telepítése nagy függőség, és a modelljeit le kell tölteni (első futáskor automatikusan tenné – ezt ki kell kapcsolni, a modelleket hash-sel, offline kell biztosítani). |
+| PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 | M4-ben telepítve és valódi modellen próbálva, külön `.venv-paddle` környezetben. A PP-OCRv6 medium detektáló és felismerő modellek kizárólag helyi mappából tölthetők be; a forrásellenőrzés tiltva, a hálózat elérhetetlen proxyval korlátozva. |
 | MiniCPM-OCR-HUN | **Tilos** az M10 AI kapuig (plan.md 14.). A meglévő `E:\Projectek\MINICPM_OCR_HUN` projekthez nem nyúltunk. |
 
 A Windows rendszerbetűket (Segoe UI, Arial, Calibri, Tahoma, Verdana, Segoe UI Emoji) csak a tesztek használják, helyben, szintetikus képek rajzolásához; nem kerülnek terjesztésre.
@@ -55,4 +56,30 @@ A Windows rendszerbetűket (Segoe UI, Arial, Calibri, Tahoma, Verdana, Segoe UI 
 | NumPy / Pillow | BSD / MIT-CMU (HPND) | M2 |
 | PaddleOCR | Apache-2.0 | csak összehasonlító jelölt, M4 |
 
-Lockfile: `src/engine/requirements-dev.lock` (verziók). Hash-ellenőrzött offline wheelhouse és SBOM: M8 előtt kötelező.
+### PaddleOCR izolált környezet
+
+Hálózati telepítés csak külön jóváhagyással végezhető. A függőségek a fő
+`.venv`-től elkülönítve települnek:
+
+```powershell
+py -3.13 -m venv .venv-paddle
+.\.venv-paddle\Scripts\python.exe -m pip install -r src\engine\requirements-paddle.lock
+$env:FCT_PADDLE_PYTHON = "$PWD\.venv-paddle\Scripts\python.exe"
+$env:FCT_PADDLE_MODELS = "$PWD\models\paddleocr\official_models"
+```
+
+Helyi modell szerepek és összetett lenyomatok (SHA-256 az `inference.pdiparams`,
+`inference.json` és `inference.yml` fájlhash-einek ASCII `+` összefűzéséről):
+
+| Szerep | Mappa | Összetett SHA-256 |
+| --- | --- | --- |
+| det | `PP-OCRv6_medium_det` | `77e3b941cbac96251ba41c8c2b490cd9e535b9499cad487f26fd023603510641` |
+| rec | `PP-OCRv6_medium_rec` | `f80da2e8ecf0f12e10047793b5048b20c690d83b86fc594391fc195d43f7c5e2` |
+
+A modellek Apache-2.0 licencű PaddleOCR kártyákról származnak; az eredeti
+modellfájlok a `models/` Git-ignore szabálya alatt maradnak. A verziók rögzítése
+nem helyettesíti az M8-ban előírt hash-ellenőrzött offline wheelhouse-t és SBOM-ot.
+
+Általános lockfile-ok: `src/engine/requirements-dev.lock` és
+`src/engine/requirements-paddle.lock` (verziók, Python 3.13). Hash-ellenőrzött
+offline wheelhouse és SBOM: M8 előtt kötelező.

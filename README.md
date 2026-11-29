@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** M4 – OCR (Tesseract baseline) kész (lásd [STATUS.md](STATUS.md)), szintetikus adaton validálva. Üzenet-rekonstrukció még nincs; éles ügyadat feldolgozására nem alkalmas.
+> **Állapot:** M4 – Tesseract baseline és a PaddleOCR-rel végzett motor-összevetés (lásd [STATUS.md](STATUS.md)), szintetikus adaton validálva. Üzenet-rekonstrukció még nincs; éles ügyadat feldolgozására nem alkalmas.
 
 ## Dokumentáció
 
@@ -41,6 +41,10 @@ Minden parancs elfogad `--json` (gépi kimenet) és `--examiner <azonosító>` (
 Teljes minőségkapu (pytest, ruff, mypy; a kihagyott lépéseket külön kiírja): `.\scripts\test.ps1`
 
 Külső programok helye környezeti változóval is megadható: `FCT_FFMPEG`, `FCT_FFPROBE`, `FCT_TESSERACT`, valamint a nyelvi adatoké: `FCT_TESSDATA`.
+
+A PaddleOCR kizárólag összehasonlító motor; külön `.venv-paddle` és helyi
+modellek szükségesek (`FCT_PADDLE_PYTHON`, `FCT_PADDLE_MODELS`). Részletek:
+[docs/OCR.md](docs/OCR.md) és [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
 
 ## Szerkezet
 

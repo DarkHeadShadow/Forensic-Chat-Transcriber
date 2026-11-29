@@ -8,16 +8,16 @@ Cél:
 
 Használat (a repository gyökeréből)::
 
-    .venv/Scripts/python.exe benchmark/run_ocr_benchmark.py [--small]
+    .venv/Scripts/python.exe benchmark/run_ocr_benchmark.py [--small] [--engine paddleocr]
 
 Kimenet:
-    ``benchmark/reports/ocr-<dátum>.json`` és ``.md``.
+    ``benchmark/reports/ocr-<dátum>[-paddleocr][-small].json`` és ``.md``.
 
 Korlátozások:
     - Szintetikus minták Windows rendszerbetűkkel (lásd tests/synthetic_text.py);
       valós felvételek eredménye eltérhet (M8).
-    - Jelenleg egyetlen motor: Tesseract. A PaddleOCR telepítése és modelljeinek
-      letöltése külön jóváhagyásra vár; a Windows OCR-ből a magyar nyelv hiányzik.
+    - A PaddleOCR helyi, külön környezetet és modelleket igényel
+      (``FCT_PADDLE_PYTHON``, ``FCT_PADDLE_MODELS``); hálózatot nem használ.
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ import numpy as np  # noqa: E402
 
 from fct_engine.ocr.engine import OcrConfig  # noqa: E402
 from fct_engine.ocr.metrics import TextScore, score_text  # noqa: E402
+from fct_engine.ocr.paddle_engine import PaddleEngine, create_paddle_engine  # noqa: E402
 from fct_engine.ocr.preprocess import VARIANTS, prepare  # noqa: E402
 from fct_engine.ocr.tesseract import TesseractEngine, create_tesseract_engine  # noqa: E402
 from synthetic_text import OcrSample, build_dataset, fonts_available  # noqa: E402
@@ -51,18 +52,21 @@ from synthetic_text import OcrSample, build_dataset, fonts_available  # noqa: E4
 LANGUAGES = "hun+eng"
 
 
-def peak_working_set_mb(engine: TesseractEngine, image: np.ndarray) -> float | None:
-    """Egy Tesseract-futás csúcs-munkakészlete MiB-ban (Windows API, csak mérésre).
+def peak_working_set_mb(engine: TesseractEngine | PaddleEngine,
+                        image: np.ndarray) -> float | None:
+    """A kiválasztott motor munkafolyamatának csúcs-munkakészlete MiB-ban.
 
-    A ``subprocess.Popen`` belső folyamat-handle-jét a lefutás után is
-    lekérdezzük (a handle a Popen objektum élettartamáig érvényes).
+    A tartós PaddleOCR-folyamat memóriáját a PID alapján olvassuk ki. A
+    Tesseract minden felismeréshez külön folyamatot indít, ezért arra egy
+    reprezentatív mintán külön mérést futtatunk. A mérés csak Windows-on érhető
+    el, és nem része az OCR eredményének vagy az ügyadatoknak.
     """
     if sys.platform != "win32":
         return None
     import ctypes.wintypes as w
 
     class Pmc(ctypes.Structure):
-        """PROCESS_MEMORY_COUNTERS."""
+        """A Windows ``PROCESS_MEMORY_COUNTERS`` szerkezetének mezői."""
 
         _fields_ = [("cb", w.DWORD), ("PageFaultCount", w.DWORD),
                     ("PeakWorkingSetSize", ctypes.c_size_t),
@@ -73,6 +77,8 @@ def peak_working_set_mb(engine: TesseractEngine, image: np.ndarray) -> float | N
     psapi = ctypes.WinDLL("psapi", use_last_error=True)
     psapi.GetProcessMemoryInfo.argtypes = [w.HANDLE, ctypes.POINTER(Pmc), w.DWORD]
     psapi.GetProcessMemoryInfo.restype = w.BOOL
+    if isinstance(engine, PaddleEngine):
+        return engine.peak_working_set_mb
     ok, png = cv2.imencode(".png", image)
     args = engine._base_args() + ["stdin", "stdout", "-l", LANGUAGES, "--psm", "6",  # noqa: SLF001
                                   "-c", "tessedit_create_tsv=1"]
@@ -87,9 +93,17 @@ def peak_working_set_mb(engine: TesseractEngine, image: np.ndarray) -> float | N
     return round(pmc.PeakWorkingSetSize / 2**20, 1)
 
 
-def run(samples: list[OcrSample], variants: list[str], workers: int) -> dict[str, object]:
-    """A mérés futtatása; a nyers eredményeket és az összesítéseket adja vissza."""
-    engine = create_tesseract_engine()
+def run(samples: list[OcrSample], variants: list[str], workers: int,
+        engine_name: str = "tesseract") -> dict[str, object]:
+    """A kiválasztott motor mérése; a nyers eredményeket és összesítéseket adja vissza."""
+    if engine_name == "paddleocr":
+        engine: TesseractEngine | PaddleEngine = create_paddle_engine()
+        effective_workers = 1
+    elif engine_name == "tesseract":
+        engine = create_tesseract_engine()
+        effective_workers = workers
+    else:
+        raise ValueError(f"Ismeretlen OCR-motor: {engine_name}")
     info = engine.info(LANGUAGES)
     config = OcrConfig(page_segmentation=6, engine_mode=1)
     jobs = [(s, v) for v in variants for s in samples]
@@ -105,10 +119,16 @@ def run(samples: list[OcrSample], variants: list[str], workers: int) -> dict[str
                 "hypothesis": result.text, "confidence": result.confidence,
                 "duration_ms": result.duration_ms}
 
-    started = time.perf_counter()
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        rows = list(pool.map(one, jobs))
-    elapsed = time.perf_counter() - started
+    try:
+        started = time.perf_counter()
+        with ThreadPoolExecutor(max_workers=effective_workers) as pool:
+            rows = list(pool.map(one, jobs))
+        elapsed = time.perf_counter() - started
+        probe = max(samples, key=lambda s: s.image.size).image
+        peak_memory = peak_working_set_mb(engine, probe)
+    finally:
+        if isinstance(engine, PaddleEngine):
+            engine.close()
 
     groups: dict[str, dict[str, TextScore]] = defaultdict(lambda: defaultdict(TextScore))
     norm: dict[str, TextScore] = defaultdict(TextScore)
@@ -129,14 +149,13 @@ def run(samples: list[OcrSample], variants: list[str], workers: int) -> dict[str
                             "p95": sorted(durations[v])[int(0.95 * (len(durations[v]) - 1))]}}
         for v in variants
     }
-    probe = max(samples, key=lambda s: s.image.size).image
     return {
         "generated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "engine": {"name": info.engine, "version": info.version, "models": info.models,
                    "languages": LANGUAGES, "psm": config.page_segmentation,
-                   "oem": config.engine_mode, "workers": workers},
+                   "oem": config.engine_mode, "workers": effective_workers},
         "samples": len(samples), "variants": variants, "elapsed_s": round(elapsed, 1),
-        "peak_working_set_mb": peak_working_set_mb(engine, probe),
+        "peak_working_set_mb": peak_memory,
         "summary": summary, "rows": rows,
     }
 
@@ -152,7 +171,7 @@ def markdown(report: dict[str, object]) -> str:
         f"Motor: **{eng['name']} {eng['version']}**, nyelvek `{eng['languages']}`, "
         f"PSM {eng['psm']}, OEM {eng['oem']}, {eng['workers']} worker. "
         f"Minták: {report['samples']}, futásidő: {report['elapsed_s']} s, "
-        f"Tesseract csúcs-munkakészlet: {report['peak_working_set_mb']} MiB.",
+        f"Motor csúcs-munkakészlete: {report['peak_working_set_mb']} MiB.",
         "",
         "Modell-lenyomatok: " + ", ".join(f"`{k}` {v[:16]}…" for k, v in eng["models"].items()),
         "",
@@ -204,6 +223,8 @@ def main() -> int:
     """Belépési pont."""
     parser = argparse.ArgumentParser(description="FCT OCR-összevetés (szintetikus)")
     parser.add_argument("--small", action="store_true", help="Kicsinyített mintakészlet.")
+    parser.add_argument("--engine", choices=["tesseract", "paddleocr"], default="tesseract",
+                        help="OCR-motor (PaddleOCR-hez helyi környezet és modellek szükségesek).")
     parser.add_argument("--variants", default=",".join(VARIANTS))
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", default=str(ROOT / "benchmark" / "reports"))
@@ -211,10 +232,12 @@ def main() -> int:
     if not fonts_available():
         print("Hiányzó rendszerbetűk; a benchmark nem futtatható.", file=sys.stderr)
         return 4
-    report = run(build_dataset(small=args.small), args.variants.split(","), args.workers)
+    report = run(build_dataset(small=args.small), args.variants.split(","), args.workers,
+                 engine_name=args.engine)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"ocr-{datetime.now(UTC):%Y-%m-%d}" + ("-small" if args.small else "")
+    suffix = "-paddleocr" if args.engine == "paddleocr" else ""
+    stem = f"ocr-{datetime.now(UTC):%Y-%m-%d}{suffix}" + ("-small" if args.small else "")
     (out / f"{stem}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1),
                                       encoding="utf-8")
     (out / f"{stem}.md").write_text(markdown(report), encoding="utf-8")

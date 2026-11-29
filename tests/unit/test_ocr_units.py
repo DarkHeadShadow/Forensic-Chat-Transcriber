@@ -129,6 +129,8 @@ def test_parse_tsv() -> None:
 @pytest.mark.parametrize(
     ("data", "code"),
     [({"engine": "paddle"}, "ocr_config_invalid"),
+     ({"engine": "paddleocr", "model_sha256": {"hun": "a" * 64}, "languages": "hun"},
+      "ocr_config_invalid"),
      ({"languages": "hun;rm -rf"}, "ocr_config_invalid"),
      ({"variants": ["nincs"]}, "ocr_config_invalid"),
      ({"psm": {"body": 6}}, "ocr_config_invalid"),
@@ -144,9 +146,18 @@ def test_ocr_settings_validation(data: dict[str, object], code: str) -> None:
 
 def test_language_override() -> None:
     """A ``--lang`` felülírás csak a nyelvet változtatja."""
-    changed = OcrSettings().with_languages("hun")
+    changed = OcrSettings(model_sha256={"hun": "a" * 64, "eng": "b" * 64})
+    changed = changed.with_languages("hun")
     assert changed.languages == "hun" and changed.variants == OcrSettings().variants
     assert changed.sha256 != OcrSettings().sha256
+
+
+def test_paddle_settings_accept_role_pins() -> None:
+    """A PaddleOCR-konfiguráció a detektáló és felismerő modell lenyomatát fogadja."""
+    settings = ocr_settings_from_mapping(
+        {"engine": "paddleocr", "model_sha256": {"det": "a" * 64, "rec": "b" * 64}})
+    assert settings.engine == "paddleocr"
+    assert set(settings.model_sha256) == {"det", "rec"}
 
 
 def test_profile_model_pins_match_installed_models() -> None:

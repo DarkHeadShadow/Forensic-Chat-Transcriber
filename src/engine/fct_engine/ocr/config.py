@@ -24,8 +24,8 @@ from fct_engine.storage.audit import canonical_json
 #: Az ismert régiófajták (a ``layout_regions`` szerint).
 REGION_KINDS = ("body", "sender", "footer", "quote")
 
-#: Támogatott motorok (M4: csak Tesseract; PaddleOCR jóváhagyásra vár).
-ENGINES = ("tesseract",)
+#: Támogatott hagyományos OCR-motorok (a generatív AI nem része az M4-nek).
+ENGINES = ("tesseract", "paddleocr")
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,8 @@ class OcrSettings:
         region_margin_px: A régió köré (a buborékon belül) vett kontextusmargó.
         workers: Párhuzamos OCR-folyamatok száma (plan.md 3.: induló érték 2).
         queue_size: Egyszerre feldolgozásra adott régiók felső száma (32).
-        model_sha256: Nyelvkód → rögzített modell-lenyomat (üres: nincs rögzítés).
+        model_sha256: Motorfüggő modell-lenyomatok (Tesseractnál nyelvkód,
+            PaddleOCR-nál ``det``/``rec`` szerep; üresen nincs rögzítés).
     """
 
     engine: str = "tesseract"
@@ -87,7 +88,16 @@ class OcrSettings:
             bad.append("confidence")
         if self.region_margin_px < 0 or not 1 <= self.workers <= 16 or self.queue_size < 1:
             bad.append("region_margin_px / workers / queue_size")
-        if any(len(v) != 64 for v in self.model_sha256.values()):
+        invalid_pin_keys = (
+            {key for key in self.model_sha256
+             if not LANG_RE.fullmatch(key) or "+" in key}
+            if self.engine == "tesseract"
+            else set(self.model_sha256) - {"det", "rec"}
+        )
+        if (invalid_pin_keys
+                or any(not isinstance(v, str) or len(v) != 64
+                       or any(c not in "0123456789abcdef" for c in v.lower())
+                       for v in self.model_sha256.values())):
             bad.append("model_sha256")
         if bad:
             raise InputError("ocr_config_invalid", "Érvénytelen OCR-beállítás.", {"fields": bad})

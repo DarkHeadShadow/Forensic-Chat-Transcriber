@@ -16,6 +16,10 @@
   - `gray_norm_up2`, `clahe_up2`, `otsu_up2`: ugyanez nagyítással, CLAHE-vel, illetve binarizálással (összehasonlításra).
 - **Piktogram (emoji) kezelés:** a nem-eredeti változatok előtt a telített, sűrű, kitöltés–szöveg színszakaszon kívüli foltokat letakarjuk, és **piktogramként, befoglalóval jelöljük**. A motor így nem talál ki karaktert helyettük (plan.md 6.4).
   - A **feladócímkénél nincs maszkolás**, mert Signalban az színes szöveg. A félkövér színes betűk sűrűsége (0,34–0,6) átfed a tömörített emojiéval, így sűrűség alapján nem választhatók szét.
+- **PaddleOCR-adapter** (`ocr/paddle_engine.py`, `ocr/paddle_worker.py`): 3.7.0 / PaddlePaddle 3.3.1, CPU, elkülönített `.venv-paddle`; a Tesseracttal azonos `OcrEngine` szerződés. Tartós, JSON Lines workerrel fut, a párhuzamos hívásokat sorosítja. A `PP-OCRv6_medium_det` és `PP-OCRv6_medium_rec` modelleket csak a megadott helyi mappából használja; az automatikus modellforrás-ellenőrzés tiltva, HTTP(S) proxy egy elérhetetlen helyi címre állítva. Letöltést a futás nem végez.
+  - A detektáló és felismerő modell szerepenkénti hash-e a `inference.pdiparams`, `inference.json` és `inference.yml` SHA-256 értékeiből képzett SHA-256; a profil `model_sha256.det` / `.rec` kulccsal rögzítheti.
+  - A soronkénti felismerést a közös `OcrWord` sorrekordként tárolja; a motor saját, nem kalibrált pontszáma nem vethető össze a Tesseract bizonyosságával. A `languages`, PSM és OEM csak közös kéréshivatkozás, a tényleges nyelvi képességet a modell határozza meg.
+  - A worker külön folyamatban tartja a Paddle függőségeit, a diagnosztikát stderr-re írja, a protokoll stdouton marad. A memóriaadat a worker és alfolyamatainak Windows `peak_wset` értékeit összegzi; ez külön folyamatok csúcsainak összege, nem pillanatnyi közös RSS.
 - **Mérés** (`ocr/metrics.py`): CER/WER Unicode NFC-vel, nyers és normalizált (gondolatjel, idézőjel, szóköz) összevetés külön. Hibakategóriák: ékezet, kis-/nagybetű, szám, írásjel, betű, kihagyás, betoldás, kitalált szöveg. Ékezet-pontosság. Minden számláló és nevező.
 - **OCR-feladat** (`ocr/pipeline.py`):
   - régiók: a layout buborék-alrégiói (törzs = a szövegsorok uniója, feladó, lábléc, idézet);
@@ -48,6 +52,59 @@ Tesseract csúcs-munkakészlet egy futás alatt: 44,7 MiB. Motor: 5.5.3.20260724
   - Több változatnál a kiválasztás a legnagyobb átlagos bizonyosságot választja. Az üres eredménynek nincs bizonyossága, ezért egy kitalált, de bizonyossággal rendelkező eredmény nyerne.
   - Ez a kockázat a jelenlegi kiválasztási szabálynál fennáll; több változat csak tudatosan, a profilban állítható be.
 
+### PaddleOCR/Tesseract közvetlen részhalmaz-összevetés
+
+Mindkét motor ugyanazt a kicsinyített, 120 mintás szintetikus készletet és a
+`gray_norm` változatot kapta; így a motorok közti különbség azonos mintán
+látható. A részletes, nyers kimenetek: [PaddleOCR](../benchmark/reports/comparison-small/ocr-2026-11-29-paddleocr-small.md) és
+[Tesseract](../benchmark/reports/comparison-small/ocr-2026-11-29-small.md).
+
+| Mérőszám | PaddleOCR 3.7.0 | Tesseract 5.5.3 |
+| --- | ---: | ---: |
+| Minták | 120 | 120 |
+| CER (nyers) | 1,93% (57/2946) | 0,68% (20/2946) |
+| WER | 11,05% | 2,71% |
+| Ékezetes karakter helyes | 363/402 | 402/402 |
+| Pontos egyezés | 93/120 | 106/120 |
+| Üres/csak-emoji mintán kitalált szöveg | 0/12 | 0/12 |
+| Átlagos felismerési idő | 856,4 ms | 208,4 ms |
+| Csúcs-munkakészlet | 500,7 MiB | 44,6 MiB |
+
+A kis mintán is a Tesseract baseline volt jobb; a teljes mérés ezt megerősíti (lent).
+
+### PaddleOCR/Tesseract teljes összevetés (1800 minta, `gray_norm`)
+
+Azonos 1800 mintás készlet, azonos `gray_norm` bemenet. Jelentések: [PaddleOCR](../benchmark/reports/ocr-2026-11-29-paddleocr.md), [Tesseract](../benchmark/reports/ocr-2026-11-29.md).
+
+| Mérőszám | PaddleOCR 3.7.0 (PP-OCRv6 medium) | Tesseract 5.5.3 (tessdata_fast) |
+| --- | ---: | ---: |
+| CER (nyers) | 1,90% (839/44190) | **0,40% (175/44190)** |
+| WER | 10,80% | **1,90%** |
+| Ékezetes betű helyes | 5464/6030 (90,6%) | **6015/6030 (99,75%)** |
+| Pontos egyezés | 1389/1800 | **1657/1800** |
+| Üres/csak-emoji → kitalált szöveg | 0/180 | 0/180 |
+| Átlagos idő / minta | 989 ms | **206 ms** |
+| Csúcs-munkakészlet | 550,7 MiB | **44,7 MiB** |
+
+Kategóriánként (CER, PaddleOCR / Tesseract):
+
+| Kategória | PaddleOCR | Tesseract |
+| --- | ---: | ---: |
+| ékezetes | 3,71% | 0,10% |
+| dátum/idő | 5,12% | 0,02% |
+| szám | **0,00%** | 0,72% |
+| vegyes HU/EN | **0,06%** | 2,03% |
+| többsoros | 0,10% | 0,02% |
+| emoji (szöveg) | 0,00% | 0,59% |
+
+**Következtetés:**
+
+- A PaddleOCR **hibamintázata eltér**: a számokat, a vegyes sorokat és a gondolatjelet jobban olvassa.
+- Magyar ékezetekben viszont **lényegesen gyengébb** (296 ékezethiba: ő/ű → ó/ú/ü jellegű tévesztések, és 489 kihagyás).
+- 4,8-szor lassabb, és 12-szer több memóriát használ.
+- **A profil alapértelmezése Tesseract marad.** A PaddleOCR választható, másodlagos motor (`--ocr-engine paddleocr`), nem automatikus tartalék.
+- A két motor eredményének összevetése az M5 review-sorhoz javaslatként felhasználható, de egyik sem írhatja felül a másikat (plan.md 14.).
+
 ### Végponttól végpontig
 
 Magyar, TrueType-betűs, csoportos, szintetikus Signal-szerű felvétel (1080 × 2400, x264): képkocka → layout → OCR, a nem csonkolt buborékokon a ground truth-hoz mérve.
@@ -63,7 +120,7 @@ Magyar, TrueType-betűs, csoportos, szintetikus Signal-szerű felvétel (1080 ×
 | Motor | Állapot |
 | --- | --- |
 | Tesseract | Használatban (baseline). |
-| PaddleOCR | **Jóváhagyásra vár:** csomag és modellek letöltése szükséges; a modell-letöltés automatikus módját ki kell kapcsolni, és a modelleket hash-sel, offline kell biztosítani. Python 3.13-hoz elérhető (3.7.0 / paddlepaddle 3.3.1). |
+| PaddleOCR | M4-ben integrálva és valódi modellen próbálva, külön `.venv-paddle` környezetben (3.7.0 / 3.3.1). A det/rec modellek helyiek, hash-ellenőrzöttek, futáskor automatikus letöltés nincs. Az 1800 mintás teljes készleten összevetve (lásd fent). |
 | Windows OCR | Kizárva: a gépen csak `en-US` felismerő van, a magyar támogatás nem igazolható. |
 | MiniCPM-OCR-HUN | Tilos az M10 AI kapuig. |
 
@@ -76,6 +133,7 @@ Magyar, TrueType-betűs, csoportos, szintetikus Signal-szerű felvétel (1080 ×
 | Offline futás | A Tesseract helyi program, helyi nyelvi adattal; a motor nem használ hálózatot, és a kód sem nyit kapcsolatot. Hálózat nélküli gépen végzett ellenőrzés: M8 (`verify-offline`). |
 | Hibás modell kezelése | Hiányzó nyelv (`ocr_language_missing`), sérült modell (`ocr_engine_failed`, csendes nyelvkiesés felismerve), eltérő lenyomat (`ocr_model_hash_mismatch`) – mind valódi Tesseracttal tesztelve. |
 | Mock nem helyettesíti a valós tesztet | Az integrációs tesztek valódi Tesseracttal futnak; mock nincs. |
+| PaddleOCR összehasonlítás | **Kész:** 1800 mintán, azonos `gray_norm` bemeneten. Tesseract CER 0,40%, ékezet 99,75%; PaddleOCR CER 1,90%, ékezet 90,6%, de a számokban jobb. |
 
 ## 5. Ismert korlátok
 

@@ -23,6 +23,7 @@ import json
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from fct_engine.cli.exit_codes import ExitCode
@@ -30,6 +31,8 @@ from fct_engine.evidence.ingest import ingest_file
 from fct_engine.evidence.probe import default_prober
 from fct_engine.evidence.verify import verify_case
 from fct_engine.layout.pipeline import run_layout_job
+from fct_engine.ocr.engine import OcrEngine
+from fct_engine.ocr.paddle_engine import create_paddle_engine
 from fct_engine.ocr.pipeline import run_ocr_job
 from fct_engine.ocr.tesseract import create_tesseract_engine
 from fct_engine.profile import load_profile
@@ -138,7 +141,7 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
 
     Args:
         args: Feldolgozott argumentumok (``case_dir``, ``evidence_id``,
-            ``profile``, ``device``, ``stream_index``, ``resume``,
+        ``profile``, ``device``, ``stream_index``, ``ocr_engine``, ``resume``,
             ``examiner``, ``json``).
 
     Returns:
@@ -168,7 +171,14 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
         settings = profile.ocr
         if args.lang:
             settings = settings.with_languages(args.lang.replace(",", "+"))
-        engine = create_tesseract_engine(settings.model_sha256)
+        # A parancssori motorválasztás felülírhatja a profilt. Ilyenkor a
+        # másik motorhoz tartozó modellrögzítéseket nem szabad tévesen átvinni.
+        if args.ocr_engine and args.ocr_engine != settings.engine:
+            settings = replace(settings, engine=args.ocr_engine, model_sha256={})
+        if settings.engine == "tesseract":
+            engine: OcrEngine = create_tesseract_engine(settings.model_sha256)
+        else:
+            engine = create_paddle_engine(settings.model_sha256)
         ocr = run_ocr_job(case, args.evidence_id, layout.job_id, examiner=examiner,
                           engine=engine, settings=settings, resume=args.resume)
     if args.json:

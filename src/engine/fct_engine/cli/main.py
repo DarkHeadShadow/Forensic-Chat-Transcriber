@@ -103,9 +103,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_process.add_argument(
         "--lang", help="OCR-nyelvek (pl. hun,eng); alapértelmezés: a profilé (hun+eng)."
     )
-    # M4: egyetlen motor; a PaddleOCR külön jóváhagyásra vár (docs/OCR.md).
-    p_process.add_argument("--ocr-engine", choices=["tesseract"], default="tesseract",
-                           help="OCR-motor.")
+    # A hiányzó kapcsoló a profilban beállított motort használja; a PaddleOCR
+    # ugyanúgy hagyományos OCR, külön virtuális környezetből futtatva.
+    p_process.add_argument("--ocr-engine", choices=["tesseract", "paddleocr"], default=None,
+                           help="OCR-motor felülírása (alapértelmezés: profil).")
     p_process.add_argument(
         "--resume",
         action="store_true",

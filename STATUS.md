@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-29 · Aktuális mérföldkő: **M4 – lezárva (szintetikus validációval; PaddleOCR-összevetés jóváhagyásra vár), M5 jóváhagyásra vár**
+Utolsó frissítés: 2026-11-29 · Aktuális mérföldkő: **M4 – lezárva; M5 (jóváhagyva, 2026-11-29) folyamatban**
 
 ## Mérföldkő-checklist
 
@@ -8,7 +8,7 @@ Utolsó frissítés: 2026-11-29 · Aktuális mérföldkő: **M4 – lezárva (sz
 - [x] **M1 – Evidence és storage** (commit `f6d199a`)
 - [x] **M2 – Frame pipeline** (commit `11456be`)
 - [x] **M3 – Signal layout** (commit `cf8ab90`; valódi Signal-felvételen nem validált, lásd lent)
-- [x] **M4 – OCR** (Tesseract baseline; PaddleOCR-összevetés folyamatban)
+- [x] **M4 – OCR** (commit `72efc15` + PaddleOCR-összevetés, még nincs commitolva)
 - [ ] M5 – Rekonstrukció
 - [ ] M6 – CLI, keresés, export (benne arculati B7: HTML riport logó)
 - [ ] M7 – C# GUI és IPC (benne arculati integráció B1–B6, lásd docs/BRANDING.md)
@@ -37,7 +37,7 @@ Elfogadási feltételek (plan.md M4):
 | HU ékezetes minták | 1800 mintás benchmark, alapértelmezett `gray_norm`: **CER 0,40%** (normalizálva 0,19%), **ékezet 6015/6030**. Végponttól végpontig (magyar Signal-szerű videó): törzs 9/9, lábléc 9/9, feladó 5/5 pontos, ékezet 64/64. |
 | Offline futás | Helyi motor és nyelvi adat, hálózati kód nincs; hálózat nélküli gépen ellenőrzés: M8. |
 | Hibás modell kezelése | Hiányzó nyelv, sérült modell, eltérő lenyomat – strukturált hiba, valódi Tesseracttal tesztelve. |
-| Motorok összevetése | **Részben:** a Tesseract előfeldolgozási változatai összevetve; **PaddleOCR jóváhagyásra vár** (telepítés + modell-letöltés). A Windows OCR kizárva (nincs magyar nyelv). |
+| Motorok összevetése | **Kész:** Tesseract és PaddleOCR valódi motorral, azonos 1800 mintán (`gray_norm`). Tesseract CER 0,40% / ékezet 6015/6030 / 206 ms / 45 MiB; PaddleOCR CER 1,90% / ékezet 5464/6030 / 989 ms / 551 MiB, de a számokban jobb (0% vs 0,72%). Alapértelmezés: Tesseract; a PaddleOCR választható. A Windows OCR kizárva (nincs magyar nyelv). |
 
 ### Fejlesztés közben talált és javított hibák
 
@@ -95,14 +95,14 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **219 sikeres, 1 kihagyva** (220 teszt), 15 subteszt |
+| pytest | **226 sikeres, 1 kihagyva** (227 teszt), 15 subteszt – FFmpeg-gel és PaddleOCR-ral együtt futtatva (2026-11-30) |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi) |
-| ↳ M4 egységtesztek | `test_ocr_units.py`: CER/WER, NFC, kategóriák, kitalált szöveg, igazítás, előfeldolgozás (változatlan eredeti, determinizmus, polaritás, doboz-visszavetítés), piktogram, TSV, beállítás-ellenőrzés, modell-lenyomat |
-| ↳ M4 integráció | `test_m4_ocr.py`, **valódi Tesseracttal**: motor-azonosság, ékezetes pontosság és kitalálás-mentesség, emoji-jelölés, hiányzó / sérült / eltérő lenyomatú modell, végponttól végpontig magyar Signal-szerű videón |
+| ↳ M4 egységtesztek | `test_ocr_units.py`, `test_paddle_units.py`: CER/WER, NFC, kategóriák, előfeldolgozás, profil-pin, Paddle modellfájl-hash és hibás/hiányzó fájl |
+| ↳ M4 integráció | Tesseract valódi motoros tesztek; `test_m4_paddle.py` valódi PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 környezetben, helyi modellekkel |
 | ruff (D, S, BLE) | hibátlan (src, tests, benchmark) |
-| mypy (strict) | hibátlan, 48 forrásfájl |
+| mypy (strict) | hibátlan, 50 forrásfájl |
 | dotnet | kihagyva (nincs `FCT.sln` – M7) |
-| Teljes OCR-benchmark | `benchmark/run_ocr_benchmark.py`: 1800 minta × 5 változat, 990 s (külön futtatandó, nem része a tesztkapunak) |
+| OCR-benchmark | Tesseract: 1800 × 5 változat; PaddleOCR: 1800 × `gray_norm` (1793 s); 120 mintás közvetlen részhalmaz is. |
 
 Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migráció kommentezve; a profilok `ocr` szakasza leírva (`profiles/*/README.md`); `docs/OCR.md`.
 
@@ -117,8 +117,4 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-M5 (Rekonstrukció) – **csak jóváhagyás után.** Előtte döntés szükséges:
-
-1. az M4 commitja (jóváhagyással);
-2. PaddleOCR: telepíthető-e (nagy csomag + modell-letöltés, offline, hash-sel) az M4 motor-összevetés teljessé tételéhez – vagy halasztás M8-ra;
-3. valódi minták: továbbra sincs (2026-11-29) – a valós validáció az M8-ig nyitott kockázat.
+M5 (Rekonstrukció) – jóváhagyva 2026-11-29-én, folyamatban. Megjegyzés: a PaddleOCR-integrációt és a 120 mintás összevetést egy másik munkamenet készítette (2026-11-29 23:02–23:42); a teljes 1800 mintás futás is lefutott, az eredményt a jelen munkamenet ellenőrizte és dokumentálta, a teljes tesztkaput FFmpeg-gel és PaddleOCR-ral újrafuttatta.
