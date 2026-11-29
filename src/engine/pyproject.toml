@@ -25,8 +25,14 @@ readme = "README.md"
 # 3.12 marad, a ténylegesen támogatott verzió jóváhagyásra vár (STATUS.md).
 requires-python = ">=3.12"
 license = { text = "Proprietary – licenc még nem eldöntött" }
-# M0: nincs futásidejű függőség, a motor csak a standard könyvtárat használja.
-dependencies = []
+# M2-től: időbélyeg-helyes dekódolás (PyAV) és képelemzés (NumPy, OpenCV).
+# Licencek: PyAV BSD-3, NumPy BSD-3, OpenCV Apache-2.0 (docs/DEPENDENCIES.md).
+# A headless OpenCV-t választjuk: nincs GUI-függősége, kisebb és szerveren is fut.
+dependencies = [
+    "av>=19,<20",
+    "numpy>=2.2,<3",
+    "opencv-python-headless>=4.10,<6",
+]
 
 [project.optional-dependencies]
 # Fejlesztői eszközök; telepítésük hálózatot igényel, ezért csak jóváhagyással.

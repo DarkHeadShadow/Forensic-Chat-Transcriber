@@ -61,6 +61,12 @@ Minden elutasítás „ingest_rejected” audit eseményt kap (hibakóddal, tart
 
 A `verify` sorrendje: audit lánc ellenőrzése → munkapéldányok teljes újra-hash-elése → (opcionálisan) eredeti forrás → állapotfrissítés (`VALID`/`INVALID`) és „verify” audit esemény egy tranzakcióban.
 
+## M2: képkocka-feldolgozás
+
+`process --evidence-id … --profile generic`: dekódolás (PyAV, fájlobjektumon át), folytonosság-figyelés, adaptív kiválasztás, PNG-mentés hash-sel, lefedettségi és integritási gapek. Feladatként fut (`jobs`), idempotens, megszakítható, `--resume`-mal újraindítható; a végén a bizonyíték hash-ét újraellenőrzi. Részletek, példák, határesetek és kalibrációs mérések: [FRAME_SELECTION.md](FRAME_SELECTION.md).
+
+Új modulok: `video/decoder.py`, `video/continuity.py`, `video/frame_store.py` (PNG és crop), `video/pipeline.py`, `selection/config.py`, `selection/metrics.py`, `selection/selector.py`. Új migráció: `0002_gap_job_link.sql` (gap ↔ feladat).
+
 ## Ügyadatbázis
 
 Séma: `src/engine/fct_engine/storage/sql/0001_initial.sql` (táblánként magyar kommentekkel). Lényeges invariánsok:

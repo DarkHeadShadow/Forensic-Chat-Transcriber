@@ -4,6 +4,20 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M2 (2026-11-29)
+
+- Képkocka-pipeline: `video/decoder.py` (PyAV, fájlobjektumos megnyitás, PTS/time_base, forgatás, VFR), `video/continuity.py` (decode_error, corrupt_frame, timestamp_jump, stream_ended_early), `video/frame_store.py` (veszteségmentes PNG + SHA-256, bbox-ellenőrzött crop), `video/pipeline.py` (feladat, idempotencia, `--resume`, megszakítás, záró hash-ellenőrzés, atomikus véglegesítés).
+- Kiválasztás: `selection/config.py` (profilból betölthető, szigorúan ellenőrzött küszöbök, konfiguráció-hash), `selection/metrics.py` (élesség, globális és helyi különbség, fázis-korrelációs átfedés, hisztogram), `selection/selector.py` (állapotgép, gapek).
+- `profiles/generic/profile.json` + leírás; `docs/FRAME_SELECTION.md`.
+- `0002_gap_job_link.sql`: gap ↔ feladat kapcsolat.
+- CLI: `process`; a `verify` a képkocka-PNG-ket is ellenőrzi.
+- Futásidejű függőségek: PyAV, NumPy, OpenCV-headless (lockfile frissítve).
+- Tesztek: 65 új (összesen 160: 159 sikeres, 1 indokoltan kihagyva), köztük valódi x264 integráció és memóriamérés.
+
+### Módosítva – M2
+
+- `test_storage.py`: a módosított migráció tesztje több migrációval is helyes.
+
 ### Hozzáadva – M1 (2026-11-29)
 
 - Ügyadatbázis: `storage/sql/0001_initial.sql` (16 tábla, FTS5 ékezethű/ékezetfüggetlen index, append-only és változtathatatlansági triggerek); migrációs motor ellenőrzőösszeggel (`storage/migrations.py`); kapcsolatkezelés WAL/hálózati meghajtó felismeréssel (`storage/db.py`).

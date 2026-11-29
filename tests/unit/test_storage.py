@@ -70,7 +70,10 @@ def test_migrations_idempotent(conn: sqlite3.Connection) -> None:
 def test_changed_migration_detected(conn: sqlite3.Connection) -> None:
     """Ha egy alkalmazott migráció tartalma megváltozik, integritási hibát kapunk."""
     original = migrations.load_migrations()
-    tampered = (migrations.Migration(1, original[0].name, original[0].sql + "\n-- módosítva"),)
+    tampered = (
+        migrations.Migration(1, original[0].name, original[0].sql + "\n-- módosítva"),
+        *original[1:],
+    )
     with pytest.raises(IntegrityError) as info:
         migrations.apply_migrations(conn, tampered)
     assert info.value.code == "migration_checksum_mismatch"

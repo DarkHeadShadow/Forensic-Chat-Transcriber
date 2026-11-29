@@ -21,13 +21,17 @@ import argparse
 import getpass
 import json
 import sys
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 from fct_engine.cli.exit_codes import ExitCode
 from fct_engine.evidence.ingest import ingest_file
 from fct_engine.evidence.probe import default_prober
 from fct_engine.evidence.verify import verify_case
+from fct_engine.selection.config import load_profile_selection
 from fct_engine.storage.case import init_case, open_case
+from fct_engine.video.pipeline import run_frame_job
 
 
 def resolve_examiner(value: str | None) -> str:
@@ -105,6 +109,68 @@ def cmd_ingest(args: argparse.Namespace) -> ExitCode:
     return ExitCode.SUCCESS
 
 
+def _make_progress_printer() -> Callable[[int, int], None]:
+    """Létrehoz egy legfeljebb másodpercenként a stderr-re író haladásjelzőt.
+
+    A haladás a stderr-re kerül, így nem keveredik a stdout gépi (JSON)
+    kimenetével (plan.md 7. szakasz).
+
+    Returns:
+        (dekódolt, kiválasztott) paraméterű visszahívás.
+    """
+    last = [0.0]
+
+    def report(decoded: int, selected: int) -> None:
+        """Kiírja az állást, ha az előző kiírás óta legalább 1 s telt el."""
+        now = time.monotonic()
+        if now - last[0] >= 1.0:
+            last[0] = now
+            print(f"Dekódolva: {decoded} képkocka, kiválasztva: {selected}", file=sys.stderr)
+
+    return report
+
+
+def cmd_process(args: argparse.Namespace) -> ExitCode:
+    """``process``: képkocka-feldolgozás (M2: dekódolás, kiválasztás, mentés, gap).
+
+    Args:
+        args: Feldolgozott argumentumok (``case_dir``, ``evidence_id``,
+            ``profile``, ``device``, ``stream_index``, ``resume``,
+            ``examiner``, ``json``).
+
+    Returns:
+        0 hibátlan feldolgozásnál; 5 (részleges eredmény), ha dekódolási
+        hiba, sérült képkocka vagy csonkolt stream miatt hiány keletkezett.
+    """
+    examiner = resolve_examiner(args.examiner)
+    config = load_profile_selection(args.profile)
+    with open_case(Path(args.case_dir), examiner=examiner) as case:
+        result = run_frame_job(
+            case,
+            args.evidence_id,
+            examiner=examiner,
+            config=config,
+            profile=args.profile,
+            resume=args.resume,
+            stream_index=args.stream_index,
+            progress=_make_progress_printer(),
+        )
+    if args.json:
+        emit_json(result.to_dict())
+    else:
+        decoded = result.frames_decoded if result.frames_decoded is not None else "-"
+        print(
+            f"Feladat: {result.job_id} ({result.status}"
+            f"{', korábbi eredmény újrahasznosítva' if result.reused else ''})\n"
+            f"Dekódolt képkockák: {decoded}\n"
+            f"Kiválasztott képkockák: {result.frames_selected}\n"
+            f"Lefedettségi hiányok: {len(result.gaps)}"
+        )
+        for gap in result.gaps:
+            print(f"  - {gap.reason}: {gap.start_us} – {gap.end_us} µs ({gap.uncertainty})")
+    return ExitCode.SUCCESS if result.status == "SUCCEEDED" else ExitCode.PARTIAL_RESULT
+
+
 def cmd_verify(args: argparse.Namespace) -> ExitCode:
     """``verify``: az ügy integritás-ellenőrzése.
 
@@ -134,5 +200,10 @@ def cmd_verify(args: argparse.Namespace) -> ExitCode:
             if check.source_status != "NOT_CHECKED":
                 line += f" | eredeti forrás: {check.source_status}"
             print(line)
+        frames = report.frames
+        print(
+            f"Mentett képkockák: {frames.checked} ellenőrizve, "
+            f"{len(frames.invalid)} hibás/hiányzó"
+        )
         print("Összegzés: " + ("minden ellenőrzés sikeres" if report.ok else "INTEGRITÁSI HIBA"))
     return ExitCode.SUCCESS if report.ok else ExitCode.INPUT_OR_INTEGRITY_ERROR

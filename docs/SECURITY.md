@@ -1,16 +1,16 @@
 # Biztonság
 
-Állapot: M1. Forrás: plan.md 1., 3. és 8. szakasz.
+Állapot: M2. Forrás: plan.md 1., 3. és 8. szakasz.
 
 ## Követelmények és megvalósítási állapot
 
 | Követelmény | Állapot |
 | --- | --- |
 | Külső program indítása shell nélkül, argumentumlistával, időkorláttal | Megvalósítva: `doctor` (15 s), ffprobe az ingestben (120 s), stdin lezárva |
-| FFmpeg/ffprobe csak fájl bemenet, hálózati protokoll tiltása | ffprobe: megvalósítva (`file:` előtag + `-protocol_whitelist file`); dekódolás: M2 |
-| Rosszindulatú / túl nagy média korlátozása | Méretkorlát (alapértelmezés 64 GiB), üres fájl tiltás, ffprobe időkorlát (M1); dekódolási limitek M2 |
+| FFmpeg/ffprobe csak fájl bemenet, hálózati protokoll tiltása | ffprobe: `file:` előtag + `-protocol_whitelist file`. Dekódolás (M2): a PyAV Python fájlobjektumot kap, nem útvonalat, így semmilyen protokoll nem nyitható. |
+| Rosszindulatú / túl nagy média korlátozása | Méretkorlát (64 GiB), üres fájl tiltás, ffprobe időkorlát (M1). Dekódolás (M2): streamelt, a memória a hossztól független (mérve: 10 s → 65,0 MiB, 60 s → 66,6 MiB); sérült csomag, sérült képkocka és csonkolás kontrolláltan PARTIAL. **Nyitott:** felbontás-/képkockaszám-felső korlát és dekódolási időkorlát (M8 előtt). |
 | Symlink/junction elleni védelem | Megvalósítva az ingestben (a fájl és minden szülőmappa) és az ügymappára; junction valódi teszttel |
-| Útvonalbejárás | A munkapéldány neve `<uuid>.<kiterjesztés>`, a forrásnév nem befolyásolja; export: M6 |
+| Útvonalbejárás | A munkapéldány és a képkocka-PNG neve UUID-ból képződik; a profilnév csak `[a-z0-9-]` lehet; export: M6 |
 | Felülírás elleni védelem | Ügy nem hozható létre nem üres mappában; a másolat kizárólagos létrehozással (`xb`) készül; export: M6 |
 | Nincs vak `except Exception` | ruff `BLE`; a CLI határán csak konkrét típusok (`FctError`, `sqlite3.Error`, `OSError`, `KeyboardInterrupt`) |
 | SQL injection | Paraméterezett lekérdezések; az egyetlen literálos SQL a migrációs verziórekord, kizárólag mintával ellenőrzött belső értékekkel |

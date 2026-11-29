@@ -18,6 +18,8 @@ import subprocess
 import zlib
 from pathlib import Path
 
+import numpy as np
+
 from fct_engine.evidence.probe import Prober, ProbeResult
 
 #: A tesztekben használt vizsgálóazonosító (ékezetes, a Unicode kezelés miatt).
@@ -114,3 +116,121 @@ def make_synthetic_video(ffmpeg_path: str, target: Path, seconds: float = 1.0) -
         timeout=120,
     )
     return target
+
+
+# =============================================================================
+# Szintetikus chat-görgetési videó (M2)
+# =============================================================================
+
+#: A szintetikus „telefonképernyő” (viewport) mérete: szélesség, magasság.
+VIEWPORT = (360, 640)
+
+
+def make_chat_canvas(height: int = 4000, seed: int = 0, dark: bool = False) -> np.ndarray:
+    """Mesterséges chat-felületet rajzol: váltakozó oldalú, szöveges buborékok.
+
+    A szöveg kizárólag generált ("Uzenet 12 ...") – nem valódi chat. A
+    buborékok helyzete a seed-ből determinisztikus, így a tesztek
+    reprodukálhatók.
+
+    Args:
+        height: A teljes (görgethető) vászon magassága pixelben.
+        seed: Véletlenmag a buborékok elrendezéséhez.
+        dark: Sötét téma (vágás-teszthez: jól elkülönülő második felület).
+
+    Returns:
+        ``height × 360 × 3`` BGR kép.
+    """
+    import cv2
+
+    rng = np.random.default_rng(seed)
+    width = VIEWPORT[0]
+    background = (24, 24, 24) if dark else (255, 255, 255)
+    canvas = np.full((height, width, 3), background, dtype=np.uint8)
+    words = ["lorem", "ipsum", "dolor", "sit", "amet", "foto", "holnap", "ok", "rendben",
+             "koszi", "talalkozo", "ora", "perc", "uzenet"]
+    y = 16
+    index = 0
+    while y < height - 80:
+        lines = int(rng.integers(1, 4))
+        texts = [
+            f"Uzenet {index} " + " ".join(rng.choice(words, size=int(rng.integers(2, 4))))
+            for _ in range(lines)
+        ]
+        bubble_h = 14 + 22 * lines
+        bubble_w = int(rng.integers(170, 300))
+        outgoing = bool(index % 2)
+        x = width - bubble_w - 10 if outgoing else 10
+        fill = (235, 200, 120) if outgoing else ((70, 70, 70) if dark else (232, 232, 232))
+        cv2.rectangle(canvas, (x, y), (x + bubble_w, y + bubble_h), fill, thickness=-1)
+        ink = (255, 255, 255) if dark else (20, 20, 20)
+        for i, text in enumerate(texts):
+            cv2.putText(canvas, text, (x + 8, y + 24 + 22 * i), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.5, ink, 1, cv2.LINE_AA)
+        y += bubble_h + 14
+        index += 1
+    return canvas
+
+
+def render_frames_to_video(
+    ffmpeg_path: str, frames: list[np.ndarray], target: Path, fps: int = 30,
+    extra_args: list[str] | None = None,
+) -> Path:
+    """Képkockák sorozatából videót kódol (stdin-en nyers BGR, ffmpeg libx264).
+
+    Args:
+        ffmpeg_path: Az ffmpeg futtatható állomány.
+        frames: Azonos méretű BGR képkockák.
+        target: A kimeneti fájl (.mp4 vagy .mkv).
+        fps: Képkocka/másodperc (CFR).
+        extra_args: További kimeneti ffmpeg argumentumok (pl. VFR szűrő).
+
+    Returns:
+        A létrehozott fájl.
+    """
+    height, width = frames[0].shape[:2]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        ffmpeg_path, "-v", "error", "-y",
+        "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{width}x{height}", "-r", str(fps),
+        "-i", "-",
+        *(extra_args or []),
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv420p",
+        "-g", str(fps), str(target),
+    ]
+    data = b"".join(frame.tobytes() for frame in frames)
+    subprocess.run(command, input=data, check=True, timeout=300)  # noqa: S603
+    return target
+
+
+def scroll_frames(
+    canvas: np.ndarray, offsets: list[int], blur_sigma: dict[int, float] | None = None
+) -> list[np.ndarray]:
+    """A vászonból viewport-kivágásokat készít a megadott görgetési pozíciókban.
+
+    Args:
+        canvas: A teljes chatvászon.
+        offsets: Képkockánkénti függőleges pozíció (a viewport teteje).
+        blur_sigma: Képkockaindex → Gauss-elmosás szigmája (homály szimulálása).
+
+    Returns:
+        A képkockák listája.
+    """
+    import cv2
+
+    height = VIEWPORT[1]
+    frames = []
+    for i, offset in enumerate(offsets):
+        frame = canvas[offset : offset + height].copy()
+        sigma = (blur_sigma or {}).get(i)
+        if sigma:
+            frame = cv2.GaussianBlur(frame, (0, 0), sigma)
+        frames.append(frame)
+    return frames
+
+
+def ramp(start: int, stop: int, count: int) -> list[int]:
+    """Egyenletes görgetés: ``count`` darab pozíció ``start``-tól ``stop``-ig."""
+    if count <= 1:
+        return [stop]
+    return [round(start + (stop - start) * i / (count - 1)) for i in range(count)]

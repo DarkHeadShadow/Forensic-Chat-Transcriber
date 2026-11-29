@@ -14,6 +14,8 @@ Ellenőrzések:
     3. **Eredeti forrás** (opcionális, ``check_source``) – ha az eredeti fájl
        még elérhető, azt is újra-hash-eljük. Az elérhetetlen forrás nem hiba
        (a forrás gyakran külső adathordozón volt), de jelentjük.
+    4. **Mentett képkockák** (M2-től) – minden képkocka-PNG megléte és
+       SHA-256 lenyomata.
 
 Korlátozások:
     A verify maga is auditált művelet (``verify`` esemény) és frissíti a
@@ -60,6 +62,19 @@ class EvidenceCheck:
 
 
 @dataclass(frozen=True)
+class FramesCheck:
+    """A mentett (származtatott) képkockák ellenőrzésének eredménye.
+
+    Attributes:
+        checked: Az ellenőrzött képkockák száma.
+        invalid: A hiányzó vagy eltérő hash-ű képkockák azonosítói.
+    """
+
+    checked: int
+    invalid: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class VerifyReport:
     """A teljes ügy ellenőrzési jelentése.
 
@@ -67,23 +82,27 @@ class VerifyReport:
         case_id: Az ügy azonosítója.
         checks: Bizonyítékonkénti eredmények.
         audit_chain: Az audit lánc ellenőrzésének eredménye.
+        frames: A mentett képkocka-PNG-k ellenőrzése (M2-től).
     """
 
     case_id: str
     checks: tuple[EvidenceCheck, ...]
     audit_chain: audit.ChainCheck
+    frames: FramesCheck = FramesCheck(0, ())
 
     @property
     def ok(self) -> bool:
         """Igaz, ha minden ellenőrzés sikeres.
 
-        Feltétel: ép audit lánc, minden munkapéldány VALID, és egyetlen
-        ellenőrzött eredeti forrás sem tér el.
+        Feltétel: ép audit lánc, minden munkapéldány VALID, egyetlen
+        ellenőrzött eredeti forrás sem tér el, és minden mentett képkocka
+        megvan, változatlan hash-sel.
         """
         return (
             self.audit_chain.ok
             and all(c.status == "VALID" for c in self.checks)
             and all(c.source_status != "MISMATCH" for c in self.checks)
+            and not self.frames.invalid
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -94,7 +113,36 @@ class VerifyReport:
             "ok": self.ok,
             "evidence": [asdict(c) for c in self.checks],
             "audit_chain": asdict(self.audit_chain),
+            "frames": {"checked": self.frames.checked, "invalid": list(self.frames.invalid)},
         }
+
+
+def verify_frames(case: CaseHandle, chunk_size: int = DEFAULT_CHUNK_SIZE) -> FramesCheck:
+    """Ellenőrzi a mentett képkocka-PNG-k meglétét és SHA-256 lenyomatát.
+
+    A képkocka a forrásmegjelölés része (plan.md 5. szakasz: a pontos PNG
+    mindig elérhető); módosulása vagy hiánya a review és az export
+    hitelességét érinti, ezért a verify ezt is jelzi.
+
+    Args:
+        case: A megnyitott ügy.
+        chunk_size: Olvasási blokkméret.
+
+    Returns:
+        Az ellenőrzés eredménye.
+    """
+    invalid: list[str] = []
+    rows = case.conn.execute(
+        "SELECT f.frame_id, f.png_relpath, f.sha256 FROM frames f "
+        "JOIN evidence e ON e.evidence_id = f.evidence_id "
+        "WHERE e.case_id = ? AND f.png_relpath IS NOT NULL ORDER BY f.rowid",
+        (case.case_id,),
+    ).fetchall()
+    for row in rows:
+        path = case.root / str(row["png_relpath"])
+        if not path.is_file() or hash_file(path, chunk_size=chunk_size).sha256 != row["sha256"]:
+            invalid.append(str(row["frame_id"]))
+    return FramesCheck(checked=len(rows), invalid=tuple(invalid))
 
 
 def _digest_matches(digest: FileDigest, sha256: str, sha512: str | None) -> bool:
@@ -172,7 +220,12 @@ def verify_case(
             )
         )
 
-    report = VerifyReport(case_id=case.case_id, checks=tuple(checks), audit_chain=chain)
+    report = VerifyReport(
+        case_id=case.case_id,
+        checks=tuple(checks),
+        audit_chain=chain,
+        frames=verify_frames(case, chunk_size),
+    )
 
     # Az eredmény rögzítése: állapotfrissítés és audit egy tranzakcióban.
     now = utc_now_iso()
@@ -195,6 +248,8 @@ def verify_case(
                 "source_mismatch": [
                     c.evidence_id for c in checks if c.source_status == "MISMATCH"
                 ],
+                "frames_checked": report.frames.checked,
+                "frames_invalid": list(report.frames.invalid),
                 "audit_chain_ok": chain.ok,
                 "audit_first_broken_seq": chain.first_broken_seq,
                 "check_source": check_source,

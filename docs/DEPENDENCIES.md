@@ -25,7 +25,13 @@ A telepített `eng` mérete (4 113 088 bájt) a `tessdata_fast` változatnak fel
 
 ## Futásidejű függőségek
 
-M1-ben a motor **kizárólag a Python standard könyvtárat** használja (sqlite3 FTS5-tel, hashlib, subprocess). Külső program: ffprobe (ingest).
+| Csomag | Verzió | Licenc | Szerep |
+| --- | --- | --- | --- |
+| av (PyAV) | 19.0.2 | BSD-3-Clause | PTS-helyes dekódolás (M2) |
+| numpy | 2.5.5 | BSD-3-Clause (+ beágyazott 0BSD/MIT/Zlib/CC0) | képtömbök |
+| opencv-python-headless | 5.1.0.95 | Apache-2.0 | képmetrikák, PNG kódolás |
+
+Külső program: ffprobe (ingest). A PyAV wheel saját, beépített FFmpeg-et tartalmaz (libavcodec 63.1, FFmpeg 9.0.2); ennek licencét (LGPL/GPL build) és a beépített FFmpeg-ek számát kiadás előtt (M8) ellenőrizni kell. A dekódolás nem a rendszer FFmpeg-jét használja.
 
 ## Licencjelöltek (ellenőrizendő kiadás előtt)
 

@@ -1,14 +1,17 @@
-# FCT – fejlesztői függőségek rögzített verziói (lockfile)
-# Előállítva: 2026-11-29, Python 3.13.15, pip freeze --exclude-editable
-# A futásidejű motor M1-ben is csak a standard könyvtárat használja;
-# ezek kizárólag fejlesztői eszközök (pytest, ruff, mypy és függőségeik).
+# FCT – függőségek rögzített verziói (lockfile)
+# Előállítva: 2026-11-29 (M2), Python 3.13.15, pip freeze --exclude-editable
+# Futásidejű (M2-től): av, numpy, opencv-python-headless – lásd pyproject.toml.
+# Fejlesztői: pytest, ruff, mypy és függőségeik.
 # Offline telepítéshez hash-ellenőrzött wheelhouse M8-ban készül.
 ast_serialize==0.13.1
+av==19.0.2
 colorama==0.4.6
 iniconfig==2.3.1
 librt==0.17.0
 mypy==2.4.1
 mypy_extensions==1.2.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
 packaging==26.4
 pathspec==1.1.1
 pluggy==1.7.0
