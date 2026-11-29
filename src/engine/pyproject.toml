@@ -1,0 +1,54 @@
+# =============================================================================
+# FCT – Forensic Chat Transcriber: Python feldolgozómotor csomagleírója
+#
+# Cél:          az `fct_engine` csomag build-, függőség- és eszközkonfigurációja.
+# Felelősség:   csomagmetaadatok, opcionális fejlesztői függőségek (pytest,
+#               ruff, mypy), valamint a lint/típusellenőrzés szabályai.
+# Korlátozások: M0 állapot – a futásidejű függőséglista szándékosan üres.
+#               Az OpenCV/NumPy/PyAV stb. csak a megfelelő mérföldkőben,
+#               licenc- és offline-ellenőrzés után kerülhet be (plan.md 3. és
+#               14. szakasz). Verziók lockolása a docs/DEPENDENCIES.md szerint.
+# =============================================================================
+
+[build-system]
+# A setuptools a legelterjedtebb, offline wheelhouse-ból is telepíthető backend.
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fct_engine"
+version = "0.0.1"
+description = "Forensic Chat Transcriber – offline chat-videó feldolgozómotor"
+# A setuptools csak a csomaggyökéren belüli fájlt fogad el leírásként.
+readme = "README.md"
+# A terv a 3.12-t jelöli meg; a gépen 3.13 és 3.14 érhető el. Az alsó határ
+# 3.12 marad, a ténylegesen támogatott verzió jóváhagyásra vár (STATUS.md).
+requires-python = ">=3.12"
+license = { text = "Proprietary – licenc még nem eldöntött" }
+# M0: nincs futásidejű függőség, a motor csak a standard könyvtárat használja.
+dependencies = []
+
+[project.optional-dependencies]
+# Fejlesztői eszközök; telepítésük hálózatot igényel, ezért csak jóváhagyással.
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+# Kényelmi belépési pont; a hivatalos hívás továbbra is `python -m fct_engine`.
+fct-engine = "fct_engine.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["fct_engine*"]
+
+[tool.setuptools.package-data]
+# A sémamigrációk a csomag részei, mert a motor futásidőben olvassa őket.
+"fct_engine.storage" = ["sql/*.sql"]
+
+# Megjegyzés: a pytest, ruff és mypy beállításai a repository gyökerében
+# (pytest.ini, ruff.toml, mypy.ini) vannak, mert a plan.md 11. szakasza
+# szerint ezek az eszközök a gyökérből futnak, és a tests/ mappára is
+# vonatkozniuk kell.

@@ -1,0 +1,58 @@
+# FCT – Forensic Chat Transcriber
+
+![FCT logó](assets/logos/FCT-logo-600.png)
+
+Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
+
+> **Állapot:** M1 – bizonyítékkezelés és tárolás kész (lásd [STATUS.md](STATUS.md)). Chat-felismerés még nincs; éles ügyadat feldolgozására nem alkalmas.
+
+## Dokumentáció
+
+- [plan.md](plan.md) – fejlesztési terv és kötelező követelmények
+- [FCT-arculati-integracio.md](FCT-arculati-integracio.md) – arculati követelmények; állapot: [docs/BRANDING.md](docs/BRANDING.md)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/FORENSIC_POLICY.md](docs/FORENSIC_POLICY.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md), [docs/NAMING.md](docs/NAMING.md)
+- Döntések: [docs/adr/](docs/adr/)
+
+## Gyors kezdés
+
+Fejlesztői környezet (egyszer; hálózatot igényel):
+
+```powershell
+.\scripts\bootstrap.ps1 -PythonVersion 3.13 -AllowNetwork
+```
+
+Használat a repository gyökeréből (PowerShell):
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+$env:FCT_TESSDATA = "$PWD\models\tessdata"     # eng + hun + osd nyelvi adatok
+& $py -m fct_engine doctor                     # környezetfelmérés (0 = rendben, 5 = hiányzó komponens)
+& $py -m fct_engine case init --case-dir D:\FCT-Cases\Demo --name "Demó"
+& $py -m fct_engine ingest --case-dir D:\FCT-Cases\Demo --input .\felvetel.mp4 --sha512
+& $py -m fct_engine verify --case-dir D:\FCT-Cases\Demo --check-source
+```
+
+Minden parancs elfogad `--json` (gépi kimenet) és `--examiner <azonosító>` (audit) kapcsolót. Kilépési kódok: 0 siker, 2 hibás paraméter, 3 bemeneti/integritási hiba, 4 feldolgozási hiba, 5 részleges eredmény, 130 megszakítás.
+
+Teljes minőségkapu (pytest, ruff, mypy; a kihagyott lépéseket külön kiírja): `.\scripts\test.ps1`
+
+Külső programok helye környezeti változóval is megadható: `FCT_FFMPEG`, `FCT_FFPROBE`, `FCT_TESSERACT`, valamint a nyelvi adatoké: `FCT_TESSDATA`.
+
+## Szerkezet
+
+```text
+assets/            jóváhagyott arculati csomag (változatlan eredeti, SHA256SUMS)
+contracts/         IPC és export JSON sémák
+docs/              architektúra, irányelvek, ADR-ek
+src/engine/        Python feldolgozómotor (fct_engine)
+src/desktop/       C# WPF felület (M7)
+profiles/          messenger layout profilok (M3-tól)
+tests/             unit / integration / e2e tesztek, szintetikus fixture-ök
+benchmark/         mérési manifest, ground truth, jelentések (M8)
+scripts/           bootstrap, test, verify-offline
+installer/         telepítő (M8, csak jóváhagyással)
+```
+
+## Alapszabályok
+
+Futásidőben nincs hálózati forgalom. Valódi ügyadat, videó, adatbázis, export soha nem kerül a repositoryba. Minden saját forrásfájl magyar nyelvű fejléccel és dokumentációval készül (plan.md 13. szakasz).

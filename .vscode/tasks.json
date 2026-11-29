@@ -1,0 +1,80 @@
+// FCT – VS Code taskok (plan.md 11. szakasz).
+// Minden task shell nélküli "process" típusú, így nem függ a PowerShell
+// execution policy-tól és nem is módosítja azt.
+// A Desktop Build/Test/Run taskok az M7-ben létrejövő FCT.sln-re hivatkoznak;
+// addig szándékosan hibával állnak le (lásd STATUS.md).
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "FCT Doctor",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "fct_engine", "doctor"],
+      "options": { "env": { "PYTHONPATH": "${workspaceFolder}\\src\\engine", "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata" } },
+      "problemMatcher": []
+    },
+    {
+      "label": "FCT Doctor (telepítés nélkül, py launcher)",
+      "type": "process",
+      "command": "py",
+      "args": ["-m", "fct_engine", "doctor"],
+      "options": { "env": { "PYTHONPATH": "${workspaceFolder}\\src\\engine", "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata" } },
+      "problemMatcher": []
+    },
+    {
+      "label": "Python Test",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "pytest", "-q", "-rs"],
+      "options": { "env": { "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata" } },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Python Lint",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "ruff", "check", "src/engine", "tests"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Python Typecheck",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "mypy", "src/engine/fct_engine"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Desktop Build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "src/desktop/FCT.sln"],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Desktop Test",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "src/desktop/FCT.sln", "--no-build"],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Run CLI",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "fct_engine", "--help"],
+      "options": { "env": { "PYTHONPATH": "${workspaceFolder}\\src\\engine", "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata" } },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Desktop",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["run", "--project", "src/desktop/FCT.UI"],
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fct:contracts:export:0",
+  "$comment": "FCT JSON export séma – HELYFOGLALÓ (M0). A tényleges, verziózott séma az M6-ban készül el a plan.md 8. és 15. szakasza szerint: minden üzenetnél review státusz és forráshivatkozás (evidence SHA-256, frame ID, PTS, bbox, relatív crop link, pipeline verzió), valamint manifest. A 0-s verzió szándékosan nem fogad el éles exportot.",
+  "title": "FCT export (placeholder)",
+  "type": "object",
+  "required": ["export_schema_version"],
+  "properties": {
+    "export_schema_version": {
+      "type": "integer",
+      "const": 0
+    }
+  }
+}

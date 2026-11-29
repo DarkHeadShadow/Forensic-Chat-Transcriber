@@ -1,0 +1,39 @@
+// FCT – VS Code hibakereső konfigurációk (plan.md 11. szakasz).
+// A Python konfigurációk a Python Debugger (debugpy) bővítményt igénylik.
+// A WPF konfiguráció az M7-ben létrejövő FCT.UI projektre mutat.
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "FCT CLI: doctor",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fct_engine",
+      "args": ["doctor"],
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "${workspaceFolder}\\src\\engine", "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata" },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "FCT CLI: tetszőleges argumentumok",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "fct_engine",
+      "args": "${command:pickArgs}",
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "${workspaceFolder}\\src\\engine", "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata" },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "FCT Desktop (WPF) – M7-től",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Desktop Build",
+      "program": "${workspaceFolder}\\src\\desktop\\FCT.UI\\bin\\Debug\\net10.0-windows\\FCT.exe",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false
+    }
+  ]
+}

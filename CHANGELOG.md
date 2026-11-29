@@ -1,0 +1,35 @@
+# Változásnapló
+
+A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlását követi; verziózás: SemVer.
+
+## [Nem kiadott]
+
+### Hozzáadva – M1 (2026-11-29)
+
+- Ügyadatbázis: `storage/sql/0001_initial.sql` (16 tábla, FTS5 ékezethű/ékezetfüggetlen index, append-only és változtathatatlansági triggerek); migrációs motor ellenőrzőösszeggel (`storage/migrations.py`); kapcsolatkezelés WAL/hálózati meghajtó felismeréssel (`storage/db.py`).
+- Hash-láncolt audit napló és láncellenőrzés (`storage/audit.py`).
+- Ügymappa létrehozás/megnyitás (`storage/case.py`), atomikus `case.json`.
+- Bizonyítékkezelés: streaming SHA-256/SHA-512 (`evidence/hashing.py`), ffprobe metaadat biztonságos hívással (`evidence/probe.py`), read-only ingest (`evidence/ingest.py`), integritás-ellenőrzés (`evidence/verify.py`).
+- CLI: `case init`, `ingest`, `verify` (`--json`, `--examiner`, `--sha512`, `--check-source`); strukturált hibák (`errors.py`) egységes kilépési kódokkal.
+- Közös külsőprogram-kereső (`external_tools.py`); a `doctor` támogatja az `FCT_TESSDATA` mappát.
+- Tesztek: 72 új teszt (hash, tárolás, audit, ügy, ingest, verify, valódi ffmpeg/ffprobe integráció) – összesen 95, ebből 94 sikeres, 1 indokoltan kihagyva.
+- `.gitattributes`, `src/engine/requirements-dev.lock`.
+
+### Módosítva – M1
+
+- `scripts/test.ps1`: .venv nélkül 4-es kóddal leáll (a részleges unittest-tartalék megszűnt, mert az M1 tesztek pytestet igényelnek); a kihagyott tesztek okát kiírja.
+- VS Code taskok és indítási konfiguráció: `FCT_TESSDATA` beállítása.
+
+### Javítva – M1
+
+- `pyproject.toml`: a csomagleírás a csomaggyökéren belüli `src/engine/README.md`-re hivatkozik (a korábbi `../../README.md` miatt a szerkeszthető telepítés meghiúsult).
+
+### Hozzáadva – M0 (2026-11-29)
+
+- Projektváz a plan.md 4. szakasza szerint.
+- `fct_engine` 0.0.1: `python -m fct_engine doctor [--json]`; egységes kilépési kódok.
+- Konfiguráció: `ruff.toml`, `mypy.ini`, `pytest.ini`, `.editorconfig`, `.gitignore`, VS Code `settings`/`tasks`/`launch`.
+- Szkriptek: `bootstrap.ps1`, `test.ps1`, `verify-offline.ps1` (M8 helyfoglaló).
+- Dokumentáció: README, STATUS, ARCHITECTURE, FORENSIC_POLICY, SECURITY, NAMING, DEPENDENCIES, BRANDING; ADR 0001–0003.
+- IPC boríték sématervezet, export séma helyfoglaló.
+- Jóváhagyott FCT arculati csomag változatlanul az `assets/` mappában, SHA-256 jegyzékkel.

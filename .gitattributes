@@ -1,0 +1,20 @@
+# =============================================================================
+# FCT – .gitattributes
+# A sorvégek rögzítése. Különösen fontos a sémamigrációknál: a motor az
+# SQL fájlok SHA-256 ellenőrzőösszegét tárolja (LF-re normalizálva), így
+# a fájlok egységes kezelése elkerüli a félrevezető eltéréseket.
+# =============================================================================
+* text=auto eol=lf
+*.py   text eol=lf
+*.sql  text eol=lf
+*.md   text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.ps1  text eol=crlf
+# A jóváhagyott arculati csomag bináris; a git semmilyen konverziót nem végezhet rajta.
+*.png  binary
+*.ico  binary
+# Az assets/ teljes tartalma (README és SHA256SUMS is) bájtra változatlan
+# marad: a -text tilt minden sorvég-konverziót, így a SHA256SUMS friss
+# klónban is egyezik (FCT-arculati-integracio.md 6. pont).
+assets/** -text

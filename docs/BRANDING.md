@@ -1,0 +1,51 @@
+# Arculati integráció
+
+Forrás: [FCT-arculati-integracio.md](../FCT-arculati-integracio.md) (a plan.md követelményei az irányadók).
+
+## M0 állapot (2026-11-29)
+
+A grafikus felület (WPF) és a riportgenerálás még nem létezik, ezért a követelmény 12. pontja szerint a tényleges integráció **későbbi feladatként** van rögzítve. M0-ban elvégezve:
+
+- A jóváhagyott csomag (`FCT-arculati-csomag.zip`, integritásellenőrzés hibátlan) **változatlanul** kibontva az [assets/](../assets/) mappába.
+- Az eredeti fájlok SHA-256 jegyzéke: [assets/SHA256SUMS](../assets/SHA256SUMS). A `tests/unit/test_assets_integrity.py` minden tesztfuttatáskor ellenőrzi, hogy egyetlen bájt sem változott (6. pont).
+- A `.gitignore` az `assets/` tartalmát kifejezetten engedélyezi (a többi képfájl ügyadat lehet, ezért tiltott).
+
+## Tartalom
+
+| Fájl | Felhasználás |
+| --- | --- |
+| `assets/icons/FCT.ico` (16–256 px, több felbontás) | EXE ikon, címsor, tálca, asztali parancsikon, telepítő |
+| `assets/icons/FCT-{16…1024}.png`, `FCT-master.png` | szükség szerinti raszteres ikonméretek |
+| `assets/logos/FCT-logo.png`, `-600`, `-1200` | indítókép, főablak, Névjegy, HTML/PDF riport fejléc |
+
+A csomag csak raszteres grafikát tartalmaz, SVG nincs. A 16/24 px ikon lekicsinyített, nem külön optimalizált piktogram.
+
+## Színpaletta (jóváhagyott)
+
+| Szerep | HEX | WPF erőforráskulcs (tervezett) |
+| --- | --- | --- |
+| Fő háttér | `#031426` | `Fct.Brush.Background` |
+| Panelek | `#082B4D` | `Fct.Brush.Panel` |
+| Aktív vezérlők | `#0078D4` | `Fct.Brush.Accent` |
+| Kiemelések | `#00D9FF` | `Fct.Brush.Highlight` |
+| Másodlagos elemek | `#B8E8FF` | `Fct.Brush.Secondary` |
+| Szöveg | `#F2F7FC` | `Fct.Brush.Text` |
+| Ellenőrzött üzenet (`verified`/`corrected`) | `#22C55E` | `Fct.Brush.Status.Verified` |
+| Ellenőrizendő üzenet (`needs_review`/`unreviewed`) | `#F59E0B` | `Fct.Brush.Status.NeedsReview` |
+| Hiba | `#EF4444` | `Fct.Brush.Status.Error` |
+
+Megjegyzés: a plan.md 89. sora miatt a státusz **soha nem csak színnel** jelölt; mellé ikon/szöveg is kerül (akadálymentesség, színtévesztés).
+
+## Későbbi feladatok (ütemezve)
+
+| # | Feladat | Követelmény | Mérföldkő |
+| --- | --- | --- | --- |
+| B1 | `FCT.UI.csproj`: `<ApplicationIcon>` = `FCT.ico`; ikon és logó `Resource`-ként beágyazva (linkelve az `assets/` mappából, másolat nélkül) | 1, 7 | M7 |
+| B2 | `Window.Icon` minden ablakon (címsor, tálca) | 2 | M7 |
+| B3 | Indítókép (splash), főablak fejléc, Névjegy ablak logóval; `Stretch="Uniform"` az arányok megőrzésére | 3, 5 | M7 |
+| B4 | Sötét témában világos logópanel (a logó sötétkék felirata sötét háttéren nem olvasható) | 8 | M7 |
+| B5 | Színpaletta `ResourceDictionary`-ben, világos/sötét témával | paletta | M7 |
+| B6 | DPI-teszt: 100%, 125%, 150%, 200% (és per-monitor DPI), eredmények dokumentálva | 10, 11 | M7 |
+| B7 | HTML riport fejléc logóval – **beágyazott** (data URI vagy relatív, exporttal együtt másolt fájl), külső hivatkozás nélkül | 4, 7 | M6 |
+| B8 | PDF riport fejléc logóval | 4 | PDF export bevezetésekor (M9 után) |
+| B9 | Inno Setup `SetupIconFile`, asztali parancsikon ikon | 2 | M8 (csak jóváhagyott csomagolásnál) |

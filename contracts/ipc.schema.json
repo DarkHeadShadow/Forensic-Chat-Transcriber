@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fct:contracts:ipc:1",
+  "$comment": "FCT IPC üzenetboríték – TERVEZET (M0). C# GUI <-> Python worker, UTF-8 JSON Lines a stdin/stdout-on, soronként egy üzenet. A stderr kizárólag diagnosztika, chat szöveg nélkül. Eltérő schema_version esetén mindkét fél leáll (plan.md 3. szakasz, docs/adr/0001-ipc.md). A payload típusonkénti sémája az M7-ben kerül kidolgozásra.",
+  "title": "FCT IPC envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_id", "job_id", "type", "payload"],
+  "properties": {
+    "schema_version": {
+      "$comment": "Egész szám; csak pontos egyezés fogadható el.",
+      "type": "integer",
+      "const": 1
+    },
+    "request_id": {
+      "$comment": "A kérés UUID-ja; a válaszok és progress üzenetek ezzel hivatkoznak vissza.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "job_id": {
+      "$comment": "A feladat UUID-ja; feladathoz nem kötött üzenetnél (pl. heartbeat) null.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "type": {
+      "$comment": "Az alaptípusok a plan.md 3. szakaszából; a review_* parancsok a 15. szakaszból (M5–M7).",
+      "type": "string",
+      "enum": [
+        "start",
+        "cancel",
+        "progress",
+        "result",
+        "error",
+        "heartbeat",
+        "review_update",
+        "review_approve",
+        "review_add",
+        "review_merge",
+        "review_split",
+        "review_reorder",
+        "review_exclude",
+        "review_revert",
+        "review_history"
+      ]
+    },
+    "payload": {
+      "$comment": "Típusfüggő tartalom; M0-ban még nem specifikált.",
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# =============================================================================
+# FCT – .editorconfig
+# Egységes kódolás és formázás minden szerkesztőben. A terv minden
+# dokumentációra és forrásra UTF-8-at ír elő (plan.md 1. szakasz).
+# =============================================================================
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# PowerShell és Windows-specifikus fájlok: CRLF, mert a Windows PowerShell 5.1
+# és egyes Windows eszközök ezt várják. A PowerShell 5.1 BOM nélküli UTF-8
+# szkriptet ANSI-ként olvas, ezért az ékezetes kommentek miatt BOM kell.
+[*.{ps1,psm1,psd1}]
+end_of_line = crlf
+charset = utf-8-bom
+
+[*.{sln,csproj,props,targets}]
+end_of_line = crlf
+
+[*.{json,jsonc,yml,yaml,xml,xaml,toml}]
+indent_size = 2
+
+[*.md]
+# Markdownban a sorvégi két szóköz sortörést jelent, ezért nem vágjuk le.
+trim_trailing_whitespace = false

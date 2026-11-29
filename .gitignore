@@ -1,0 +1,80 @@
+# =============================================================================
+# FCT – .gitignore
+#
+# Forenzikai alapelv (plan.md 1. és 4. szakasz): valódi ügyadat, videó,
+# adatbázis, export, log és modell SOHA nem kerülhet Gitbe. Kivétel csak a
+# kifejezetten engedélyezett, mesterséges (szintetikus) tesztfixture és a
+# jóváhagyott arculati csomag (assets/).
+# =============================================================================
+
+# --- Python környezet és gyorsítótárak --------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+wheelhouse/
+
+# --- .NET build kimenetek ---------------------------------------------------
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# --- Build és telepítőcsomag -----------------------------------------------
+build/
+dist/
+installer/Output/
+
+# --- Modellek (OCR/AI): csak hash-sel dokumentálva, nem verziókezelve -------
+models/
+*.traineddata
+*.onnx
+*.pdmodel
+*.pdiparams
+*.gguf
+*.safetensors
+
+# --- Ügyadat: ügymappák, adatbázisok, exportok, auditok ---------------------
+cases/
+FCT-Cases/
+case.json
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+exports/
+audit/
+derived/
+tmp/
+
+# --- Média: videók és képek (bizonyíték lehet!) -----------------------------
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.png
+*.jpg
+*.jpeg
+*.heic
+
+# --- Archívumok (pl. a beérkező arculati zip; a kibontott tartalom az assets/-ben van)
+*.zip
+*.7z
+
+# --- Logok ------------------------------------------------------------------
+*.log
+logs/
+
+# --- Kivételek: engedélyezett, nem ügyadat tartalmak ------------------------
+# A jóváhagyott FCT arculati csomag (változatlan eredeti fájlok, SHA256SUMS).
+!assets/**
+# Kizárólag mesterséges, generált fixture-ök (plan.md 4. szakasz).
+!tests/fixtures/synthetic/**

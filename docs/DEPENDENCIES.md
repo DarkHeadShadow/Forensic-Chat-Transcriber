@@ -1,0 +1,41 @@
+# Függőségek
+
+Állapot: M1, 2026-11-29.
+
+## Fejlesztői környezet (telepítve, jóváhagyással)
+
+| Komponens | Verzió / hely | Megjegyzés |
+| --- | --- | --- |
+| Python | 3.13.15, workspace `.venv` | A terv 3.12-t jelölt; a gépen nincs, a 3.13 jóváhagyva. |
+| Fejlesztői csomagok | `src/engine/requirements-dev.lock` | pytest 9.2.0, ruff 0.17.6, mypy 2.4.1 és függőségeik; csak a `.venv`-ben. |
+| .NET SDK | 10.0.404 | M7-től használjuk. |
+| FFmpeg / ffprobe | 9.0.2 essentials build (gyan.dev), winget `Gyan.FFmpeg.Essentials`, felhasználói hatókör | A winget a telepítő hash-ét ellenőrizte. **Licenc: GPL-3.0** – lásd lent. |
+| Tesseract | 5.5.3.20260724, `C:\Program Files\Tesseract-OCR\` | Előzetesen telepítve; nincs a PATH-on, a `doctor` és az `FCT_TESSERACT` kezeli. |
+| Tesseract nyelvi adatok | `models/tessdata/` (Gitből kizárva), `FCT_TESSDATA` | A rendszermappa írása admin jogot igényelne, ezt a terv tiltja. |
+
+### Tesseract nyelvi adatok (tessdata_fast)
+
+| Fájl | Forrás | SHA-256 |
+| --- | --- | --- |
+| `eng.traineddata` | a Tesseract telepítés másolata | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
+| `osd.traineddata` | a Tesseract telepítés másolata | `9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff` |
+| `hun.traineddata` | `github.com/tesseract-ocr/tessdata_fast` (main), letöltve 2026-11-29 | `35067e7cfe102dcdc953f9a758fdfaa6296b17a1ee6d874ee780fa306430b9fb` |
+
+A telepített `eng` mérete (4 113 088 bájt) a `tessdata_fast` változatnak felel meg, ezért a `hun` is abból származik. A `tessdata_best` összevetése M4 feladat (CER mérés).
+
+## Futásidejű függőségek
+
+M1-ben a motor **kizárólag a Python standard könyvtárat** használja (sqlite3 FTS5-tel, hashlib, subprocess). Külső program: ffprobe (ingest).
+
+## Licencjelöltek (ellenőrizendő kiadás előtt)
+
+| Komponens | Licenc (várható) | Megjegyzés |
+| --- | --- | --- |
+| Tesseract | Apache-2.0 | nyelvi adatok: Apache-2.0 |
+| FFmpeg | LGPL-2.1+ / GPL build-től függően | **A jelenlegi fejlesztői build GPL-3.0.** Terjesztéshez LGPL build (pl. BtbN „lgpl” változat) vagy kifejezett licencdöntés kell – M8. |
+| PyAV | BSD-3-Clause | az FFmpeg licencét örökli a bináris |
+| OpenCV | Apache-2.0 | `opencv-python-headless` javasolt (M2) |
+| NumPy / Pillow | BSD / MIT-CMU (HPND) | M2 |
+| PaddleOCR | Apache-2.0 | csak összehasonlító jelölt, M4 |
+
+Lockfile: `src/engine/requirements-dev.lock` (verziók). Hash-ellenőrzött offline wheelhouse és SBOM: M8 előtt kötelező.

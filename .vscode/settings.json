@@ -1,0 +1,33 @@
+// FCT – VS Code munkaterület-beállítások (JSONC: a VS Code itt engedi a kommentet).
+// Az interpreter a workspace .venv-je (plan.md 11. szakasz); amíg a .venv nem
+// készül el (jóváhagyásra vár), a VS Code választót kér.
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": ["tests"],
+  "python.analysis.extraPaths": ["src/engine"],
+  // A Tesseract nyelvi adatai (eng, osd, hun) a repón belüli, Gitből kizárt
+  // models/tessdata mappában vannak (rendszermappa írása admin jogot kérne).
+  "terminal.integrated.env.windows": {
+    "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata"
+  },
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  // Ügyadat és nagy bináris fájlok ne kerüljenek a keresési indexbe.
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/.ruff_cache": true
+  },
+  "search.exclude": {
+    ".venv": true,
+    "**/bin": true,
+    "**/obj": true
+  },
+  "[python]": {
+    "editor.rulers": [100]
+  }
+}

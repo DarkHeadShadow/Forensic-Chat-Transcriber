@@ -1,0 +1,72 @@
+# Architektúra
+
+Állapot: M0 vázlat. A részletek mérföldkövenként bővülnek.
+
+## Rétegek
+
+```text
+┌──────────────────────────────┐      JSON Lines (stdin/stdout, UTF-8)      ┌──────────────────────────────┐
+│  FCT.UI (C# WPF, MVVM)       │  ───────────────────────────────────────▶  │  fct_engine (Python worker)  │
+│  FCT.Core / FCT.Data         │  ◀───────────────────────────────────────  │  cli · ipc · review          │
+│  csak read-only SQLite       │        stderr: csak diagnosztika           │  evidence · video · selection│
+└──────────────────────────────┘                                             │  layout · ocr · reconstruction│
+               │ read-only                                                   │  storage · export            │
+               ▼                                                             └──────────────┬───────────────┘
+        <ügymappa>/db/case.sqlite  ◀──────────── egyetlen író ──────────────────────────────┘
+```
+
+- **C# WPF (.NET 10):** ügykezelés, feladatvezérlés, keresés, review felület. Nem ír SQL-t.
+- **Python worker (`fct_engine`):** minden feldolgozás és minden adatbázis-írás.
+- **Döntések:** [ADR 0001 – IPC](adr/0001-ipc.md), [ADR 0002 – tárolás](adr/0002-storage.md), [ADR 0003 – offline](adr/0003-offline.md).
+
+## Python alcsomagok és mérföldkövek
+
+| Alcsomag | Felelősség | Mérföldkő |
+| --- | --- | --- |
+| `cli` | CLI parancsok, kilépési kódok, `doctor` | M0 (doctor), M6 (többi) |
+| `evidence` | read-only ingest, streaming hash, verify | M1 |
+| `storage` | SQLite séma, migrációk, audit hash-lánc, FTS5 | M1 |
+| `video` | ffprobe, PTS-helyes dekódolás, VFR, forgatás | M2 |
+| `selection` | adaptív képkocka-kiválasztás, coverage gap | M2 |
+| `layout` | messenger profil adapterek (Signal Android) | M3 |
+| `ocr` | `OcrEngine` protokoll, Tesseract adapter | M4 |
+| `reconstruction` | szekvenciaillesztés, partial merge, gaps | M5 |
+| `review` | kézi javítás műveleti API | M5–M6 |
+| `export` | JSON/CSV/TXT/HTML, manifest | M6 |
+| `ipc` | JSON Lines worker protokoll | M7 |
+
+## Működő elemek (M0–M1)
+
+- `python -m fct_engine doctor [--json]` – környezetfelmérés (Python, FFmpeg, ffprobe, Tesseract + `hun`/`eng`, `FCT_TESSDATA`). Kilépés: 0 = rendben, 5 = hiányzó komponens.
+- Külső program keresési sorrendje (`external_tools.py`): `FCT_<NÉV>` környezeti változó → PATH → ismert Windows telepítési hely. Hibás explicit beállításnál nincs csendes visszaesés.
+- `case init` / `ingest` / `verify` (M1) – lásd lent.
+
+Közös modulok: `errors.py` (strukturált hibák: `code`, magyar `message`, `details`, kilépési kód), `timestamps.py` (UTC ISO 8601), `external_tools.py`.
+
+## M1: bizonyíték-import folyamat
+
+```text
+forrás (read-only)
+  │ 1. útvonal-ellenőrzés: link/junction (szülőmappákra is), típus, üres, méretkorlát
+  │ 2. ffprobe a forráson  (file: előtag, -protocol_whitelist file, időkorlát)
+  │ 3. másolás + SHA-256/512 egy menetben → <ügy>/tmp/<uuid>.part  (kizárólagos létrehozás, fsync)
+  │ 4. forrás-stabilitás: méret + mtime előtte/utána
+  │ 5. másolat független újra-hash-elése, egyeztetés
+  │ 6. duplikátum (azonos SHA-256 az ügyben) → meglévő azonosító, audit „ingest_duplicate”
+  │ 7. os.replace → <ügy>/evidence/<uuid>.<ext>, csak olvasható attribútum
+  ▼ 8. evidence rekord + audit „ingest” egy tranzakcióban (hiba → a másolat törlődik)
+```
+
+Minden elutasítás „ingest_rejected” audit eseményt kap (hibakóddal, tartalom nélkül).
+
+A `verify` sorrendje: audit lánc ellenőrzése → munkapéldányok teljes újra-hash-elése → (opcionálisan) eredeti forrás → állapotfrissítés (`VALID`/`INVALID`) és „verify” audit esemény egy tranzakcióban.
+
+## Ügyadatbázis
+
+Séma: `src/engine/fct_engine/storage/sql/0001_initial.sql` (táblánként magyar kommentekkel). Lényeges invariánsok:
+
+- `observations`, `ocr_attempts`, `review_events`, `audit_events`: append-only (trigger).
+- `evidence`: nem törölhető; azonosító mezői (hash, méret, név, útvonal, ffprobe JSON) nem módosíthatók, csak `integrity_status` és `last_verified_utc`.
+- `messages.revision` + `review_events.revision_before/after` (+1): az M5–M6 optimistic concurrency alapja.
+- FTS5: `messages_fts` (ékezethű) és `messages_fts_folded` (ékezetfüggetlen) – mindkettő tesztelve.
+- Migráció: számozott, SHA-256 ellenőrzőösszeggel; megváltozott alkalmazott migráció → integritási hiba; ismeretlen újabb séma → leállás.

@@ -1,0 +1,34 @@
+# =============================================================================
+# FCT – ruff lint konfiguráció (repository gyökér)
+#
+# Cél: egységes stílus-, docstring- és biztonsági ellenőrzés a saját Python
+#      kódra (src/engine) és a tesztekre (tests).
+# A docstring szabályok (D) kötelezőek: plan.md 13. szakasz szerint a
+# dokumentáltság ellenőrzése a CI része, hiányos dokumentációval a
+# mérföldkő nem zárható le.
+# =============================================================================
+
+line-length = 100
+target-version = "py312"
+src = ["src/engine", "tests"]
+
+[lint]
+select = [
+    "E", "F", "W",  # pycodestyle + pyflakes alapszabályok
+    "I",            # importsorrend
+    "B",            # bugbear: gyakori hibaminták
+    "UP",           # modern Python szintaxis
+    "D",            # docstringek kötelező megléte és formája
+    "BLE",          # vak `except Exception` tiltása (plan.md 1. szakasz)
+    "S",            # bandit: biztonsági minták (pl. shell=True tiltása)
+]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+# Tesztekben az assert elvárt, a subprocess hívás kontrollált argumentumlistával történik.
+"tests/**" = ["S101", "S603"]
+# A doctor szándékosan külső programokat indít, de mindig shell nélkül,
+# argumentumlistával és timeouttal (lásd a modul kommentjeit).
+"src/engine/fct_engine/cli/doctor.py" = ["S603"]
