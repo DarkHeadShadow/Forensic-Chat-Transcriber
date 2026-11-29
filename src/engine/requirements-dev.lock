@@ -1,7 +1,7 @@
 # FCT – függőségek rögzített verziói (lockfile)
-# Előállítva: 2026-11-29 (M2), Python 3.13.15, pip freeze --exclude-editable
-# Futásidejű (M2-től): av, numpy, opencv-python-headless – lásd pyproject.toml.
-# Fejlesztői: pytest, ruff, mypy és függőségeik.
+# Előállítva: 2026-11-29 (M4), Python 3.13.15, pip freeze --exclude-editable
+# Futásidejű: av, numpy, opencv-python-headless – lásd pyproject.toml.
+# Fejlesztői: pytest, ruff, mypy, pillow (M4: TrueType tesztszöveg) és függőségeik.
 # Offline telepítéshez hash-ellenőrzött wheelhouse M8-ban készül.
 ast_serialize==0.13.1
 av==19.0.2
@@ -14,6 +14,7 @@ numpy==2.5.5
 opencv-python-headless==5.1.0.95
 packaging==26.4
 pathspec==1.1.1
+pillow==13.0.0
 pluggy==1.7.0
 Pygments==2.21.0
 pytest==9.2.0

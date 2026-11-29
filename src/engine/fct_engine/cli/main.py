@@ -12,7 +12,7 @@ Kimenet:
 
 Korlátozások:
     Implementált parancsok: ``doctor`` (M0), ``case init``, ``ingest``,
-    ``verify`` (M1), ``process`` (M2 képkocka + M3 layout). Az ``export``
+    ``verify`` (M1), ``process`` (M2 képkocka + M3 layout + M4 OCR). Az ``export``
     az M6-ban kerül ide; addig az argparse hibás paraméterként (2-es kód)
     utasítja el.
     A hibákat itt, a CLI határán fordítjuk kilépési kóddá; csak ismert,
@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ingest.set_defaults(handler=commands.cmd_ingest)
 
     p_process = sub.add_parser(
-        "process", help="Feldolgozás: képkockák (M2) és layout-elemzés (M3)."
+        "process", help="Feldolgozás: képkockák (M2), layout (M3) és OCR (M4)."
     )
     _add_common(p_process)
     p_process.add_argument("--evidence-id", required=True, help="A feldolgozandó bizonyíték.")
@@ -100,6 +100,12 @@ def build_parser() -> argparse.ArgumentParser:
     # GPU opt-in későbbi mérföldkő; addig csak a CPU választható (plan.md 3.).
     p_process.add_argument("--device", choices=["cpu"], default="cpu", help="Számítási eszköz.")
     p_process.add_argument("--stream-index", type=int, help="Kifejezetten választott videóstream.")
+    p_process.add_argument(
+        "--lang", help="OCR-nyelvek (pl. hun,eng); alapértelmezés: a profilé (hun+eng)."
+    )
+    # M4: egyetlen motor; a PaddleOCR külön jóváhagyásra vár (docs/OCR.md).
+    p_process.add_argument("--ocr-engine", choices=["tesseract"], default="tesseract",
+                           help="OCR-motor.")
     p_process.add_argument(
         "--resume",
         action="store_true",

@@ -7,7 +7,7 @@
 | Komponens | Verzió / hely | Megjegyzés |
 | --- | --- | --- |
 | Python | 3.13.15, workspace `.venv` | A terv 3.12-t jelölt; a gépen nincs, a 3.13 jóváhagyva. |
-| Fejlesztői csomagok | `src/engine/requirements-dev.lock` | pytest 9.2.0, ruff 0.17.6, mypy 2.4.1 és függőségeik; csak a `.venv`-ben. |
+| Fejlesztői csomagok | `src/engine/requirements-dev.lock` | pytest 9.2.0, ruff 0.17.6, mypy 2.4.1, **Pillow 13.0.0** (MIT-CMU; M4: TrueType, magyar ékezetes tesztszöveg) és függőségeik; csak a `.venv`-ben. |
 | .NET SDK | 10.0.404 | M7-től használjuk. |
 | FFmpeg / ffprobe | 9.0.2 essentials build (gyan.dev), winget `Gyan.FFmpeg.Essentials`, felhasználói hatókör | A winget a telepítő hash-ét ellenőrizte. **Licenc: GPL-3.0** – lásd lent. |
 | Tesseract | 5.5.3.20260724, `C:\Program Files\Tesseract-OCR\` | Előzetesen telepítve; nincs a PATH-on, a `doctor` és az `FCT_TESSERACT` kezeli. |
@@ -32,6 +32,17 @@ A telepített `eng` mérete (4 113 088 bájt) a `tessdata_fast` változatnak fel
 | opencv-python-headless | 5.1.0.95 | Apache-2.0 | képmetrikák, PNG kódolás |
 
 Külső program: ffprobe (ingest). A PyAV wheel saját, beépített FFmpeg-et tartalmaz (libavcodec 63.1, FFmpeg 9.0.2); ennek licencét (LGPL/GPL build) és a beépített FFmpeg-ek számát kiadás előtt (M8) ellenőrizni kell. A dekódolás nem a rendszer FFmpeg-jét használja.
+
+## OCR-motorok (M4)
+
+| Motor | Állapot |
+| --- | --- |
+| Tesseract 5.5.3 (LSTM, `tessdata_fast` hun+eng) | **Használatban** (baseline). Helyi, hálózat nélküli; a modell-lenyomatok a profilban rögzítve. |
+| Windows OCR | **Kizárva:** a gépen csak `en-US` felismerő nyelv érhető el (lekérdezve 2026-11-29); a magyar támogatás nem igazolható (plan.md 14.). |
+| PaddleOCR | **Jóváhagyásra vár.** A Python 3.13-hoz elérhető (paddleocr 3.7.0, paddlepaddle 3.3.1 – csak metaadat lekérdezve). Telepítése nagy függőség, és a modelljeit le kell tölteni (első futáskor automatikusan tenné – ezt ki kell kapcsolni, a modelleket hash-sel, offline kell biztosítani). |
+| MiniCPM-OCR-HUN | **Tilos** az M10 AI kapuig (plan.md 14.). A meglévő `E:\Projectek\MINICPM_OCR_HUN` projekthez nem nyúltunk. |
+
+A Windows rendszerbetűket (Segoe UI, Arial, Calibri, Tahoma, Verdana, Segoe UI Emoji) csak a tesztek használják, helyben, szintetikus képek rajzolásához; nem kerülnek terjesztésre.
 
 ## Licencjelöltek (ellenőrizendő kiadás előtt)
 

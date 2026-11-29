@@ -77,6 +77,18 @@ A `process` a képkocka-lépés után a profil layout-adapterét futtatja a kiv�
 - `jobs.py`: közös feladat-életciklus, a képkocka-lépés is ezt használja;
 - `layout/model.py`, `layout/signal_android.py`, `layout/generic.py`, `layout/evaluate.py` (mérés annotált mintán), `layout/pipeline.py`.
 
+## M4: OCR
+
+A `process` a layout után OCR-feladatot futtat a buborék-alrégiókon: törzs (a szövegsorok uniója), feladócímke, lábléc, idézet. Motor: Tesseract (CLI, stdin, TSV), semleges `OcrEngine` interfészen át.
+
+- Régiónként a profilban megadott előfeldolgozási változatok futnak; mindegyik kísérlet megmarad (`ocr_attempts`, append-only), a kiválasztott jelölt.
+- Jelzések: üres, alacsony bizonyosság, bizonytalan szó, piktogram (emoji), motorhiba.
+- A nyers szöveget soha nem javítjuk.
+
+Részletek és mérések: [OCR.md](OCR.md).
+
+Új modulok: `ocr/engine.py`, `ocr/tesseract.py`, `ocr/preprocess.py`, `ocr/metrics.py`, `ocr/config.py`, `ocr/pipeline.py`; benchmark: `benchmark/run_ocr_benchmark.py`; migráció: `0004_ocr_attempts.sql`.
+
 ## Ügyadatbázis
 
 Séma: `src/engine/fct_engine/storage/sql/0001_initial.sql` (táblánként magyar kommentekkel). Lényeges invariánsok:

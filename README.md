@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** M3 – Signal layout-felismerés kész (lásd [STATUS.md](STATUS.md)), szintetikus felületen validálva. OCR még nincs; éles ügyadat feldolgozására nem alkalmas.
+> **Állapot:** M4 – OCR (Tesseract baseline) kész (lásd [STATUS.md](STATUS.md)), szintetikus adaton validálva. Üzenet-rekonstrukció még nincs; éles ügyadat feldolgozására nem alkalmas.
 
 ## Dokumentáció
 
@@ -13,6 +13,7 @@ Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/FORENSIC_POLICY.md](docs/FORENSIC_POLICY.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md), [docs/NAMING.md](docs/NAMING.md)
 - Képkocka-kiválasztás: [docs/FRAME_SELECTION.md](docs/FRAME_SELECTION.md)
 - Layout-felismerés: [docs/LAYOUT.md](docs/LAYOUT.md)
+- OCR: [docs/OCR.md](docs/OCR.md), benchmark: [benchmark/reports/](benchmark/reports/)
 - Döntések: [docs/adr/](docs/adr/)
 
 ## Gyors kezdés

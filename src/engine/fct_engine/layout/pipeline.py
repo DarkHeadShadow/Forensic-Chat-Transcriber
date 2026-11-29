@@ -40,10 +40,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import cv2
-import numpy as np
-
-from fct_engine.errors import IntegrityError
 from fct_engine.jobs import CancelledByUser, begin_job, fail_job
 from fct_engine.layout.model import Box, FrameLayout
 from fct_engine.profile import Profile
@@ -51,7 +47,7 @@ from fct_engine.storage import audit, db
 from fct_engine.storage.audit import canonical_json
 from fct_engine.storage.case import CaseHandle
 from fct_engine.timestamps import utc_now_iso
-from fct_engine.video.frame_store import crop, write_png
+from fct_engine.video.frame_store import crop, read_verified_png, write_png
 
 #: A feladat fajtája.
 JOB_KIND = "layout"
@@ -104,26 +100,6 @@ def layout_config_sha256(profile: Profile, frames_job_id: str) -> str:
     """A layout-feladat idempotencia-lenyomata (beállítás + bemeneti képkocka-feladat)."""
     payload = {"layout": profile.layout_sha256, "frames_job_id": frames_job_id}
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
-
-
-def _read_verified_png(path: Path, expected_sha256: str, frame_id: str) -> np.ndarray:
-    """Beolvas egy képkocka-PNG-t, előtte a hash-ét ellenőrizve.
-
-    Raises:
-        IntegrityError: Hiányzó vagy módosult képkocka-fájl.
-    """
-    if not path.is_file():
-        raise IntegrityError("frame_png_missing", "Hiányzó képkocka-fájl.", {"frame_id": frame_id})
-    data = path.read_bytes()
-    if hashlib.sha256(data).hexdigest() != expected_sha256:
-        raise IntegrityError("frame_png_tampered", "A képkocka-fájl hash-e eltér.",
-                             {"frame_id": frame_id})
-    # Bájtokból dekódolunk: a cv2.imread Windowson nem kezeli az ékezetes útvonalat.
-    image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        raise IntegrityError("frame_png_unreadable", "A képkocka-fájl nem dekódolható.",
-                             {"frame_id": frame_id})
-    return np.asarray(image)
 
 
 def run_layout_job(
@@ -213,7 +189,7 @@ def _analyze_frames(
         if cancel_check is not None and cancel_check():
             raise CancelledByUser()
         frame_id = str(row["frame_id"])
-        image = _read_verified_png(case.root / str(row["png_relpath"]), str(row["sha256"]),
+        image = read_verified_png(case.root / str(row["png_relpath"]), str(row["sha256"]),
                                    frame_id)
         result: FrameLayout = adapter.analyze(image)
         layout_id = str(uuid.uuid4())

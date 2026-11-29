@@ -27,3 +27,18 @@ A különbségek 0–1 skálán értendők: 0 = azonos, 1 = maximális eltérés
 | `truncation_tolerance_ms` | Ha az utolsó képkocka ennél korábban van a konténer szerinti végnél, a stream csonkoltnak minősül. | |
 
 A betöltő szigorú: ismeretlen kulcs hibát okoz, hogy egy elgépelt küszöbnév ne maradjon csendben hatástalan. A konfiguráció SHA-256 lenyomata a feldolgozási feladat idempotencia-kulcsának része, és bekerül az audit naplóba.
+
+## `ocr`
+
+| Kulcs | Érték | Jelentés |
+| --- | --- | --- |
+| `engine` | `tesseract` | Az OCR-motor (M4: csak Tesseract; PaddleOCR jóváhagyásra vár, a Windows OCR-ből a magyar nyelv hiányzik). |
+| `languages` | `hun+eng` | Nyelvek (a CLI `--lang hun,eng` felülírhatja). A kód csak `[a-z0-9_]` és `+` karaktert fogad el, mert az érték a Tesseract parancssorába kerül. |
+| `variants` | `gray_norm` | Régiónként futtatott előfeldolgozási változat(ok). A benchmark (`benchmark/reports/ocr-2026-11-29.md`) alapján egyetlen `gray_norm`: CER 0,40%, kitalált szöveg 0/180. Több változatnál a nagyobb átlagos bizonyosságú nyer – üres régiónál ez a kitalált szöveget részesítheti előnyben, ezért nem alapértelmezett. |
+| `psm` | törzs 6, feladó 7, lábléc 7, idézet 6 | Tesseract oldalszegmentálás régiófajtánként (6 = szövegblokk, 7 = egy sor), a plan.md 14. szakasza szerint profilban rögzítve. |
+| `oem` | 1 | Csak LSTM motor. |
+| `min_confidence` | 60 | Ez alatti átlagos bizonyosságnál `low_confidence` jelzés (review). |
+| `uncertain_word_confidence` | 50 | Ez alatti szóbizonyosságnál a szó bizonytalan (`uncertain_words`). |
+| `region_margin_px` | 4 | A régió köré (a buborékon belül) vett kontextusmargó. |
+| `workers` / `queue_size` | 2 / 32 | Párhuzamos Tesseract-folyamatok és a korlátos sor (plan.md 3. szakasz induló értékei). |
+| `model_sha256` | `hun`, `eng` | Rögzített modell-lenyomatok (`tessdata_fast`). Eltérő modellfájl esetén a feladat el sem indul (`ocr_model_hash_mismatch`). Más modell használatához (pl. `tessdata_best`) a lenyomatot itt kell frissíteni. |

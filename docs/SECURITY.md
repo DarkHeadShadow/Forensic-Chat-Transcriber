@@ -1,6 +1,6 @@
 # Biztonság
 
-Állapot: M3. Forrás: plan.md 1., 3. és 8. szakasz.
+Állapot: M4. Forrás: plan.md 1., 3. és 8. szakasz.
 
 ## Követelmények és megvalósítási állapot
 
@@ -20,7 +20,9 @@
 | Log nem tartalmaz chat szöveget | Az audit/hiba részletek csak fájlnevet, útvonalat, hash-t, hibakódot tartalmaznak |
 | Ügyadat ACL-lel védett mappában | **Nyitott:** automatikus ACL-szűkítés még nincs. Addig az ügymappát a felhasználónak kell védett helyre tennie. Javasolt megvalósítás: M7 (GUI ügy-létrehozás) vagy külön jóváhagyott lépés. |
 | HTML export escape-elve, külső JS/font/CDN nélkül; CSV formula injection védelem | M6 |
-| OCR szöveg soha nem futtatható adat; LLM-nél untrusted data | M4, M10 |
+| OCR szöveg soha nem futtatható adat; LLM-nél untrusted data | M4: az OCR-szöveg csak tárolt adat (paraméterezett SQL, JSON); semmilyen értelmezés vagy végrehajtás nem történik. LLM: M10. |
+| OCR-motor biztonságos hívása | M4: Tesseract shell nélkül, argumentumlistával, 60 s időkorláttal; a kép a stdin-en érkezik (nincs fájlnév-értelmezés); a nyelvkód szigorú mintával ellenőrzött (parancssorba kerül); egy szálon fut (`OMP_THREAD_LIMIT=1`), a párhuzamosítás korlátos. |
+| Modell-integritás | M4: a használt nyelvi modellek SHA-256 lenyomata minden kísérlethez rögzül; a profil rögzítheti (pin) – eltérésnél a feladat el sem indul. A sérült modellfájl miatti **csendes nyelvkiesést** (a Tesseract 0-s kóddal, a nyelv nélkül fut tovább) a hibakimenet figyelése strukturált hibává alakítja. |
 | Függőségi licenc/SBOM, modellhash, offline csomag ellenőrzés | M8 (FFmpeg GPL build-ről lásd DEPENDENCIES.md) |
 
 ## Fejlesztői szabályok

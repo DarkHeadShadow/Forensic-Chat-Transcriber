@@ -37,6 +37,8 @@ dependencies = [
 [project.optional-dependencies]
 # Fejlesztői eszközök; telepítésük hálózatot igényel, ezért csak jóváhagyással.
 dev = [
+    # Pillow: TrueType (magyar ékezetes) szintetikus tesztszöveg rajzolása (M4).
+    "pillow>=11",
     "pytest>=8",
     "ruff>=0.6",
     "mypy>=1.11",

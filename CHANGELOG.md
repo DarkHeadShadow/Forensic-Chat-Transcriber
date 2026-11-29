@@ -4,6 +4,19 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M4 (2026-11-29)
+
+- OCR: `ocr/engine.py` (semleges interfész), `ocr/tesseract.py` (Tesseract CLI, stdin/TSV, modell-lenyomat és -rögzítés, csendes nyelvkiesés felismerése), `ocr/preprocess.py` (polaritás-normalizálás, kontrasztnyújtás, változatok, piktogram-maszkolás), `ocr/metrics.py` (CER/WER, NFC, hibakategóriák), `ocr/config.py`, `ocr/pipeline.py` (OCR-feladat, minden kísérlet megőrzése, review-jelzések).
+- `0004_ocr_attempts.sql`; profilok `ocr` szakasza (rögzített modell-lenyomatokkal); CLI `process`: OCR-lépés, `--lang`, `--ocr-engine`.
+- Benchmark: `benchmark/run_ocr_benchmark.py`, jelentés `benchmark/reports/ocr-2026-11-29.{md,json}` (1800 minta, 5 változat).
+- Szintetikus OCR-minták (`tests/synthetic_text.py`); a Signal-generátor TrueType (magyar ékezetes) szöveget, sortördelést és szöveges ground truth-ot kapott.
+- `docs/OCR.md`. Fejlesztői függőség: Pillow 13.0.0.
+- Tesztek: 26 új (összesen 220: 219 sikeres, 1 indokoltan kihagyva).
+
+### Módosítva – M4
+
+- `video/frame_store.py`: `read_verified_png` (a layout és az OCR közösen használja).
+
 ### Hozzáadva – M3 (2026-11-29)
 
 - Layout-felismerés: `layout/model.py` (adatmodell, adapter-szerződés), `layout/signal_android.py` (Signal Android, világos/sötét), `layout/generic.py` (generikus mód), `layout/evaluate.py` (mérés annotált mintán), `layout/pipeline.py` (layout-feladat).

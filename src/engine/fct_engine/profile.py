@@ -12,7 +12,8 @@ Fájlszerkezet:
     plan.md 4. szakaszának mappaszerkezete szerint.
 
     Kulcsok: ``profile`` (név), ``version``, ``layout_adapter``,
-    ``selection`` (lásd ``selection.config``), ``layout`` (adapterfüggő).
+    ``selection`` (lásd ``selection.config``), ``layout`` (adapterfüggő),
+    ``ocr`` (lásd ``ocr.config``).
 
 Korlátozások:
     Szigorú betöltés: ismeretlen felső szintű kulcs hiba, hogy elgépelés ne
@@ -30,11 +31,12 @@ from fct_engine.errors import InputError
 from fct_engine.layout.generic import GenericAdapter
 from fct_engine.layout.model import LayoutAdapter
 from fct_engine.layout.signal_android import SignalAndroidAdapter, layout_config_from_mapping
+from fct_engine.ocr.config import OcrSettings, ocr_settings_from_mapping
 from fct_engine.selection.config import SelectionConfig, config_from_mapping, default_profiles_dir
 from fct_engine.storage.audit import canonical_json
 
 #: Az elfogadott felső szintű kulcsok.
-PROFILE_KEYS = frozenset({"profile", "version", "layout_adapter", "selection", "layout"})
+PROFILE_KEYS = frozenset({"profile", "version", "layout_adapter", "selection", "layout", "ocr"})
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,7 @@ class Profile:
         selection: A képkocka-kiválasztás küszöbei.
         adapter: A layout-adapter példány.
         layout_config: A layout szakasz (auditáláshoz és hash-hez).
+        ocr: Az OCR-lépés beállításai.
     """
 
     name: str
@@ -54,6 +57,7 @@ class Profile:
     selection: SelectionConfig
     adapter: LayoutAdapter
     layout_config: dict[str, object]
+    ocr: OcrSettings
 
     @property
     def layout_sha256(self) -> str:
@@ -134,4 +138,5 @@ def load_profile(name: str, profiles_dir: Path | None = None) -> Profile:
         selection=config_from_mapping(data.get("selection", {})),
         adapter=adapter,
         layout_config=dict(layout) if isinstance(layout, dict) else {},
+        ocr=ocr_settings_from_mapping(data.get("ocr")),
     )

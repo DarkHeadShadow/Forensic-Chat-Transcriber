@@ -30,6 +30,8 @@ from fct_engine.evidence.ingest import ingest_file
 from fct_engine.evidence.probe import default_prober
 from fct_engine.evidence.verify import verify_case
 from fct_engine.layout.pipeline import run_layout_job
+from fct_engine.ocr.pipeline import run_ocr_job
+from fct_engine.ocr.tesseract import create_tesseract_engine
 from fct_engine.profile import load_profile
 from fct_engine.storage.case import init_case, open_case
 from fct_engine.video.pipeline import run_frame_job
@@ -132,7 +134,7 @@ def _make_progress_printer() -> Callable[[int, int], None]:
 
 
 def cmd_process(args: argparse.Namespace) -> ExitCode:
-    """``process``: képkocka-feldolgozás (M2) és layout-elemzés (M3).
+    """``process``: képkocka-feldolgozás (M2), layout-elemzés (M3) és OCR (M4).
 
     Args:
         args: Feldolgozott argumentumok (``case_dir``, ``evidence_id``,
@@ -162,8 +164,15 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
             case, args.evidence_id, result.job_id, examiner=examiner, profile=profile,
             resume=args.resume,
         )
+        # M4: OCR a layout buborék-alrégióin (a --lang felülírja a profilt).
+        settings = profile.ocr
+        if args.lang:
+            settings = settings.with_languages(args.lang.replace(",", "+"))
+        engine = create_tesseract_engine(settings.model_sha256)
+        ocr = run_ocr_job(case, args.evidence_id, layout.job_id, examiner=examiner,
+                          engine=engine, settings=settings, resume=args.resume)
     if args.json:
-        emit_json({**result.to_dict(), "layout": layout.to_dict()})
+        emit_json({**result.to_dict(), "layout": layout.to_dict(), "ocr": ocr.to_dict()})
     else:
         decoded = result.frames_decoded if result.frames_decoded is not None else "-"
         print(
@@ -178,7 +187,10 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
         states = ", ".join(f"{k}: {v}" for k, v in sorted(layout.statuses.items())) or "-"
         print(f"Layout ({args.profile}): {layout.status}; képkockák: {states}; "
               f"buborékok: {layout.observations}")
-    ok = result.status == "SUCCEEDED" and layout.status == "SUCCEEDED"
+        flags = ", ".join(f"{k}: {v}" for k, v in sorted(ocr.flags.items())) or "-"
+        print(f"OCR: {ocr.status}; régiók: {ocr.regions}; kísérletek: {ocr.attempts}; "
+              f"jelzések: {flags}; hibák: {ocr.errors}")
+    ok = all(s == "SUCCEEDED" for s in (result.status, layout.status, ocr.status))
     return ExitCode.SUCCESS if ok else ExitCode.PARTIAL_RESULT
 
 

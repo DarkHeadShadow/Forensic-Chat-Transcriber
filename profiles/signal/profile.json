@@ -63,5 +63,28 @@
     "date_center_tol_frac": 0.1,
     "date_max_h_dp": 30.0,
     "max_unknown_fraction": 0.2
+  },
+  "ocr": {
+    "engine": "tesseract",
+    "languages": "hun+eng",
+    "variants": [
+      "gray_norm"
+    ],
+    "psm": {
+      "body": 6,
+      "sender": 7,
+      "footer": 7,
+      "quote": 6
+    },
+    "oem": 1,
+    "min_confidence": 60.0,
+    "uncertain_word_confidence": 50.0,
+    "region_margin_px": 4,
+    "workers": 2,
+    "queue_size": 32,
+    "model_sha256": {
+      "hun": "35067e7cfe102dcdc953f9a758fdfaa6296b17a1ee6d874ee780fa306430b9fb",
+      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+    }
   }
 }

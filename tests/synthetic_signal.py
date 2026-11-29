@@ -32,6 +32,9 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
+#: Sortörés (a szövegek összefűzéséhez).
+NEWLINE = chr(10)
+
 #: Bbox: (x, y, szélesség, magasság) pixelben.
 Box = tuple[int, int, int, int]
 
@@ -95,6 +98,10 @@ class TruthBubble:
     reaction: Box | None = None
     attachment: Box | None = None
     avatar: Box | None = None
+    body_text: str = ""
+    sender_text: str | None = None
+    footer_text: str | None = None
+    quote_text: str | None = None
 
 
 @dataclass
@@ -113,9 +120,35 @@ def _text_scale(px: float) -> float:
     return px / 22.0
 
 
+#: Ha be van állítva, a szöveg TrueType betűvel (Pillow) rajzolódik a Hershey
+#: helyett: (normál, félkövér) betűfájl. Csak a render_signal_screen állítja.
+_TTF: tuple[str, str] | None = None
+
+
+def _ttf(px: float, bold: bool):  # noqa: ANN202 - Pillow betűobjektum
+    """A beállított TrueType betű a kívánt nagybetű-magassághoz (≈ 0,7 em)."""
+    from PIL import ImageFont
+
+    assert _TTF is not None
+    return ImageFont.truetype(_TTF[1] if bold else _TTF[0], max(6, round(px / 0.7)))
+
+
 def _put(img: np.ndarray, text: str, x: int, y_base: int, px: float,
          color: tuple[int, int, int], bold: bool = False) -> Box:
     """Szöveget rajzol; visszaadja a tényleges befoglaló téglalapját."""
+    if _TTF is not None:
+        from PIL import Image, ImageDraw
+
+        font = _ttf(px, bold)
+        left, top, right, bottom = font.getbbox(text, anchor="ls")
+        x0, y0 = max(0, x + left - 2), max(0, y_base + top - 2)
+        x1 = min(img.shape[1], x + right + 2)
+        y1 = min(img.shape[0], y_base + bottom + 2)
+        region = Image.fromarray(np.ascontiguousarray(img[y0:y1, x0:x1, ::-1]))
+        ImageDraw.Draw(region).text((x - x0, y_base - y0), text, font=font,
+                                    fill=tuple(int(v) for v in color[::-1]), anchor="ls")
+        img[y0:y1, x0:x1] = np.asarray(region)[:, :, ::-1]
+        return (x + left, y_base + top, right - left, bottom - top)
     scale = _text_scale(px)
     thick = max(1, round(px / 9)) + (1 if bold else 0)
     (w, h), base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
@@ -126,6 +159,8 @@ def _put(img: np.ndarray, text: str, x: int, y_base: int, px: float,
 
 def _text_width(text: str, px: float, bold: bool = False) -> int:
     """A szöveg szélessége pixelben."""
+    if _TTF is not None:
+        return int(_ttf(px, bold).getlength(text))
     scale = _text_scale(px)
     thick = max(1, round(px / 9)) + (1 if bold else 0)
     return int(cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)[0][0])
@@ -167,6 +202,7 @@ def render_signal_screen(
     scroll: int = 0,
     group: bool = False,
     seed: int = 0,
+    font_file: str | None = None,
 ) -> tuple[np.ndarray, TruthScreen]:
     """Szintetikus Signal-szerű képernyőt rajzol annotációval.
 
@@ -180,10 +216,30 @@ def render_signal_screen(
             nézetablak szélén levő buborékok csonkoltak lesznek.
         group: Csoportos beszélgetés (avatarok, feladócímkék).
         seed: Véletlenmag a csatolmányképekhez.
+        font_file: TrueType betűfájl (pl. ``C:/Windows/Fonts/segoeui.ttf``) a
+            Hershey helyett – ékezetes (magyar) szöveghez; a félkövér változat
+            ugyanabban a mappában ``…b.ttf`` néven (ha nincs, a normál).
 
     Returns:
         (BGR kép, ground truth).
     """
+    global _TTF
+    if font_file is not None:
+        bold = font_file[:-4] + "b.ttf"
+        from pathlib import Path as _P
+
+        _TTF = (font_file, bold if _P(bold).is_file() else font_file)
+    try:
+        return _render(messages, width=width, height=height, theme=theme,
+                       font_scale=font_scale, scroll=scroll, group=group, seed=seed)
+    finally:
+        _TTF = None
+
+
+def _render(messages: list[Message], *, width: int, height: int, theme: str,
+            font_scale: float, scroll: int, group: bool,
+            seed: int) -> tuple[np.ndarray, TruthScreen]:
+    """A tényleges rajzolás (lásd :func:`render_signal_screen`)."""
     c = THEMES[theme]
     d = width / 360.0
     dp = lambda v: round(v * d)  # noqa: E731 - rövid, lokális egységváltó
@@ -215,7 +271,10 @@ def render_signal_screen(
         max_w = width - dp(12) - dp(64) - avatar_space
         pad_x, pad_y = dp(12), dp(8)
         # Tartalom szélessége.
-        widths = [_text_width(t, body_px) for t in msg.lines]
+        # Sortördelés szóhatáron (a valódi felület is tördel); a ground truth
+        # a tördelt sorokat tartalmazza.
+        lines = _wrap(msg.lines, max_w - 2 * dp(12), body_px)
+        widths = [_text_width(t, body_px) for t in lines]
         if group and incoming and msg.sender is not None:
             widths.append(_text_width(f"Tag {msg.sender}", sender_px, bold=True))
         if msg.quote:
@@ -235,13 +294,18 @@ def render_signal_screen(
         h += quote_h + (dp(6) if msg.quote else 0)
         att_h = dp(150) if msg.attachment else 0
         h += att_h + (dp(6) if msg.attachment else 0)
-        h += line_h * len(msg.lines) + small_h + pad_y
+        h += line_h * len(lines) + small_h + pad_y
         bx = width - dp(12) - bw if msg.outgoing else dp(12) + avatar_space
         bubble: Box = (bx, y, bw, h)
         fill = c["out"] if msg.outgoing else c["in"]
         text_color = c["out_text"] if msg.outgoing else c["in_text"]
         rounded_rect(canvas, bubble, dp(18), fill)
-        truth = TruthBubble(bbox=bubble, direction="outgoing" if msg.outgoing else "incoming")
+        truth = TruthBubble(bbox=bubble, direction="outgoing" if msg.outgoing else "incoming",
+                            body_text=NEWLINE.join(lines), footer_text=msg.time)
+        if msg.quote:
+            truth.quote_text = msg.quote[0] + NEWLINE + msg.quote[1]
+        if group and incoming and msg.sender is not None:
+            truth.sender_text = f"Tag {msg.sender}"
         cy = y + pad_y
         if group and incoming and msg.sender is not None:
             color = SENDER_COLORS[msg.sender % len(SENDER_COLORS)]
@@ -267,7 +331,7 @@ def render_signal_screen(
             canvas[cy:cy + att_h, abox[0]:abox[0] + aw] = _photo(aw, att_h, seed + i)
             truth.attachment = abox
             cy += att_h + dp(6)
-        for text in msg.lines:
+        for text in lines:
             _put(canvas, text, bx + pad_x, cy + round(line_h * 0.72), body_px, text_color)
             cy += line_h
         fx = bx + bw - pad_x - _text_width(footer_text, small_px) - (dp(22) if msg.outgoing
@@ -347,9 +411,27 @@ def render_signal_screen(
             quote=to_screen(tb.quote), footer=_full(tb.footer, to_screen),
             sender=_full(tb.sender, to_screen), reaction=to_screen(tb.reaction),
             attachment=to_screen(tb.attachment), avatar=_full(tb.avatar, to_screen),
+            body_text=tb.body_text, sender_text=tb.sender_text, footer_text=tb.footer_text,
+            quote_text=tb.quote_text,
         ))
     truth_screen.date_separators = [b for b in (_full(x, to_screen) for x in dates) if b]
     return screen, truth_screen
+
+
+def _wrap(lines: list[str], limit: int, px: float) -> list[str]:
+    """Sorok tördelése szóhatáron, hogy egyik se legyen szélesebb ``limit`` px-nél."""
+    out: list[str] = []
+    for line in lines:
+        current = ""
+        for word in line.split(" "):
+            candidate = f"{current} {word}".strip()
+            if current and _text_width(candidate, px) > limit:
+                out.append(current)
+                current = word
+            else:
+                current = candidate
+        out.append(current)
+    return out
 
 
 def _full(box: Box | None, convert: object) -> Box | None:
@@ -393,7 +475,7 @@ def _draw_composer(img: np.ndarray, c: dict[str, tuple[int, int, int]], d: float
 
 
 def sample_conversation(seed: int, count: int = 14, group: bool = False,
-                        features: bool = True) -> list[Message]:
+                        features: bool = True, hungarian: bool = False) -> list[Message]:
     """Determinisztikus, változatos üzenetsor (idézet, reakció, csatolmány, dátum).
 
     Args:
@@ -401,18 +483,25 @@ def sample_conversation(seed: int, count: int = 14, group: bool = False,
         count: Üzenetek száma.
         group: Csoportos (feladóindexekkel).
         features: Idézet, reakció, csatolmány és dátumelválasztó is legyen.
+        hungarian: Ékezetes magyar szöveg (TrueType betűvel rajzolandó).
 
     Returns:
         Az üzenetek listája.
     """
     rng = np.random.default_rng(seed)
-    words = ["lorem", "ipsum", "dolor", "sit", "amet", "holnap", "rendben", "koszi",
+    if hungarian:
+        # Ékezetes magyar szavak (TrueType betűvel rajzolandó: font_file).
+        words = ["árvíztűrő", "tükörfúrógép", "holnap", "rendben", "köszönöm", "találkozó",
+                 "óra", "perc", "ő", "fűtés", "hűtő", "őszi", "üzenet", "kérlek", "jövő"]
+    else:
+        words = ["lorem", "ipsum", "dolor", "sit", "amet", "holnap", "rendben", "koszi",
              "talalkozo", "ora", "perc", "ok", "foto", "uzenet"]
     out: list[Message] = []
     for i in range(count):
         outgoing = bool(rng.random() < 0.5)
         lines = [
-            f"Uzenet {i} " + " ".join(rng.choice(words, size=int(rng.integers(1, 4))))
+            f"{'Üzenet' if hungarian else 'Uzenet'} {i} "
+            + " ".join(rng.choice(words, size=int(rng.integers(1, 4))))
             for _ in range(int(rng.integers(1, 4)))
         ]
         msg = Message(outgoing=outgoing, lines=lines, time=f"{9 + i // 6}:{(i * 7) % 60:02d}")
@@ -420,7 +509,8 @@ def sample_conversation(seed: int, count: int = 14, group: bool = False,
             msg.sender = int(rng.integers(0, 4))
         if features:
             if i % 5 == 2:
-                msg.quote = ("Tag 1" if outgoing else "Te", f"Idezett {i - 1}")
+                msg.quote = ("Tag 1" if outgoing else "Te",
+                             f"{'Idézett' if hungarian else 'Idezett'} {i - 1}")
             if i % 4 == 3:
                 msg.reaction = int(rng.integers(1, 4))
             if i % 7 == 5:

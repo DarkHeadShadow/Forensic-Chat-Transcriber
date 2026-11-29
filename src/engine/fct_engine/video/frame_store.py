@@ -30,7 +30,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from fct_engine.errors import InputError, ProcessingError
+from fct_engine.errors import InputError, IntegrityError, ProcessingError
 from fct_engine.selection.metrics import BgrImage
 
 #: PNG tömörítési szint (0–9). A 3 gyors, és a kimenet veszteségmentes;
@@ -130,3 +130,23 @@ def crop(image: BgrImage, bbox: tuple[int, int, int, int]) -> BgrImage:
     validate_bbox(bbox, int(image.shape[1]), int(image.shape[0]))
     x, y, w, h = bbox
     return np.ascontiguousarray(image[y : y + h, x : x + w]).copy()
+
+
+def read_verified_png(path: Path, expected_sha256: str, frame_id: str) -> np.ndarray:
+    """Beolvas egy képkocka-PNG-t, előtte a hash-ét ellenőrizve.
+
+    Raises:
+        IntegrityError: Hiányzó vagy módosult képkocka-fájl.
+    """
+    if not path.is_file():
+        raise IntegrityError("frame_png_missing", "Hiányzó képkocka-fájl.", {"frame_id": frame_id})
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected_sha256:
+        raise IntegrityError("frame_png_tampered", "A képkocka-fájl hash-e eltér.",
+                             {"frame_id": frame_id})
+    # Bájtokból dekódolunk: a cv2.imread Windowson nem kezeli az ékezetes útvonalat.
+    image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise IntegrityError("frame_png_unreadable", "A képkocka-fájl nem dekódolható.",
+                             {"frame_id": frame_id})
+    return np.asarray(image)

@@ -32,3 +32,5 @@ convention = "google"
 # A doctor szándékosan külső programokat indít, de mindig shell nélkül,
 # argumentumlistával és timeouttal (lásd a modul kommentjeit).
 "src/engine/fct_engine/cli/doctor.py" = ["S603"]
+# A benchmark-szkript mérési célból a Popen belső handle-jét is olvassa (Windows API).
+"benchmark/**" = ["S603", "SLF001"]
