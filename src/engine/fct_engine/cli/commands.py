@@ -36,6 +36,7 @@ from fct_engine.ocr.paddle_engine import create_paddle_engine
 from fct_engine.ocr.pipeline import run_ocr_job
 from fct_engine.ocr.tesseract import create_tesseract_engine
 from fct_engine.profile import load_profile
+from fct_engine.reconstruction.pipeline import run_reconstruct_job
 from fct_engine.storage.case import init_case, open_case
 from fct_engine.video.pipeline import run_frame_job
 
@@ -181,8 +182,14 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
             engine = create_paddle_engine(settings.model_sha256)
         ocr = run_ocr_job(case, args.evidence_id, layout.job_id, examiner=examiner,
                           engine=engine, settings=settings, resume=args.resume)
+        # M5: rekonstrukció (szegmensek, rendezett üzenetek, források, jelzések).
+        recon = run_reconstruct_job(
+            case, args.evidence_id, frames_job_id=result.job_id, layout_job_id=layout.job_id,
+            ocr_job_id=ocr.job_id, examiner=examiner, resume=args.resume,
+        )
     if args.json:
-        emit_json({**result.to_dict(), "layout": layout.to_dict(), "ocr": ocr.to_dict()})
+        emit_json({**result.to_dict(), "layout": layout.to_dict(), "ocr": ocr.to_dict(),
+                   "reconstruct": recon.to_dict()})
     else:
         decoded = result.frames_decoded if result.frames_decoded is not None else "-"
         print(
@@ -200,7 +207,10 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
         flags = ", ".join(f"{k}: {v}" for k, v in sorted(ocr.flags.items())) or "-"
         print(f"OCR: {ocr.status}; régiók: {ocr.regions}; kísérletek: {ocr.attempts}; "
               f"jelzések: {flags}; hibák: {ocr.errors}")
-    ok = all(s == "SUCCEEDED" for s in (result.status, layout.status, ocr.status))
+        print(f"Rekonstrukció: {recon.status}; szegmensek: {recon.segments}; "
+              f"üzenetek: {recon.messages}; ellenőrizendő: {recon.needs_review}")
+    ok = all(s == "SUCCEEDED" for s in (result.status, layout.status, ocr.status,
+                                        recon.status))
     return ExitCode.SUCCESS if ok else ExitCode.PARTIAL_RESULT
 
 

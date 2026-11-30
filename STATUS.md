@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-29 · Aktuális mérföldkő: **M4 – lezárva; M5 (jóváhagyva, 2026-11-29) folyamatban**
+Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M5 – elkészült, jóváhagyásra (és commitra) vár**
 
 ## Mérföldkő-checklist
 
@@ -8,17 +8,64 @@ Utolsó frissítés: 2026-11-29 · Aktuális mérföldkő: **M4 – lezárva; M5
 - [x] **M1 – Evidence és storage** (commit `f6d199a`)
 - [x] **M2 – Frame pipeline** (commit `11456be`)
 - [x] **M3 – Signal layout** (commit `cf8ab90`; valódi Signal-felvételen nem validált, lásd lent)
-- [x] **M4 – OCR** (commit `72efc15` + PaddleOCR-összevetés, még nincs commitolva)
-- [ ] M5 – Rekonstrukció
+- [x] **M4 – OCR** (commit `72efc15`, PaddleOCR-összevetés: `3923607`)
+- [x] **M5 – Rekonstrukció** (még nincs commitolva; a review műveleti API az M6-ban)
 - [ ] M6 – CLI, keresés, export (benne arculati B7: HTML riport logó)
 - [ ] M7 – C# GUI és IPC (benne arculati integráció B1–B6, lásd docs/BRANDING.md)
 - [ ] M8 – Benchmark és alpha csomag
 - [ ] M9 – Viber/WhatsApp
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
 
+## M5 eredmények
+
+Részletek, algoritmus, példák és határesetek: [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md).
+
+- `reconstruction/align.py`: a képkockák elemsorainak illesztése eltolás-kereséssel. Egy eltolás három feltétellel érvényes:
+  - tartalmi összeférhetőség (irány, idő, feladó, idézet/csatolmány, magasság; szöveg-hasonlóság);
+  - egységes görgetés (Δy);
+  - láthatósági ellentmondás hiánya.
+  - A szöveg önmagában soha nem von össze; kétértelmű esetben review-jelzés kerül rá.
+- Részleges üzenetek egyesítése átfedés szerint; átfedés nélkül `[…]` jelölés és review.
+- Szegmenshatár vágásnál, chatváltásnál, M2-hiánynál és nem támogatott felületnél, `segment_break` gappel.
+- `reconstruction/pipeline.py`: rekonstrukciós feladat (idempotens, `--resume`).
+  - Kimenet: `conversations`, `messages` (sorrend, irány, feladó, szöveg, időbélyeg, jelzések), `message_sources` (minden observation pontosan egyszer: `primary`, `partial` vagy `repeat_view`), valamint FTS ékezethűen és ékezet nélkül.
+  - Időbélyeg: a dátumelválasztó és a lábléc alapján, időzóna nélkül. Normalizálás csak teljes dátumból; az időrend-ellentmondás jelzést kap, a sorrend nem változik.
+- `0005_reconstruction.sql`: feladathoz kötött szegmensek és üzenetek, rekonstrukciós jelzések, `region_ocr` (a dátumelválasztók OCR-szövege, append-only).
+- OCR-lépés: a dátumelválasztókat is felismeri (PSM 7). `OCR_PIPELINE_VERSION = 2`.
+- CLI `process`: képkocka → layout → OCR → rekonstrukció; a kimenet szegmens-, üzenet- és review-számot ad.
+
+Elfogadási feltételek (plan.md M5):
+
+| Feltétel | Eredmény |
+| --- | --- |
+| Arany mintán helyes sorrend | **Teljesül szintetikus mintán** (teljes lánc, mock nélkül, valódi Tesseracttal). Az első szegmens az arany sor rendezett, duplikáció nélküli, összefüggő részlete, le- és visszagörgetés után is. |
+| Források | Minden observation pontosan egy üzenet forrása (forrásszám = különböző forrás = observationszám). |
+| Nincs hamis összevonás kritikus fixture-ökön | Két, illetve három azonos „OK” külön marad. Azonos szöveg eltérő idővel nem vonódik össze. A chatváltás új szegmens, keveredés nélkül. A periodikus, kétértelmű eset review-jelzést kap. |
+| Tesztlista | A B C / B C D ✔ · két azonos OK ✔ · visszagörgetés ✔ · dátumváltás ✔ (a második nap 2026-11-29 dátumot kap) · chatváltás ✔ |
+
+### Fejlesztés közben talált és javított hibák
+
+1. **Lábléc a törzsszövegben (M3-hiba, az M5 arany mintán derült ki).** Keskeny buboréknál (például „OK”) a külön sorban álló lábléc a legszélesebb sor. A bal széle ezért egybeesik a szövegével, és a „leválás” próba nem teljesült, így a törzs OCR-je „OK
+10:15 ✓✓” lett.
+   - Javítás: a jobbra zárt utolsó sor lábléc, ha a bal felének (az idő számjegyeinek) magassága legfeljebb a legmagasabb törzssor 0,9-szerese (`footer_small_frac`). A pipák magasabbak a számjegyeknél, ezért a teljes sor magassága nem jó mérce.
+   - Az adapter verziója 0.2.0 lett.
+   - Új regressziós teszt: 4 szöveg × 2 irány.
+2. **Kétértelműség-szabály.** Az első változat csak a pontszám-különbséget nézte. Periodikus, azonos üzeneteknél ez csendesen döntött.
+   - Javítás: kétértelmű az illesztés akkor is, ha egy másik, valódi görgetést feltételező, erős eltolás is érvényes.
+   - Az ezt mérő egységteszt eredetileg rossz forgatókönyvre épült; a periodikus esetre cseréltem.
+
+### Korlátok
+
+- Csak az előző képkockához illeszt: közös elem nélkül új szegmens indul. Szegmensek összekapcsolása, kézi összevonás és szétválasztás: review műveleti API, **M6**.
+- Relatív dátum („Ma”, „Tegnap”) nem normalizálódik.
+- Hibásan olvasott idő duplikációt okozhat (de hamis összevonást nem).
+- Szintetikus felvételen mérve; valódi Signal-felvételen nem validált.
+
 ## M4 eredmények
 
 Részletek, mérések és korlátok: [docs/OCR.md](docs/OCR.md); benchmark-jelentés: [benchmark/reports/ocr-2026-11-29.md](benchmark/reports/ocr-2026-11-29.md).
+
+Megjegyzés: a PaddleOCR-integrációt és a 120 mintás összevetést egy másik munkamenet készítette (2026-11-29 23:02–23:42). A teljes, 1800 mintás futás is lefutott; az eredményt ez a munkamenet ellenőrizte és dokumentálta.
 
 - Semleges `OcrEngine` interfész; **Tesseract 5.5.3** (LSTM, `hun+eng`, `tessdata_fast`) mint baseline.
 - Előfeldolgozás (az eredeti kivágás változatlan): polaritás-normalizálás, kontrasztnyújtás, háttérszínű keret; összehasonlító változatok; **emoji/piktogram letakarása és jelölése** (nincs kitalált karakter).
@@ -91,25 +138,27 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 7. Tömörített videón egy levágott buborék reakció-pirulája buboréknak, a buborékél gyűrűzése reakciónak látszott. Javítás: reakciónyi elem nem buborék, és a buborékél környezete kimarad a reakciókeresésből.
 8. Pontosítás egy korábbi állításomhoz: a nem görgő fejléc miatti átfedés-torzulás **nem** okozott elmaradt hiányt (a próbavideón mindkét profil jelezte), csak pontatlan átfedést; ezt a ROI javítja.
 
-## Tesztek (2026-11-29, `scripts	est.ps1` → 0)
+## Tesztek (2026-11-30, `scripts\test.ps1` → 0)
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **226 sikeres, 1 kihagyva** (227 teszt), 15 subteszt – FFmpeg-gel és PaddleOCR-ral együtt futtatva (2026-11-30) |
+| pytest | **247 sikeres, 1 kihagyva** (248 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi) |
+| ↳ M5 | `test_reconstruction_align.py` (12 eset), `test_m5_reconstruction.py` (teljes lánc arany mintán), `test_layout_signal.py::test_narrow_bubble_footer_separated` (8 eset) |
 | ↳ M4 egységtesztek | `test_ocr_units.py`, `test_paddle_units.py`: CER/WER, NFC, kategóriák, előfeldolgozás, profil-pin, Paddle modellfájl-hash és hibás/hiányzó fájl |
 | ↳ M4 integráció | Tesseract valódi motoros tesztek; `test_m4_paddle.py` valódi PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 környezetben, helyi modellekkel |
 | ruff (D, S, BLE) | hibátlan (src, tests, benchmark) |
-| mypy (strict) | hibátlan, 50 forrásfájl |
+| mypy (strict) | hibátlan, 52 forrásfájl |
 | dotnet | kihagyva (nincs `FCT.sln` – M7) |
 | OCR-benchmark | Tesseract: 1800 × 5 változat; PaddleOCR: 1800 × `gray_norm` (1793 s); 120 mintás közvetlen részhalmaz is. |
 
-Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migráció kommentezve; a profilok `ocr` szakasza leírva (`profiles/*/README.md`); `docs/OCR.md`.
+Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migrációk kommentezve; a profilok leírva (`profiles/*/README.md`); `docs/OCR.md`, `docs/RECONSTRUCTION.md` (példák és határesetek).
 
 ## Ismert korlátok és kockázatok
 
 - **Valódi felvételen nem validált** sem a layout, sem az OCR (2026-11-29: nincs felhasználható valódi Signal-minta). Az OCR-mérés Windows-betűkkel készült; az Android Roboto betűje nem volt mérhető.
-- **PaddleOCR-összevetés hiányzik** (jóváhagyásra vár); a Windows OCR kizárva (nincs magyar nyelv).
+- A Windows OCR kizárva (nincs magyar nyelv). A PaddleOCR profil-pinjei (det/rec) opcionálisak, nincsenek beállítva.
+- Rekonstrukció (M5): lásd fent, „Korlátok”.
 - Több előfeldolgozási változatnál a bizonyosság-alapú választás üres régiónál a kitalált szöveget részesítheti előnyben – ezért alapértelmezés az egyetlen `gray_norm`.
 - Emojit tartalmazó feladónévnél az emoji nem jelölt; generikus profilban nincs OCR-régió.
 - Layout (M3): tapéta, színátmenetes buborék, fekvő tájolás, kijelzőfotó nem támogatott; 10 dp alatti szelet, 18 dp alatti csatolmány-csík, levágott avatar nem jelölt; automatikus profilfelismerés nincs.
@@ -117,4 +166,5 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-M5 (Rekonstrukció) – jóváhagyva 2026-11-29-én, folyamatban. Megjegyzés: a PaddleOCR-integrációt és a 120 mintás összevetést egy másik munkamenet készítette (2026-11-29 23:02–23:42); a teljes 1800 mintás futás is lefutott, az eredményt a jelen munkamenet ellenőrizte és dokumentálta, a teljes tesztkaput FFmpeg-gel és PaddleOCR-ral újrafuttatta.
+1. Az M5 jóváhagyása és commitja (jóváhagyással).
+2. M6 – CLI, keresés, export, review műveleti API (benne arculati B7: HTML riport logó) – külön jóváhagyással indul.

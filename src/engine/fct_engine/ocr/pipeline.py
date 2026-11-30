@@ -54,6 +54,11 @@ from fct_engine.video.frame_store import read_verified_png
 #: A feladat fajtája.
 JOB_KIND = "ocr"
 
+#: Az OCR-lépés belső verziója (az idempotencia-kulcs része). 2: a
+#: dátumelválasztók is felismerésre kerülnek (M5) – a korábbi futás nem
+#: hasznosulhat újra csendben, mert abból a dátumszöveg hiányzik.
+OCR_PIPELINE_VERSION = 2
+
 
 @dataclass(frozen=True)
 class OcrJobResult:
@@ -105,7 +110,7 @@ def ocr_config_sha256(settings: OcrSettings, models: dict[str, str], version: st
                       layout_job_id: str) -> str:
     """Az OCR-feladat idempotencia-lenyomata (beállítás + motor + modellek + bemenet)."""
     payload = {"settings": settings.to_dict(), "engine_version": version, "models": models,
-               "layout_job_id": layout_job_id}
+               "layout_job_id": layout_job_id, "pipeline_version": OCR_PIPELINE_VERSION}
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
@@ -145,8 +150,18 @@ def run_ocr_job(
         rows, flag_counts, regions, errors = _recognize_all(
             case, layout_job_id, job_id, engine, settings, info.engine, info.version,
             model_digest, info.models, progress, cancel_check)
+        separator_rows, separator_errors = _recognize_separators(
+            case, layout_job_id, job_id, engine, settings, info.engine, info.version,
+            model_digest)
+        errors += separator_errors
         status = "PARTIAL" if errors else "SUCCEEDED"
         with db.transaction(case.conn):
+            case.conn.executemany(
+                "INSERT INTO region_ocr (region_ocr_id, region_id, job_id, engine, "
+                "engine_version, model_sha256, variant, preprocessing_json, text, confidence, "
+                "status, error_code, created_utc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                separator_rows,
+            )
             case.conn.executemany(
                 "INSERT INTO ocr_attempts (ocr_attempt_id, observation_id, engine, "
                 "engine_version, model_sha256, languages, config_json, preprocessing_json, "
@@ -167,6 +182,61 @@ def run_ocr_job(
         fail_job(case, job_id, examiner, error)
         raise
     return OcrJobResult(job_id, status, False, regions, len(rows), dict(flag_counts), errors)
+
+
+def _recognize_separators(
+    case: CaseHandle, layout_job_id: str, job_id: str, engine: OcrEngine,
+    settings: OcrSettings, engine_name: str, engine_version: str, model_digest: str,
+) -> tuple[list[tuple[object, ...]], int]:
+    """A dátumelválasztók felismerése (egy sor, az első előfeldolgozási változattal).
+
+    A dátumszöveg a rekonstrukcióban a dátumváltás és az időbélyeg-kontextus
+    forrása (plan.md 6.5). A régió a képkockán belül, margóval bővítve.
+
+    Returns:
+        (``region_ocr`` sorok, hibás kísérletek száma).
+    """
+    rows: list[tuple[object, ...]] = []
+    errors = 0
+    now = utc_now_iso()
+    variant = settings.variants[0]
+    regions = case.conn.execute(
+        "SELECT r.region_id, r.bbox_x, r.bbox_y, r.bbox_width, r.bbox_height, fl.frame_id "
+        "FROM layout_regions r JOIN frame_layouts fl ON fl.frame_layout_id = r.frame_layout_id "
+        "WHERE fl.job_id = ? AND r.kind = 'date_separator' ORDER BY fl.frame_id, r.bbox_y",
+        (layout_job_id,),
+    ).fetchall()
+    cache: dict[str, np.ndarray] = {}
+    for region in regions:
+        frame_id = region["frame_id"]
+        if frame_id not in cache:
+            frame = case.conn.execute("SELECT png_relpath, sha256 FROM frames WHERE frame_id = ?",
+                                      (frame_id,)).fetchone()
+            cache = {frame_id: read_verified_png(case.root / frame["png_relpath"],
+                                                 frame["sha256"], frame_id)}
+        image = cache[frame_id]
+        h, w = image.shape[:2]
+        box = _expand((region["bbox_x"], region["bbox_y"], region["bbox_width"],
+                       region["bbox_height"]), settings.region_margin_px * 2, (0, 0, w, h))
+        x, y, bw, bh = box
+        prepared = prepare(np.ascontiguousarray(image[y:y + bh, x:x + bw]), variant)
+        preprocessing = canonical_json({"variant": variant, **prepared.params,
+                                        "derived_sha256": prepared.derived_sha256,
+                                        "region": list(box)})
+        try:
+            result = engine.recognize(prepared.image, settings.languages,
+                                      OcrConfig(7, settings.oem))
+        except ProcessingError as error:
+            errors += 1
+            rows.append((str(uuid.uuid4()), region["region_id"], job_id, engine_name,
+                         engine_version, model_digest, variant, preprocessing, None, None,
+                         "error", error.code, now))
+            continue
+        text = result.text.strip()
+        rows.append((str(uuid.uuid4()), region["region_id"], job_id, engine_name,
+                     engine_version, model_digest, variant, preprocessing, text or None,
+                     result.confidence, "ok" if text else "empty", None, now))
+    return rows, errors
 
 
 def _reuse(case: CaseHandle, job_id: str, status: str) -> OcrJobResult:

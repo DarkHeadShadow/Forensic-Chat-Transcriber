@@ -4,6 +4,19 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M5 (2026-11-30)
+
+- Rekonstrukció: `reconstruction/align.py` (eltolás-keresés tartalmi összeférhetőséggel, Δy-konzisztenciával és láthatósági próbával; kétértelműség → review; részleges üzenetek átfedés szerinti egyesítése), `reconstruction/pipeline.py` (feladat, szegmensek, üzenetek, források, időbélyeg, FTS).
+- `0005_reconstruction.sql`: `conversations.job_id`, `messages.job_id`, `messages.reconstruction_flags_json`, `region_ocr` (append-only).
+- OCR: a dátumelválasztók felismerése (`region_ocr`); `OCR_PIPELINE_VERSION = 2`.
+- CLI `process`: rekonstrukciós lépés és összesítés.
+- `docs/RECONSTRUCTION.md` (példák, határesetek).
+- Tesztek: 21 új, összesen 248; ebből 247 sikeres, 1 indokoltan kihagyva. Az M5 egységtesztjei: 12; az M5 teljes láncú integrációs tesztje: 1; a keskeny buborék láblécére: 8.
+
+### Javítva – M5
+
+- Layout (`signal-android` 0.2.0): keskeny buborék (például „OK”) láblécét a törzsszövegbe olvasztotta. Új paraméter: `footer_small_frac`.
+
 ### Hozzáadva – M4 (2026-11-29)
 
 - OCR: `ocr/engine.py` (semleges interfész), `ocr/tesseract.py` (Tesseract CLI, stdin/TSV, modell-lenyomat és -rögzítés, csendes nyelvkiesés felismerése), `ocr/preprocess.py` (polaritás-normalizálás, kontrasztnyújtás, változatok, piktogram-maszkolás), `ocr/metrics.py` (CER/WER, NFC, hibakategóriák), `ocr/config.py`, `ocr/pipeline.py` (OCR-feladat, minden kísérlet megőrzése, review-jelzések).

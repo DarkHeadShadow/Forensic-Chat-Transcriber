@@ -31,7 +31,7 @@
 | `layout` | messenger profil adapterek (Signal Android) | M3 |
 | `ocr` | `OcrEngine` protokoll, Tesseract adapter | M4 |
 | `reconstruction` | szekvenciaillesztés, partial merge, gaps | M5 |
-| `review` | kézi javítás műveleti API | M5–M6 |
+| `review` | kézi javítás műveleti API | M6 (az M5 a jelzéseket és a forráskapcsolatokat adja) |
 | `export` | JSON/CSV/TXT/HTML, manifest | M6 |
 | `ipc` | JSON Lines worker protokoll | M7 |
 
@@ -88,6 +88,22 @@ A `process` a layout után OCR-feladatot futtat a buborék-alrégiókon: törzs 
 Részletek és mérések: [OCR.md](OCR.md).
 
 Új modulok: `ocr/engine.py`, `ocr/tesseract.py`, `ocr/preprocess.py`, `ocr/metrics.py`, `ocr/config.py`, `ocr/pipeline.py`; benchmark: `benchmark/run_ocr_benchmark.py`; migráció: `0004_ocr_attempts.sql`.
+
+## M5: Rekonstrukció
+
+A `process` az OCR után rekonstrukciós feladatot futtat. A kiválasztott képkockák elemsorait (buborékok és dátumelválasztók) eltolás-kereséssel illeszti egymáshoz. Egy eltolás érvényességének feltételei:
+
+- tartalmi összeférhetőség;
+- egységes görgetés;
+- láthatósági ellentmondás hiánya.
+
+A szöveg önmagában nem von össze; a kétértelmű eset review-jelzést kap. Folytonosság nélkül (vágás, M2-hiány, nem támogatott felület, sikertelen illesztés) új szegmens nyílik.
+
+- `reconstruction/align.py`: tiszta algoritmus, adatbázis nélkül, egységtesztelhető.
+- `reconstruction/pipeline.py`: betöltés (observations + kiválasztott OCR + `region_ocr`), tárolás (`conversations`, `messages`, `message_sources`, `gaps`, FTS), idempotencia.
+- Migráció: `0005_reconstruction.sql`.
+
+Részletek, példák és határesetek: [RECONSTRUCTION.md](RECONSTRUCTION.md).
 
 ## Ügyadatbázis
 

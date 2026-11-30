@@ -1,0 +1,389 @@
+"""A rekonstrukciós feladat (M5): a megfigyelésekből rendezett üzenetsor.
+
+Cél:
+    A plan.md 6.5 szakasza szerint a képkockánkénti megfigyelésekből
+    (layout + OCR) beszélgetés-szegmenseket és rendezett üzeneteket készít,
+    minden forráskapcsolat megőrzésével, a bizonytalanságok review-jelzésével.
+
+Bemenet:
+    Kész képkocka- (M2), layout- (M3) és OCR-feladat (M4).
+
+Folyamat:
+    1. Képkockánként elemsor (:class:`~fct_engine.reconstruction.align.FrameView`):
+       buborékok (kiválasztott OCR-szöveg, irány, csonkoltság, feladó, idő,
+       idézet/csatolmány) és dátumelválasztók, fentről lefelé.
+    2. Kötelező szegmenshatár: nem támogatott layoutú képkocka, illetve az
+       M2 lefedettségi hiánya (gap) két képkocka között – a folytonosság ott
+       nem igazolt, ezért nem illesztünk át rajta (konzervatív).
+    3. Illesztés (:func:`~fct_engine.reconstruction.align.reconstruct`).
+    4. Üzenetenként: szöveg (teljes megfigyelésből, vagy a darabok átfedés
+       szerinti egyesítése), idő, dátumkontextus, jelzések, források.
+
+Jelzések (``reconstruction_flags_json``; bármelyik → ``needs_review``):
+    ``ambiguous_alignment``, ``partial_only`` (sosem látszott teljesen),
+    ``partial_merge_unverified`` (a darabok nem fedték át egymást),
+    ``direction_unknown``, ``time_order_conflict`` (azonos napon csökkenő idő –
+    NEM rendezzük át, csak jelöljük), valamint a kiválasztott OCR-kísérlet
+    jelzései (``low_confidence``, ``uncertain_words``, ``pictographs``,
+    ``empty``, ``engine_error``).
+
+Időbélyeg:
+    ``timestamp_raw`` = (dátumelválasztó szövege +) lábléc-idő; a normalizált
+    érték csak akkor kerül kitöltésre, ha a dátum teljes (év-hó-nap) alakban
+    látszott; időzóna nélkül, mert az nem látható (plan.md 5. szakasz).
+
+Korlátozások:
+    - A szegmensek közti összekapcsolás (ugyanaz a chat a vágás után) vizsgálói
+      döntés; a rekonstrukció nem kapcsol össze szegmenseket.
+    - A feladók személyazonosítása nem történik (csak a nyers címke).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import uuid
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+
+from fct_engine.jobs import begin_job, fail_job
+from fct_engine.reconstruction.align import (
+    Entity,
+    FrameView,
+    Item,
+    ReconConfig,
+    Segment,
+    reconstruct,
+)
+from fct_engine.storage import audit, db
+from fct_engine.storage.audit import canonical_json
+from fct_engine.storage.case import CaseHandle
+from fct_engine.timestamps import utc_now_iso
+
+#: A feladat fajtája.
+JOB_KIND = "reconstruct"
+
+#: A rekonstrukció belső verziója (az idempotencia-kulcs része).
+RECON_VERSION = 1
+
+#: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``).
+TIME_RE = re.compile(r"\b([0-2]?\d)[:.]([0-5]\d)\b")
+
+#: Teljes dátum (év-hó-nap) a dátumelválasztóban, pl. ``2026. 11. 29.`` vagy ``2026-11-29``.
+FULL_DATE_RE = re.compile(r"\b(20\d\d)[.\-/ ]+\s*(\d{1,2})[.\-/ ]+\s*(\d{1,2})\b")
+
+#: A kiválasztott OCR-kísérletből átvett jelzések.
+OCR_FLAGS = frozenset({"low_confidence", "uncertain_words", "pictographs", "empty",
+                       "engine_error"})
+
+
+@dataclass(frozen=True)
+class ReconJobResult:
+    """A rekonstrukciós feladat eredménye."""
+
+    job_id: str
+    status: str
+    reused: bool
+    segments: int
+    messages: int
+    needs_review: int
+    flags: dict[str, int] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, object]:
+        """JSON-szerializálható alak."""
+        return {"schema": "fct.process_reconstruct/1", "job_id": self.job_id,
+                "status": self.status, "reused": self.reused, "segments": self.segments,
+                "messages": self.messages, "needs_review": self.needs_review,
+                "flags": self.flags}
+
+
+@dataclass
+class _ObsInfo:
+    """Egy observation rekonstrukcióhoz szükséges adatai."""
+
+    observation_id: str
+    flags: list[str]
+    confidence: float | None
+    has_attachment: bool
+
+
+def recon_config_sha256(cfg: ReconConfig, ocr_job_id: str) -> str:
+    """Idempotencia-lenyomat: beállítás + verzió + a felhasznált OCR-feladat."""
+    payload = {"config": asdict(cfg), "version": RECON_VERSION, "ocr_job_id": ocr_job_id}
+    return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+
+
+def run_reconstruct_job(
+    case: CaseHandle,
+    evidence_id: str,
+    *,
+    frames_job_id: str,
+    layout_job_id: str,
+    ocr_job_id: str,
+    examiner: str,
+    config: ReconConfig | None = None,
+    resume: bool = False,
+) -> ReconJobResult:
+    """Lefuttatja (vagy újrahasznosítja) a rekonstrukciót.
+
+    Args:
+        case: A megnyitott ügy.
+        evidence_id: A bizonyíték.
+        frames_job_id: A képkocka-feladat.
+        layout_job_id: A layout-feladat.
+        ocr_job_id: Az OCR-feladat.
+        examiner: A vizsgáló azonosítója.
+        config: Az illesztés küszöbei.
+        resume: Befejezetlen korábbi feladat utáni újraindítás.
+
+    Returns:
+        Az eredmény.
+    """
+    cfg = config or ReconConfig()
+    start = begin_job(
+        case, evidence_id, kind=JOB_KIND, config_sha256=recon_config_sha256(cfg, ocr_job_id),
+        examiner=examiner, resume=resume, staging_root=case.root / "tmp",
+        audit_details={"config": asdict(cfg), "version": RECON_VERSION,
+                       "frames_job_id": frames_job_id, "layout_job_id": layout_job_id,
+                       "ocr_job_id": ocr_job_id},
+    )
+    if start.reused:
+        return _reuse(case, start.job_id, start.status)
+    job_id = start.job_id
+    try:
+        frames, breaks, obs_info, break_reasons = _load(
+            case, frames_job_id, layout_job_id, ocr_job_id)
+        segments = reconstruct(frames, cfg, breaks)
+        row = case.conn.execute("SELECT profile FROM frame_layouts WHERE job_id = ? LIMIT 1",
+                                (layout_job_id,)).fetchone()
+        profile = str(row[0]) if row is not None else None
+        result = _store(case, evidence_id, job_id, segments, frames, obs_info, break_reasons,
+                        examiner, profile)
+    except BaseException as error:
+        fail_job(case, job_id, examiner, error)
+        raise
+    return result
+
+
+def _reuse(case: CaseHandle, job_id: str, status: str) -> ReconJobResult:
+    """Kész rekonstrukció összesítése."""
+    rows = case.conn.execute(
+        "SELECT review_status, reconstruction_flags_json FROM messages WHERE job_id = ?",
+        (job_id,)).fetchall()
+    flags: Counter[str] = Counter()
+    for row in rows:
+        flags.update(json.loads(row[1] or "[]"))
+    segments = int(case.conn.execute("SELECT COUNT(*) FROM conversations WHERE job_id = ?",
+                                     (job_id,)).fetchone()[0])
+    review = sum(1 for r in rows if r[0] == "needs_review")
+    return ReconJobResult(job_id, status, True, segments, len(rows), review, dict(flags))
+
+
+def _selected_text(case: CaseHandle, ocr_job_id: str, observation_id: str,
+                   kind: str) -> tuple[str | None, list[str], float | None]:
+    """A kiválasztott OCR-kísérlet szövege, jelzései és bizonyossága egy régióra."""
+    row = case.conn.execute(
+        "SELECT text, flags_json, confidence FROM ocr_attempts WHERE job_id = ? AND "
+        "observation_id = ? AND region_kind = ? AND selected = 1",
+        (ocr_job_id, observation_id, kind)).fetchone()
+    if row is None:
+        return None, [], None
+    return row["text"], json.loads(row["flags_json"] or "[]"), row["confidence"]
+
+
+def _load(case: CaseHandle, frames_job_id: str, layout_job_id: str, ocr_job_id: str
+          ) -> tuple[list[FrameView], set[str], dict[str, _ObsInfo], dict[str, str]]:
+    """Képkockánkénti elemsorok, kötelező szegmenshatárok és observation-adatok."""
+    frames: list[FrameView] = []
+    breaks: set[str] = set()
+    reasons: dict[str, str] = {}
+    obs_info: dict[str, _ObsInfo] = {}
+    gaps = case.conn.execute("SELECT reason, start_us, end_us FROM gaps WHERE job_id = ?",
+                             (frames_job_id,)).fetchall()
+    pending_break: str | None = None
+    prev_pos: int | None = None
+    for frame in case.conn.execute(
+            "SELECT f.frame_id, f.video_position_us, f.width, fl.status, fl.viewport_y, "
+            "fl.viewport_height, fl.frame_layout_id FROM frames f JOIN frame_layouts fl ON "
+            "fl.frame_id = f.frame_id AND fl.job_id = ? WHERE f.job_id = ? "
+            "ORDER BY f.decode_index", (layout_job_id, frames_job_id)).fetchall():
+        position = frame["video_position_us"]
+        if frame["status"] not in ("supported", "uncertain"):
+            # A felület itt nem értelmezhető: a következő képkockánál új szegmens.
+            pending_break = f"layout_{frame['status']}"
+            continue
+        # M2-hiány a két képkocka között → a folytonosság nem igazolt.
+        if prev_pos is not None and position is not None:
+            for gap in gaps:
+                start = gap["start_us"] if gap["start_us"] is not None else -1
+                end = gap["end_us"] if gap["end_us"] is not None else 2**62
+                if start < position and end > prev_pos:
+                    pending_break = f"gap_{gap['reason']}"
+                    break
+        if pending_break is not None and frames:
+            breaks.add(frame["frame_id"])
+            reasons[frame["frame_id"]] = pending_break
+        pending_break = None
+        prev_pos = position
+        items = _frame_items(case, frame, ocr_job_id, obs_info)
+        frames.append(FrameView(frame["frame_id"], position, frame["viewport_y"],
+                                frame["viewport_y"] + frame["viewport_height"],
+                                frame["width"] / 360.0, tuple(items)))
+    return frames, breaks, obs_info, reasons
+
+
+def _frame_items(case: CaseHandle, frame: object, ocr_job_id: str,
+                 obs_info: dict[str, _ObsInfo]) -> list[Item]:
+    """Egy képkocka elemei (buborékok és dátumelválasztók), fentről lefelé."""
+    items: list[Item] = []
+    layout_id = frame["frame_layout_id"]  # type: ignore[index]
+    for obs in case.conn.execute(
+            "SELECT * FROM observations WHERE frame_id = ? AND job_id = "
+            "(SELECT job_id FROM frame_layouts WHERE frame_layout_id = ?) ORDER BY bbox_y",
+            (frame["frame_id"], layout_id)).fetchall():  # type: ignore[index]
+        oid = obs["observation_id"]
+        kinds = {r[0] for r in case.conn.execute(
+            "SELECT kind FROM layout_regions WHERE observation_id = ?", (oid,))}
+        body, body_flags, confidence = _selected_text(case, ocr_job_id, oid, "body")
+        sender, _, _ = _selected_text(case, ocr_job_id, oid, "sender")
+        footer, _, _ = _selected_text(case, ocr_job_id, oid, "footer")
+        match = TIME_RE.search(footer or "")
+        obs_info[oid] = _ObsInfo(oid, [f for f in body_flags if f in OCR_FLAGS], confidence,
+                                 "attachment" in kinds)
+        items.append(Item(
+            key=oid, kind="message", top=obs["bbox_y"], bottom=obs["bbox_y"] + obs["bbox_height"],
+            direction=obs["direction"], partial_top=bool(obs["is_partial_top"]),
+            partial_bottom=bool(obs["is_partial_bottom"]),
+            lines=tuple(x for x in (body or "").split("\n") if x.strip()),
+            sender=(sender or "").strip() or None,
+            time=f"{int(match.group(1))}:{match.group(2)}" if match else None,
+            has_quote="quote" in kinds, has_attachment="attachment" in kinds,
+        ))
+    for region in case.conn.execute(
+            "SELECT r.region_id, r.bbox_y, r.bbox_height, o.text FROM layout_regions r "
+            "LEFT JOIN region_ocr o ON o.region_id = r.region_id "
+            "WHERE r.frame_layout_id = ? AND r.kind = 'date_separator'", (layout_id,)).fetchall():
+        items.append(Item(key=region["region_id"], kind="date", top=region["bbox_y"],
+                          bottom=region["bbox_y"] + region["bbox_height"],
+                          lines=(region["text"],) if region["text"] else ()))
+    return sorted(items, key=lambda it: it.top)
+
+
+def _entity_flags(entity: Entity, obs_info: dict[str, _ObsInfo]) -> tuple[list[str], str]:
+    """Egy üzenet jelzései és szövege."""
+    flags = set(entity.flags)
+    lines, certain = entity.merged_lines()
+    if all(item.partial for _, item in entity.sources):
+        flags.add("partial_only")
+        if not certain:
+            flags.add("partial_merge_unverified")
+    if entity.best.direction == "unknown":
+        flags.add("direction_unknown")
+    info = obs_info.get(entity.best.key)
+    if info is not None:
+        flags.update(info.flags)
+    return sorted(flags), "\n".join(lines)
+
+
+def _timestamp(date_text: str | None, time_text: str | None) -> tuple[str | None, str | None,
+                                                                      str]:
+    """(nyers, normalizált, állapot) időbélyeg; időzóna soha nem kerül bele."""
+    raw = " ".join(x for x in (date_text, time_text) if x) or None
+    if time_text is None:
+        return raw, None, "unknown"
+    match = FULL_DATE_RE.search(date_text or "")
+    if match is None:
+        return raw, None, "observed"
+    year, month, day = (int(match.group(i)) for i in (1, 2, 3))
+    hour, minute = (int(x) for x in time_text.split(":"))
+    if not (1 <= month <= 12 and 1 <= day <= 31 and hour < 24):
+        return raw, None, "observed"
+    return raw, f"{year:04d}-{month:02d}-{day:02d}T{hour:02d}:{minute:02d}", "observed"
+
+
+def _store(case: CaseHandle, evidence_id: str, job_id: str, segments: list[Segment],
+           frames: list[FrameView], obs_info: dict[str, _ObsInfo],
+           break_reasons: dict[str, str], examiner: str,
+           profile: str | None) -> ReconJobResult:
+    """Szegmensek, üzenetek, források, FTS és gapek rögzítése egy tranzakcióban."""
+    now = utc_now_iso()
+    position = {f.frame_id: f.position_us for f in frames}
+    flag_counts: Counter[str] = Counter()
+    messages = 0
+    review = 0
+    with db.transaction(case.conn):
+        previous_end: int | None = None
+        for index, segment in enumerate(segments):
+            conversation_id = str(uuid.uuid4())
+            case.conn.execute(
+                "INSERT INTO conversations (conversation_id, case_id, evidence_id, "
+                "segment_index, layout_profile, job_id) VALUES (?, ?, ?, ?, ?, ?)",
+                (conversation_id, case.case_id, evidence_id, index, profile, job_id))
+            first = segment.frames[0]
+            if index > 0:
+                case.conn.execute(
+                    "INSERT INTO gaps (gap_id, evidence_id, conversation_id, job_id, reason, "
+                    "start_us, end_us, uncertainty, created_utc) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (str(uuid.uuid4()), evidence_id, conversation_id, job_id, "segment_break",
+                     previous_end, position.get(first),
+                     break_reasons.get(first, "alignment_failed"), now))
+            previous_end = position.get(segment.frames[-1])
+            order = 0
+            date_text: str | None = None
+            last_minutes: int | None = None
+            for entity in segment.entities:
+                if entity.kind == "date":
+                    date_text = " ".join(entity.best.lines) or date_text
+                    last_minutes = None
+                    continue
+                flags, text = _entity_flags(entity, obs_info)
+                time_text = entity.best.time
+                if time_text is not None:
+                    hh, mm = (int(x) for x in time_text.split(":"))
+                    minutes = hh * 60 + mm
+                    if last_minutes is not None and minutes < last_minutes:
+                        # Ellentmondás: a felület sorrendje marad, csak jelöljük.
+                        flags = sorted({*flags, "time_order_conflict"})
+                    last_minutes = minutes
+                raw, normalized, ts_status = _timestamp(date_text, time_text)
+                message_id = str(uuid.uuid4())
+                status = "needs_review" if flags else "unreviewed"
+                attachment = any(obs_info.get(it.key) and obs_info[it.key].has_attachment
+                                 for _, it in entity.sources)
+                case.conn.execute(
+                    "INSERT INTO messages (message_id, conversation_id, order_index, direction, "
+                    "sender_label, text_candidate, review_status, is_partial, timestamp_raw, "
+                    "timestamp_normalized, timestamp_status, attachment_note, origin, revision, "
+                    "created_utc, updated_utc, job_id, reconstruction_flags_json) VALUES "
+                    "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reconstructed', 1, ?, ?, ?, ?)",
+                    (message_id, conversation_id, order, entity.best.direction,
+                     entity.best.sender, text or None, status,
+                     int(all(it.partial for _, it in entity.sources)), raw, normalized,
+                     ts_status, "képcsatolmány" if attachment else None, now, now, job_id,
+                     json.dumps(flags)))
+                best_key = entity.best.key
+                for _, item in entity.sources:
+                    role = "primary" if item.key == best_key else (
+                        "partial" if item.partial else "repeat_view")
+                    case.conn.execute(
+                        "INSERT INTO message_sources (message_id, observation_id, role, "
+                        "created_utc) VALUES (?, ?, ?, ?)", (message_id, item.key, role, now))
+                if text:
+                    for table in ("messages_fts", "messages_fts_folded"):
+                        case.conn.execute(
+                            f"INSERT INTO {table} (message_id, source, body) "  # noqa: S608
+                            "VALUES (?, 'ocr', ?)", (message_id, text))
+                order += 1
+                messages += 1
+                review += int(bool(flags))
+                flag_counts.update(flags)
+        case.conn.execute("UPDATE jobs SET status = 'SUCCEEDED', finished_utc = ? "
+                          "WHERE job_id = ?", (now, job_id))
+        audit.append_event(
+            case.conn, actor=examiner, action="process_complete", object_id=job_id,
+            details={"kind": JOB_KIND, "segments": len(segments), "messages": messages,
+                     "needs_review": review, "flags": dict(flag_counts)})
+    return ReconJobResult(job_id, "SUCCEEDED", False, len(segments), messages, review,
+                          dict(flag_counts))

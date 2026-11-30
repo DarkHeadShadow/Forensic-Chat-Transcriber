@@ -12,9 +12,9 @@ Kimenet:
 
 Korlátozások:
     Implementált parancsok: ``doctor`` (M0), ``case init``, ``ingest``,
-    ``verify`` (M1), ``process`` (M2 képkocka + M3 layout + M4 OCR). Az ``export``
-    az M6-ban kerül ide; addig az argparse hibás paraméterként (2-es kód)
-    utasítja el.
+    ``verify`` (M1), ``process`` (M2 képkocka + M3 layout + M4 OCR +
+    M5 rekonstrukció). Az ``export`` az M6-ban kerül ide; addig az argparse
+    hibás paraméterként (2-es kód) utasítja el.
     A hibákat itt, a CLI határán fordítjuk kilépési kóddá; csak ismert,
     konkrét kivételtípusokat kezelünk (nincs vak ``except Exception``).
 """
@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ingest.set_defaults(handler=commands.cmd_ingest)
 
     p_process = sub.add_parser(
-        "process", help="Feldolgozás: képkockák (M2), layout (M3) és OCR (M4)."
+        "process", help="Feldolgozás: képkockák (M2), layout (M3), OCR (M4), rekonstrukció (M5)."
     )
     _add_common(p_process)
     p_process.add_argument("--evidence-id", required=True, help="A feldolgozandó bizonyíték.")

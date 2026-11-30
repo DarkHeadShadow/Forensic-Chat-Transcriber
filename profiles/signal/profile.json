@@ -53,6 +53,7 @@
     "footer_right_dp": 28.0,
     "footer_min_left_frac": 0.3,
     "footer_cluster_gap_dp": 6.0,
+    "footer_small_frac": 0.9,
     "sender_color_delta": 60.0,
     "reaction_max_h_dp": 34.0,
     "reaction_max_w_dp": 90.0,

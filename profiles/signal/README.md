@@ -29,7 +29,7 @@ Egység: dp, ahol `d = képszélesség / 360` px/dp. A szín csak kiegészítő 
 | `partial_edge_tol_dp`, `straight_edge_min` | Csonkoltság: a nézetablak szélét érinti, és az ottani sor kiterjedése ≥ 0,9 (egyenes vágás, nem lekerekített sarok). |
 | `region_delta`, `region_open_dp`, `region_min_h_dp`, `region_min_w_frac`, `quote_uniform_min` | Buboréken belüli alrégiók: a kitöltéstől eltérő, vastag területek; egyszínű → idézet, sokszínű → csatolmány. |
 | `text_delta`, `line_merge_gap_dp` | Szövegpixel a kitöltéssel kontrasztos pixel; sorok a vetület szakaszai. |
-| `footer_cluster_gap_dp`, `footer_right_dp`, `footer_min_left_frac` | Lábléc (idő, kézbesítés): az utolsó sor jobbra zárt, különálló csoportja, nem magasabb a törzssoroknál. |
+| `footer_cluster_gap_dp`, `footer_right_dp`, `footer_min_left_frac`, `footer_small_frac` | Lábléc (idő, kézbesítés): az utolsó sor jobbra zárt, különálló csoportja, nem magasabb a törzssoroknál. Keskeny buborékban (pl. „OK”) a lábléc a legszélesebb sor, ezért nem válik le balról; ilyenkor a jobbra zárt utolsó sor akkor lábléc, ha legfeljebb a legmagasabb törzssor 0,9-szerese (kisebb betűméret). |
 | `sender_color_delta` | Feladócímke (csoport, bejövő): színben eltérő vagy telített első sor. |
 | `reaction_delta`, `reaction_search_dp`, `reaction_attach_dp`, `reaction_max_h_dp`, `reaction_max_w_dp` | Reakció: a buborék aljához tapadó kis elem; reakciónyi elem soha nem buborék. |
 | `avatar_max_dp` | Avatar: bal oldali kör, a bejövő buborék aljához igazítva. |

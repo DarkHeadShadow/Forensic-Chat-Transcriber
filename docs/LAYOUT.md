@@ -35,6 +35,8 @@ Buborékonként egy observation (`observations`): bbox, irány, csonkoltság (fe
    - Idézet / csatolmány: egyszínű vagy sokszínű vastag terület.
    - Szövegsorok: a kontrasztos pixelek vetülete.
    - Lábléc: az utolsó sor **jobbra zárt**, különálló csoportja. Csak magasság alapján hibás volt, mert az alsó szár nélküli törzssor ugyanakkora, mint az idő.
+   - Keskeny buborék (például „OK”, adapter 0.2.0): itt a külön sorban álló lábléc a legszélesebb sor, ezért nem válik le balról. A jobbra zárt utolsó sor ilyenkor akkor lábléc, ha a **bal felének** (az idő számjegyeinek) magassága legfeljebb a legmagasabb törzssor 0,9-szerese (`footer_small_frac`). A kézbesítési pipák magasabbak a számjegyeknél. Ezt a hibát az M5 arany minta tárta fel: a törzs OCR-je „OK
+10:15 ✓✓” volt.
    - Feladócímke: eltérő színű vagy telített első sor.
 8. **Reakció:** a buborék alsó éléhez tapadó elemek egy kis, helyi küszöbbel. A világos pirula csak ~12 egységgel tér el a háttértől. A buborék 2 dp-es környezete kimarad, mert ott a tömörítés gyűrűzése hamis reakciót adna.
 9. **Avatar:** bal oldali kör a bejövő buborék aljánál. Dátumelválasztó: középre igazított, buborékon kívüli rövid szöveg.

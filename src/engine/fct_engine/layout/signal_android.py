@@ -48,7 +48,7 @@ from fct_engine.layout.model import Box, BubbleRegion, Direction, FrameLayout, T
 from fct_engine.selection.metrics import BgrImage
 
 #: Az adapter algoritmusának verziója (az observation rekordokba kerül).
-ADAPTER_VERSION = "0.1.0"
+ADAPTER_VERSION = "0.2.0"
 
 #: Logikai maszk / címketömb típusok.
 Mask = npt.NDArray[np.bool_]
@@ -91,6 +91,9 @@ class SignalLayoutConfig:
     footer_right_dp: float = 28.0
     footer_min_left_frac: float = 0.3
     footer_cluster_gap_dp: float = 6.0
+    #: Keskeny buborékban a lábléc-sor magasságának felső korlátja a
+    #: legmagasabb törzssorhoz képest (a lábléc betűmérete kisebb).
+    footer_small_frac: float = 0.9
     sender_color_delta: float = 60.0
     reaction_max_h_dp: float = 34.0
     reaction_max_w_dp: float = 90.0
@@ -111,7 +114,8 @@ class SignalLayoutConfig:
         bad = [f.name for f in fields(self) if float(getattr(self, f.name)) < 0]
         for name in ("min_bg_fraction", "min_fill_ratio", "min_partial_fill_ratio",
                      "region_min_w_frac",
-                     "quote_uniform_min", "footer_min_left_frac", "date_center_tol_frac",
+                     "quote_uniform_min", "footer_min_left_frac", "footer_small_frac",
+                     "date_center_tol_frac",
                      "max_unknown_fraction", "header_search_frac", "composer_search_frac"):
             if not 0.0 <= float(getattr(self, name)) <= 1.0:
                 bad.append(name)
@@ -295,6 +299,23 @@ def _bbox_of(mask: Mask, ox: int = 0, oy: int = 0) -> Box | None:
         return None
     return (int(xs.min()) + ox, int(ys.min()) + oy, int(xs.max() - xs.min() + 1),
             int(ys.max() - ys.min() + 1))
+
+
+def _left_half_height(band: Mask, x0: int, width: int) -> float:
+    """Egy szövegsor bal felének tintamagassága (px).
+
+    Args:
+        band: A sor sávja a buborék szövegmaszkjából (buborék-relatív oszlopok).
+        x0: A sor bal széle a buborékon belül.
+        width: A sor szélessége.
+
+    Returns:
+        A bal fél oszlopaiban levő szövegpixelek függőleges kiterjedése;
+        ha ott nincs szövegpixel, végtelen (így a hívó próbája nem teljesül).
+    """
+    half = band[:, x0:x0 + max(width // 2, 1)]
+    bbox = _bbox_of(half)
+    return float(bbox[3]) if bbox is not None else float("inf")
 
 
 # =============================================================================
@@ -623,6 +644,22 @@ class SignalAndroidAdapter:
                         footer = cb
                         if len(clusters) == 1:
                             lines.pop()
+                    elif (len(lines) >= 2 and body
+                          and (x + bw) - (last[0] + last[2]) <= to_px(cfg.footer_right_dp)
+                          and _left_half_height(band, last[0] - x, last[2])
+                          <= cfg.footer_small_frac * max_h):
+                        # Keskeny buborék (pl. „OK”): a külön sorban álló lábléc a
+                        # legszélesebb sor, így a bal széle egybeesik a törzsszövegével,
+                        # és a „leválás” próba nem teljesül. Ilyenkor a jobbra zárt
+                        # utolsó sort akkor tekintjük láblécnek, ha a betűi a
+                        # legmagasabb törzssornál érezhetően kisebbek (a lábléc
+                        # kisebb betűmérettel készül). A magasságot a sor bal felén
+                        # mérjük: ott az idő számjegyei állnak, a jobb oldali
+                        # kézbesítési pipák magasabbak lehetnek a számjegyeknél.
+                        # Különben az idő és a kézbesítési jelzés a törzsszövegbe
+                        # olvadna (M5 mérés során talált hiba: „OK\n10:15 ✓✓”).
+                        footer = last
+                        lines.pop()
 
         return BubbleRegion(
             bbox=box, direction=direction, partial_top=partial_top, partial_bottom=partial_bottom,

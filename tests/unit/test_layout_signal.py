@@ -87,6 +87,29 @@ def test_attachments_without_false_positive(score: LayoutScore) -> None:
     assert counter.recall >= 0.85
 
 
+@pytest.mark.parametrize("outgoing", [True, False])
+@pytest.mark.parametrize("text", ["OK", "Jó", "ok", "Igen"])
+def test_narrow_bubble_footer_separated(text: str, outgoing: bool) -> None:
+    """Keskeny buborék: a lábléc a legszélesebb sor, mégis lábléc, nem törzssor.
+
+    (M5 mérés során talált hiba: a rövid „OK” buborék láblécét – idő és
+    kézbesítési jelzés – a törzsszövegbe olvasztottuk.)
+    """
+    from synthetic_signal import Message
+
+    image, truth = render_signal_screen(
+        [Message(outgoing=not outgoing, lines=["Előtte egy hosszabb üzenet"], time="10:14"),
+         Message(outgoing=outgoing, lines=[text], time="10:15")],
+        width=1080, height=2400,
+    )
+    result = SignalAndroidAdapter().analyze(image)
+    assert result.status == "supported"
+    bubble = result.bubbles[-1]
+    assert bubble.footer is not None, (text, outgoing)
+    assert len(bubble.text_lines) == 1, (text, outgoing, bubble.text_lines)
+    assert iou(bubble.footer, truth.bubbles[-1].footer) >= 0.5  # type: ignore[arg-type]
+
+
 def test_quote_is_not_separate_bubble() -> None:
     """Az idézet a buborék alrégiója, nem önálló buborék (plan.md 6.3)."""
     from synthetic_signal import Message
