@@ -14,7 +14,9 @@ public partial class AboutWindow : Window
     public AboutWindow()
     {
         InitializeComponent();
-        var version = Assembly.GetExecutingAssembly().GetName().Version;
+        // A kiadási jelölés (pl. 0.1.0-alpha.1); a fordítási hash nélkül.
+        var info = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+        var version = info?.InformationalVersion.Split('+')[0] ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString();
         VersionText.Text = $"FCT.exe {version} · .NET {Environment.Version}";
     }
 

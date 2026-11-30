@@ -217,3 +217,41 @@ def test_transaction_rolls_back_on_error(conn: sqlite3.Connection) -> None:
 def test_network_path_detection(path: str, drive_type: int, expected: bool) -> None:
     """Hálózati útvonalat felismerünk (ott a WAL nem használható)."""
     assert db.is_network_path(Path(path), get_drive_type=lambda _r: drive_type) is expected
+
+
+def test_atomic_replace_retries_transient_lock(tmp_path: Path,
+                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    """Átmeneti zárolás (víruskereső/indexelő) után az átnevezés sikerül; tartós hibánál nem.
+
+    (M8 benchmark során talált hiba: a véglegesítő átnevezés Windows alatt
+    „hozzáférés megtagadva” hibával állt le egy frissen írt kivágás-mappán.)
+    """
+    import os
+
+    from fct_engine.storage import db
+
+    source, target = tmp_path / "staging", tmp_path / "final"
+    source.mkdir()
+    real = os.replace
+    calls = {"n": 0}
+
+    def flaky(a: object, b: object) -> None:
+        """Az első két hívás zárolási hibát ad."""
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise PermissionError(5, "Access is denied")
+        real(a, b)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(db, "REPLACE_DELAY_S", 0.0)
+    monkeypatch.setattr(os, "replace", flaky)
+    db.atomic_replace(source, target)
+    assert target.is_dir() and calls["n"] == 3
+
+    def always(a: object, b: object) -> None:
+        """Tartós zárolás."""
+        raise PermissionError(5, "Access is denied")
+
+    monkeypatch.setattr(os, "replace", always)
+    (tmp_path / "other").mkdir()
+    with pytest.raises(PermissionError):
+        db.atomic_replace(tmp_path / "other", tmp_path / "final2")

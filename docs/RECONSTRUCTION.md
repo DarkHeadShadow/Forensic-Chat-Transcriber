@@ -38,8 +38,14 @@ Egy eltolás akkor **érvényes**, ha:
    - teljes nézetek közt a magasság eltérése több mint `height_tolerance_dp` (4 dp).
 
    Ha nincs ellentmondás, a pontszám a szöveg-hasonlóság. Csonkolt elemnél a rövidebb sor tartalmazását mérjük (`partial_containment`, 0,75). Szöveg nélküli darab gyenge pontot kap (0,1), így önmagában nem dönt.
+
+   **Az M8 benchmark alapján pontosítva (`RECON_VERSION = 2`):**
+   - **Entitás minden nézetével** (`entity_compatibility`).
+     - A kemény ellentmondást (irány, idő, feladó) az entitás *összes* eddigi nézetével vizsgáljuk.
+     - A tartalmi pontszám a legjobban egyező nézeté. Így egy hibás csonkolt nézet nem teheti érvénytelenné a helyes illesztést. Ilyen hibás nézet például a levágott idézet, amelyet a felismerés törzsszövegként olvasott; ez korábban téves összevonást okozott.
+   - **Fordított tartalmazás:** ha a másik nézet teljes, egyezésnek számít az is, ha a teljes nézet minden sora megvan a darabban. A darab többletsorai a layout fel nem ismert alrégiói lehetnek (idézet, feladócímke); ezek korábban szegmenstörést okoztak.
 2. **Egységes Δy.** Az A-ban is látott párok függőleges elmozdulása egyetlen görgetéssel magyarázható (eltérés legfeljebb `shift_tolerance_dp`, 6 dp).
-3. **Nincs láthatósági ellentmondás** (`_visibility_ok`). B egy új, párosítatlan eleme A koordinátáiba vetítve nem eshet teljesen A nézetablakába, mert akkor A-n is látnunk kellett volna. Ugyanez fordítva is érvényes. Ez dönti el az ismétlődő, azonos üzenetek esetét.
+3. **Nincs láthatósági ellentmondás** (`_visibility_ok`). B egy új, párosítatlan eleme A koordinátáiba vetítve nem eshet teljesen A nézetablakába, mert akkor A-n is látnunk kellett volna. Ugyanez fordítva is érvényes. Ez dönti el az ismétlődő, azonos üzenetek esetét. A **dátumelválasztók kimaradnak** ebből a próbából: a dátumfelismerés a leggyengébb láncszem, és egy elmaradt vagy hamis dátum miatt nem bontjuk szét a beszélgetést (M8).
 
 A legjobb pontszámú érvényes eltolás nyer. **Kétértelmű** az illesztés, ha:
 
@@ -124,6 +130,8 @@ A második chat elemsorával egyetlen eltolás sem érvényes (irány, idő és 
 - **Relatív dátum** („Ma”, „Tegnap”) nem normalizálódik, mert a felvétel dátuma nem bizonyított tény.
 - **Az idő sorrendje nem rendezi az üzeneteket**: a felület sorrendje a bizonyíték; az ellentmondás csak jelzés.
 - **Review műveleti API:** a kézi javítás, az összevonás, a szétválasztás és a szegmens-összekapcsolás műveletei az M6-ban készülnek (plan.md 15. szakasz: M5–M6). Az M5 az ehhez szükséges jelzéseket és forráskapcsolatokat állítja elő.
+
+**Idő a láblécből:** a felül csonkolt buborék láblécének idejét nem használjuk, ha a lábléc a nézetablak felső széléhez ér. Ilyenkor maga a lábléc is csonka; egy 47 px-es szeleten az OCR „1:59”-et olvasott „9:35” helyett, ami hamis időellentmondás miatt téves illesztést okozott (M8). **Idő a láblécből:** az óra előtt nem állhat számjegy, a perc után igen. Az OCR a kézbesítési pipát gyakran szóköz nélkül olvassa az időhöz („9:21W”, „9:144” → 9:21, 9:14). Dátumból vagy más számból nem képez időt.
 
 ## 8. Konfiguráció (`ReconConfig`)
 

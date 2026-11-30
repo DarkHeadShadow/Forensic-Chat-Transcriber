@@ -67,10 +67,10 @@ class PackageSmokeTest(unittest.TestCase):
     """A csomag alapvető importálhatósága és metaadatai."""
 
     def test_version_is_semver_like(self) -> None:
-        """A verzió három pontokkal elválasztott egész számból áll."""
-        parts = fct_engine.__version__.split(".")
-        self.assertEqual(len(parts), 3)
-        self.assertTrue(all(p.isdigit() for p in parts))
+        """A verzió X.Y.Z, opcionálisan PEP 440 előkiadás-jelöléssel (pl. 0.1.0a1)."""
+        import re
+
+        self.assertRegex(fct_engine.__version__, re.compile(r"^\d+\.\d+\.\d+((a|b|rc)\d+)?$"))
 
     def test_pipeline_id_contains_version(self) -> None:
         """A pipeline-azonosító tartalmazza a verziót (idempotencia-kulcs alapja)."""

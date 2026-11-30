@@ -148,9 +148,16 @@ def run_probe(command: Sequence[str]) -> str | None:
         Nem nulla kilépési kód esetén is visszaadjuk a kimenetet, mert egyes
         programok a verziót hibakóddal együtt írják ki.
     """
+    args, cwd = list(command), None
+    if "--tessdata-dir" in args:
+        # Az útvonal munkakönyvtárként megy át (Unicode), az argumentum „.” –
+        # a Tesseract ANSI-ra alakítja az argumentumokat (ő/ű elveszne).
+        position = args.index("--tessdata-dir") + 1
+        cwd, args[position] = args[position], "."
     try:
         completed = subprocess.run(
-            list(command),
+            args,
+            cwd=cwd,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             # Egyes eszközök nem UTF-8 kódlappal írnak; a hibás bájtokat
@@ -302,6 +309,8 @@ def collect_report(
             languages = parse_tesseract_languages(
                 runner([tesseract.path, "--tessdata-dir", tessdata, "--list-langs"])
             )
+            # (A run_probe a --tessdata-dir útvonalát munkakönyvtárként adja át –
+            # ékezetes, ANSI-n kívüli útvonalnál is működjön; lásd ocr.tesseract.)
     missing = tuple(lang for lang in REQUIRED_TESSERACT_LANGUAGES if lang not in languages)
 
     return DoctorReport(

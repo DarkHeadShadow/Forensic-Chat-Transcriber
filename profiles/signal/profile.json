@@ -63,6 +63,8 @@
     "avatar_max_dp": 44.0,
     "date_center_tol_frac": 0.1,
     "date_max_h_dp": 30.0,
+    "date_min_w_dp": 14.0,
+    "date_word_gap_dp": 24.0,
     "max_unknown_fraction": 0.2
   },
   "ocr": {

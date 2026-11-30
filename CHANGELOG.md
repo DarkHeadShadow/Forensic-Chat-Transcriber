@@ -4,6 +4,39 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M8 (2026-11-30)
+
+- E2E benchmark (`benchmark/run_e2e_benchmark.py`):
+  - 30 videós, vak részhalmazzal ellátott `e2e-v1` készlet;
+  - forrásalapú párosítás, Wilson-intervallum;
+  - jelentés, manifest és ground truth.
+- Release gate (`scripts/release_gate.py`), SBOM és licencjegyzék (`scripts/generate_sbom.py`, `docs/THIRD_PARTY.md`, `docs/sbom/`).
+- Alpha csomag (`scripts/build_alpha.py`, `scripts/check_alpha.py`): helyben, hálózat és publikálás nélkül.
+- Offline teszt (`tests/integration/test_m8_offline.py`); ékezetes útvonal teszt (`test_m8_unicode_paths.py`).
+- `docs/BENCHMARK.md`, `docs/RELEASE.md`, `docs/USER_GUIDE.md`, `docs/release/`.
+- GUI smoke: export a Mentés párbeszédablakon át és manifest-ellenőrzés.
+
+### Javítva – M8
+
+- **Layout (`signal-android` 0.3.0):** a dátumelválasztó szavai összevonódnak; a minimális szélesség és a nézetablak-szél kizárása hamis dátumot szűr.
+- **Rekonstrukció (`RECON_VERSION` 2):**
+  - összevetés az entitás minden nézetével;
+  - fordított tartalmazás;
+  - a dátum nem vesz részt a láthatósági próbában;
+  - az időminta pipával is működik;
+  - csonka lábléc ideje nem használt.
+- **Tárolás:** atomikus átnevezés korlátos újrapróbálással (Windows-zárolás).
+- **OCR és doctor:** a Tesseract nyelvi adatmappája munkakönyvtárként adódik át (ékezetes útvonal).
+- **Desktop:**
+  - nincs több `*_wpftmp.csproj` (VS Code C# Dev Kit);
+  - teljes pack URI-k;
+  - a Névjegy a kiadási verziót mutatja;
+  - időzítésfüggetlen DPI- és smoke teszt.
+
+### Módosítva – M8
+
+- Verzió: fct_engine `0.1.0a1`, FCT.exe `0.1.0-alpha.1`.
+
 ### Hozzáadva – M7 (2026-11-30)
 
 - IPC worker: `fct_engine/ipc/protocol.py` (boríték, verzió), `fct_engine/ipc/worker.py` (parancsok, háttérfeladat progress-szel és megszakítással, heartbeat); CLI `worker`; közös feldolgozási lánc: `fct_engine/process.py`.

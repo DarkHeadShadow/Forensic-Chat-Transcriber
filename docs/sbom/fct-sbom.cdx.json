@@ -1,0 +1,487 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "serialNumber": "urn:uuid:fe6cc4a1-7a50-422d-b755-94b97e1f1f15",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-11-30T09:48:11Z",
+  "component": {
+   "type": "application",
+   "name": "FCT – Forensic Chat Transcriber",
+   "version": "0.1.0a1"
+  },
+  "tools": [
+   {
+    "name": "scripts/generate_sbom.py"
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "av",
+   "version": "19.0.2",
+   "purl": "pkg:pypi/av@19.0.2",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause"
+     }
+    }
+   ],
+   "scope": "required",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "runtime"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "numpy",
+   "version": "2.5.5",
+   "purl": "pkg:pypi/numpy@2.5.5",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+     }
+    }
+   ],
+   "scope": "required",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "runtime"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "opencv-python-headless",
+   "version": "5.1.0.95",
+   "purl": "pkg:pypi/opencv-python-headless@5.1.0.95",
+   "licenses": [
+    {
+     "license": {
+      "name": "Apache Software License"
+     }
+    }
+   ],
+   "scope": "required",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "runtime"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ast_serialize",
+   "version": "0.13.1",
+   "purl": "pkg:pypi/ast-serialize@0.13.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "colorama",
+   "version": "0.4.6",
+   "purl": "pkg:pypi/colorama@0.4.6",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD License"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "iniconfig",
+   "version": "2.3.1",
+   "purl": "pkg:pypi/iniconfig@2.3.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "librt",
+   "version": "0.17.0",
+   "purl": "pkg:pypi/librt@0.17.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "mypy",
+   "version": "2.4.1",
+   "purl": "pkg:pypi/mypy@2.4.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "mypy_extensions",
+   "version": "1.2.0",
+   "purl": "pkg:pypi/mypy-extensions@1.2.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "packaging",
+   "version": "26.4",
+   "purl": "pkg:pypi/packaging@26.4",
+   "licenses": [
+    {
+     "license": {
+      "name": "Apache-2.0 OR BSD-2-Clause"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pathspec",
+   "version": "1.1.1",
+   "purl": "pkg:pypi/pathspec@1.1.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "Mozilla Public License 2.0 (MPL 2.0)"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pillow",
+   "version": "13.0.0",
+   "purl": "pkg:pypi/pillow@13.0.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT-CMU"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pluggy",
+   "version": "1.7.0",
+   "purl": "pkg:pypi/pluggy@1.7.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT License"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "Pygments",
+   "version": "2.21.0",
+   "purl": "pkg:pypi/pygments@2.21.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-2-Clause"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pytest",
+   "version": "9.2.0",
+   "purl": "pkg:pypi/pytest@9.2.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "ruff",
+   "version": "0.17.6",
+   "purl": "pkg:pypi/ruff@0.17.6",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "typing_extensions",
+   "version": "4.16.0",
+   "purl": "pkg:pypi/typing-extensions@4.16.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "PSF-2.0"
+     }
+    }
+   ],
+   "scope": "excluded",
+   "properties": [
+    {
+     "name": "fct:scope",
+     "value": "dev"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "ffprobe / ffmpeg (külső program)",
+   "version": "ffprobe version 9.0.2-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers",
+   "licenses": [
+    {
+     "license": {
+      "name": "GPL-3.0 (a gyan.dev „essentials” build)"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "FIGYELMET IGÉNYEL: terjesztéshez LGPL build vagy jogi döntés"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "FFmpeg a PyAV-ban (beépített)",
+   "version": "9.0.2",
+   "licenses": [
+    {
+     "license": {
+      "name": "saját bevallás: LGPL version 3 or later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "FIGYELMET IGÉNYEL: a konfiguráció GPL-es könyvtárakat is említ (--enable-libx265 --enable-libx264)"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "Tesseract OCR (külső program)",
+   "version": "5.5.3",
+   "licenses": [
+    {
+     "license": {
+      "name": "Apache-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "–"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "Tesseract nyelvi adatok (hun, eng, osd; tessdata_fast)",
+   "version": "lásd docs/DEPENDENCIES.md",
+   "licenses": [
+    {
+     "license": {
+      "name": "Apache-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "modell-lenyomatok a profilban rögzítve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": ".NET 10 Desktop Runtime (FCT.exe futtatása)",
+   "version": "10.0.x",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "keretrendszer-függő FCT.exe; NuGet csomag nincs"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "PaddleOCR / PaddlePaddle (opcionális, külön környezet)",
+   "version": "3.7.0 / 3.3.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "Apache-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "csak összehasonlító motor; nem része az alpha csomagnak"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "FCT arculati csomag (assets/)",
+   "version": "jóváhagyott",
+   "licenses": [
+    {
+     "license": {
+      "name": "a megrendelő tulajdona"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "változatlan, SHA256SUMS szerint ellenőrzött"
+    }
+   ]
+  }
+ ]
+}

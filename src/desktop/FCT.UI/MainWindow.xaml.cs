@@ -28,6 +28,13 @@ public partial class MainWindow : Window
     /// <param name="settings">A felhasználói beállítások.</param>
     public MainWindow(MainViewModel viewModel, AppSettings settings)
     {
+        // Az értékátalakítók az InitializeComponent ELŐTT kerülnek az erőforrásokba
+        // (a XAML StaticResource-ként hivatkozik rájuk) – lásd a MainWindow.xaml megjegyzését.
+        Resources.Add("PathToImage", new PathToImageConverter());
+        Resources.Add("Index", new IndexConverter());
+        Resources.Add("NullToVisibility", new NullToVisibilityConverter());
+        Resources.Add("InverseBoolToVisibility", new InverseBoolToVisibilityConverter());
+        Resources.Add("BoolToVisibility", new System.Windows.Controls.BooleanToVisibilityConverter());
         InitializeComponent();
         _viewModel = viewModel;
         _settings = settings;

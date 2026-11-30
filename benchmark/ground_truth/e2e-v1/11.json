@@ -1,0 +1,205 @@
+{
+ "dataset": "e2e-v1",
+ "video": 11,
+ "split": "blind",
+ "spec": {
+  "index": 11,
+  "seed": 8011,
+  "split": "blind",
+  "width": 1440,
+  "height": 3200,
+  "theme": "dark",
+  "font_scale": 1.3,
+  "group": false,
+  "hungarian": true,
+  "features": false,
+  "count": 14,
+  "duplicate_ok": false,
+  "full_dates": false,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "incoming",
+   "time": "9:00",
+   "date": null,
+   "text": "Üzenet 0 fűtés kérlek\nÜzenet 0 fűtés rendben\nÜzenet 0 jövő fűtés ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    8
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": null,
+   "text": "Üzenet 1 árvíztűrő\nÜzenet 1 köszönöm hűtő\nköszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    10
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": null,
+   "text": "Üzenet 2 üzenet\nÜzenet 2 árvíztűrő rendben\nholnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    13
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": null,
+   "text": "Üzenet 3 jövő találkozó\nÜzenet 3 holnap találkozó",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    22
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "incoming",
+   "time": "9:28",
+   "date": null,
+   "text": "Üzenet 4 holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    24
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": null,
+   "text": "Üzenet 5 fűtés őszi ő\nÜzenet 5 perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    26
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "incoming",
+   "time": "10:42",
+   "date": null,
+   "text": "Üzenet 6 ő\nÜzenet 6 tükörfúrógép\nÜzenet 6 rendben találkozó\nő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    8,
+    29
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "outgoing",
+   "time": "10:49",
+   "date": null,
+   "text": "Üzenet 7 őszi rendben\nÜzenet 7 őszi őszi\nÜzenet 7 tükörfúrógép\nkérlek",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    39
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": null,
+   "text": "Üzenet 8 perc árvíztűrő\nÜzenet 8 hűtő perc\ntükörfúrógép\nÜzenet 8 perc köszönöm\nőszi",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    14,
+    43
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "outgoing",
+   "time": "10:03",
+   "date": null,
+   "text": "Üzenet 9 köszönöm kérlek\ntükörfúrógép\nÜzenet 9 találkozó óra hűtő\nÜzenet 9 holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    25,
+    46
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "incoming",
+   "time": "10:10",
+   "date": null,
+   "text": "Üzenet 10 köszönöm\ntükörfúrógép őszi\nÜzenet 10 őszi árvíztűrő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    28,
+    56
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "outgoing",
+   "time": "10:17",
+   "date": null,
+   "text": "Üzenet 11 ő\nÜzenet 11 fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    30,
+    59
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "incoming",
+   "time": "11:24",
+   "date": null,
+   "text": "Üzenet 12 köszönöm\nÜzenet 12 őszi fűtés üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    40,
+    62
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "outgoing",
+   "time": "11:31",
+   "date": null,
+   "text": "Üzenet 13 jövő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    42,
+    69
+   ]
+  }
+ ]
+}

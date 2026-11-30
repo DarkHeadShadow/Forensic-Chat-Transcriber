@@ -20,7 +20,7 @@ __all__ = ["__version__", "PIPELINE_ID"]
 
 #: A motor szemantikus verziója. Minden audit- és exportrekordba bekerül,
 #: ezért kiadáskor kötelező frissíteni (plan.md 5. szakasz – feldolgozó verzió).
-__version__ = "0.0.1"
+__version__ = "0.1.0a1"
 
 #: A feldolgozási lánc azonosítója. Az idempotens újrafuttatás
 #: (plan.md 6.6) ebből és a konfiguráció/modell hash-ből képez kulcsot.

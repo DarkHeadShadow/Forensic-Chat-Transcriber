@@ -1,0 +1,205 @@
+{
+ "dataset": "e2e-v1",
+ "video": 17,
+ "split": "blind",
+ "spec": {
+  "index": 17,
+  "seed": 8017,
+  "split": "blind",
+  "width": 1080,
+  "height": 2400,
+  "theme": "dark",
+  "font_scale": 1.0,
+  "group": false,
+  "hungarian": false,
+  "features": true,
+  "count": 13,
+  "duplicate_ok": true,
+  "full_dates": true,
+  "pattern": "down"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "incoming",
+   "time": "9:00",
+   "date": "2026. 11. 28.",
+   "text": "Uzenet 0 ok holnap\nUzenet 0 foto sit",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    12
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "outgoing",
+   "time": "9:07",
+   "date": "2026. 11. 28.",
+   "text": "Uzenet 1 amet\nUzenet 1 lorem",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    16
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "outgoing",
+   "time": "9:14",
+   "date": "2026. 11. 28.",
+   "text": "Uzenet 2 koszi\nUzenet 2 rendben ipsum ora\nUzenet 2 dolor koszi",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    22
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": "2026. 11. 28.",
+   "text": "Uzenet 3 amet\nUzenet 3 koszi rendben holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    26
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "incoming",
+   "time": "9:28",
+   "date": "2026. 11. 28.",
+   "text": "Uzenet 4 ok lorem perc\nUzenet 4 talalkozo\nUzenet 4 dolor foto",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    31
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": "2026. 11. 28.",
+   "text": "Uzenet 5 ok talalkozo\nUzenet 5 foto\nUzenet 5 ora perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    42
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "outgoing",
+   "time": "10:42",
+   "date": "Nov 21",
+   "text": "Uzenet 6 amet holnap koszi\nUzenet 6 ora rendben uzenet\nUzenet 6 holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    19,
+    48
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": "2026. 11. 29.",
+   "text": "Uzenet 7 perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    25,
+    60
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": "2026. 11. 29.",
+   "text": "Uzenet 8 sit koszi ipsum\nUzenet 8 perc ipsum ipsum\nUzenet 8 lorem",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    30,
+    60
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "2026. 11. 29.",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    35,
+    60
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "2026. 11. 29.",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    38,
+    60
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "outgoing",
+   "time": "10:03",
+   "date": "2026. 11. 29.",
+   "text": "Uzenet 9 foto dolor perc\nUzenet 9 sit rendben dolor",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    40,
+    60
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "outgoing",
+   "time": "10:10",
+   "date": "2026. 11. 29.",
+   "text": "Uzenet 10 sit talalkozo foto",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    43,
+    60
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "outgoing",
+   "time": "10:17",
+   "date": "2026. 11. 29.",
+   "text": "Uzenet 11 ok ok uzenet\nUzenet 11 ipsum\nUzenet 11 perc uzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    46,
+    60
+   ]
+  }
+ ]
+}

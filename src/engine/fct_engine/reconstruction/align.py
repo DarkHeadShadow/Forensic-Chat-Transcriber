@@ -281,7 +281,47 @@ def compatibility(a: Item, b: Item, cfg: ReconConfig, px_per_dp: float) -> float
     if not reliable:
         return 0.1
     score = _containment(reliable, whole.lines)
+    if score < cfg.partial_containment and not whole.partial and whole.lines:
+        # Fordított irány: a TELJES nézet minden sora megvan a darabban. A darab
+        # többletsorai a layout elmaradt alrégiói lehetnek (pl. egy csonkolt
+        # buborékon fel nem ismert idézet vagy feladócímke törzsszövegként) – M8
+        # benchmark, hangolási rész: emiatt esett szét egy beszélgetés.
+        score = max(score, _containment(whole.lines, part.lines))
     return score if score >= cfg.partial_containment else None
+
+
+def entity_compatibility(entity: Entity, item: Item, cfg: ReconConfig,
+                         px_per_dp: float) -> float | None:
+    """Egy új elem és egy entitás (minden eddigi nézete) összeférhetősége.
+
+    - **Kemény ellentmondás** (eltérő irány, idő, feladó, fajta) bármely
+      nézettel → ``None``: egy nézet sem írhatja felül a másik bizonyítékát.
+    - **Tartalmi pontszám:** a legjobban egyező nézeté. Egy csonkolt nézet
+      hibás szövege (pl. egy levágott idézet törzsszövegnek olvasva) így nem
+      teheti érvénytelenné a helyes illesztést (M8 benchmark, hangolási rész:
+      emiatt egy szomszédos üzenet darabja tévesen összevonódott).
+
+    Returns:
+        A legjobb pontszám, vagy ``None``.
+    """
+    scores = []
+    for _, source in entity.sources:
+        if source.kind != item.kind:
+            return None
+        if source.kind == "message":
+            directions = {source.direction, item.direction}
+            if "unknown" not in directions and len(directions) > 1:
+                return None
+            if source.time and item.time and \
+                    normalize_text(source.time) != normalize_text(item.time):
+                return None
+            if source.sender and item.sender and \
+                    text_similarity(source.sender, item.sender) < 0.8:
+                return None
+        score = compatibility(source, item, cfg, px_per_dp)
+        if score is not None:
+            scores.append(score)
+    return max(scores) if scores else None
 
 
 @dataclass(frozen=True)
@@ -344,7 +384,7 @@ def align(sequence: list[Entity], prev: FrameView, prev_entities: list[Entity],
             if g < 0 or g >= len(sequence):
                 mapping.append(None)
                 continue
-            sim = compatibility(sequence[g].best, item, cfg, frame.px_per_dp)
+            sim = entity_compatibility(sequence[g], item, cfg, frame.px_per_dp)
             if sim is None:
                 ok = False
                 break
@@ -387,10 +427,17 @@ def align(sequence: list[Entity], prev: FrameView, prev_entities: list[Entity],
 
 def _visibility_ok(frame: FrameView, prev: FrameView, prev_item_of: dict[int, Item],
                    mapping: list[int | None], shift: float, tol: float) -> bool:
-    """Láthatósági ellentmondás-ellenőrzés (lásd a modul leírását, 3. pont)."""
+    """Láthatósági ellentmondás-ellenőrzés (lásd a modul leírását, 3. pont).
+
+    A dátumelválasztók kimaradnak a próbából: a dátumfelismerés a leggyengébb
+    láncszem (kis, rövid szöveg; egy elmaradt vagy hamis találat gyakoribb),
+    és egy dátum miatt szétbontani a beszélgetést aránytalan kár lenne – a
+    láthatósági próba célja az ismétlődő ÜZENETEK eldöntése (M8 benchmark,
+    hangolási rész: egy 2×9 px-es hamis „dátum” szegmenstörést okozott).
+    """
     # B új (nem a szegmensben lévő) elemei A koordinátáiban.
     for item, g in zip(frame.items, mapping, strict=True):
-        if g is None:
+        if g is None and item.kind != "date":
             top, bottom = item.top - shift, item.bottom - shift
             if top >= prev.viewport_top - tol and bottom <= prev.viewport_bottom + tol \
                     and not item.partial:
@@ -398,7 +445,7 @@ def _visibility_ok(frame: FrameView, prev: FrameView, prev_item_of: dict[int, It
     # A elemei, amelyeknek B-ben meg kellene jelenniük, de nem párosultak.
     matched = {g for g in mapping if g is not None}
     for g, item in prev_item_of.items():
-        if g in matched:
+        if g in matched or item.kind == "date":
             continue
         top, bottom = item.top + shift, item.bottom + shift
         if top >= frame.viewport_top - tol and bottom <= frame.viewport_bottom + tol \

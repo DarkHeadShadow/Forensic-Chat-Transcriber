@@ -8,6 +8,7 @@
 //     ugrás”), előző/következő képkocka;
 //   - a munkaváltozat szerkesztése (magyar ékezetekkel), mentetlen-jelzés,
 //     mentés indokkal, majd külön jóváhagyás;
+//   - export a felületről (Mentés párbeszédablak), manifest-ellenőrzés;
 //   - nyelvváltás (HU → EN) a felületen;
 //   - kilépés, majd ÚJRANYITÁS a beállításokból (--case nélkül): a javítás
 //     megmaradt;
@@ -38,6 +39,7 @@ public static class SmokeTests
         }
         var settingsDir = Env.TempDir("settings");
         string edited;
+        string exportPath;
 
         // ---- 1. indítás az ügy megadásával ----------------------------------
         using (var app = Launch(settingsDir, "--case", caseDir, "--lang", "hu"))
@@ -82,6 +84,30 @@ public static class SmokeTests
             WaitFor(() => Find(window, "StatusText")?.Current.Name == "Rögzítve." ? "ok" : null, app, "jóváhagyás");
             Assert.Equal(edited, Value(Find(window, "WorkingText")!));
 
+            // Export a felületről (Mentés párbeszédablak), majd a manifest ellenőrzése.
+            Step("export");
+            var requested = Path.Combine(caseDir, "exports", "smoke-export.html");
+            Invoke(window, "ExportButton");
+            var dialog = WaitFor(() => Dialogs(app).FirstOrDefault(),
+                app, "Mentés párbeszédablak", allowDialog: true);
+            var fileName = WaitFor(() => dialog.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "1001"),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit))), app,
+                "fájlnév mező", allowDialog: true);
+            SetValue(fileName, requested);
+            var save = dialog.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "1"),
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button)));
+            InvokeWhenReady(save);
+            // A párbeszédablak a beírt név helyett az alapértelmezettet is adhatja (a
+            // rendszer-párbeszéd viselkedése); a ténylegesen létrejött fájl útvonala
+            // az állapotsorban jelenik meg – azt ellenőrizzük.
+            var status = WaitFor(() => Find(window, "StatusText")?.Current.Name is { } n &&
+                                       n.StartsWith("Export elkészült: ", StringComparison.Ordinal) ? n : null,
+                app, "export visszajelzése");
+            exportPath = status["Export elkészült: ".Length..];
+            Assert.True(File.Exists(exportPath) && File.Exists(exportPath + ".manifest.json"), "export és manifest");
+
             Step("nyelvváltás");
             // Nyelvváltás a menüből: a feliratok angolra váltanak.
             var languageMenu = Find(window, "LanguageMenu")!;
@@ -111,7 +137,14 @@ public static class SmokeTests
         }
 
         Step("audit");
-        // ---- 3. az audit lánc ép ---------------------------------------------
+        // ---- 3. a felületről készült export ép (manifest + ügynapló) ----------
+        var check = Env.RunPython(["-m", "fct_engine", "verify-export", "--manifest", exportPath + ".manifest.json",
+            "--case-dir", caseDir, "--json"], out var exportCode);
+        Assert.Equal(0, exportCode, check);
+        Assert.True(File.ReadAllText(exportPath).Contains(Edit.Trim(), StringComparison.Ordinal),
+            "a javított szöveg az exportban");
+
+        // ---- 4. az audit lánc ép ---------------------------------------------
         var output = Env.RunPython(["-m", "fct_engine", "verify", "--case-dir", caseDir, "--json"], out var code);
         Assert.Equal(0, code, output);
         Assert.True(JsonNode.Parse(output)!["audit_chain"]!["ok"]!.GetValue<bool>(), "audit lánc");
@@ -180,6 +213,32 @@ public static class SmokeTests
         ((InvokePattern)element.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
     }
 
+    /// <summary>Gomb megnyomása, amint kész: a rendszer-párbeszéd elemei rövid ideig még
+    /// „érvénytelen állapotúak” lehetnek (időzítés) – korlátos újrapróbálás.</summary>
+    private static void InvokeWhenReady(AutomationElement button)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                if (button.Current.IsEnabled)
+                {
+                    ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+                    return;
+                }
+            }
+            catch (InvalidOperationException) when (attempt < 20)
+            {
+                // Még nem kész – újrapróbálás.
+            }
+            if (attempt >= 20)
+            {
+                throw new AssertException("a gomb nem lett használható");
+            }
+            Thread.Sleep(150);
+        }
+    }
+
     private static void Close(AutomationElement window, App app)
     {
         ((WindowPattern)window.GetCurrentPattern(WindowPattern.Pattern)).Close();
@@ -192,7 +251,8 @@ public static class SmokeTests
         Assert.Equal(0, app.ExitCode, "kilépési kód");
     }
 
-    private static T WaitFor<T>(Func<T?> probe, App app, string what, int seconds = 60) where T : class
+    private static T WaitFor<T>(Func<T?> probe, App app, string what, int seconds = 60, bool allowDialog = false)
+        where T : class
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)
@@ -201,7 +261,10 @@ public static class SmokeTests
             {
                 throw new AssertException($"az alkalmazás kilépett ({app.ExitCode}) – várt: {what}");
             }
-            FailOnDialog(app);
+            if (!allowDialog)
+            {
+                FailOnDialog(app);
+            }
             try
             {
                 if (probe() is { } value)
@@ -223,12 +286,29 @@ public static class SmokeTests
         // Váratlan üzenetablak (pl. hiba) → a teszt a szövegével bukik. Csak a
         // folyamat saját felső szintű ablakait nézzük (a teljes asztali fa
         // bejárása nagyon lassú lenne).
-        foreach (var dialog in TopLevel(app).Where(w => w.Current.ClassName == "#32770"))
+        foreach (var dialog in Dialogs(app))
         {
             var texts = dialog.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
             var message = string.Join(" | ", texts.Cast<AutomationElement>().Select(t => t.Current.Name));
             throw new AssertException($"váratlan párbeszédablak: {dialog.Current.Name}: {message}");
+        }
+    }
+
+    /// <summary>A folyamat párbeszédablakai: felső szinten, vagy (tulajdonolt ablakként) a főablak alatt.</summary>
+    private static IEnumerable<AutomationElement> Dialogs(App app)
+    {
+        var dialogClass = new PropertyCondition(AutomationElement.ClassNameProperty, "#32770");
+        foreach (var top in TopLevel(app))
+        {
+            if (top.Current.ClassName == "#32770")
+            {
+                yield return top;
+            }
+            foreach (AutomationElement owned in top.FindAll(TreeScope.Children, dialogClass))
+            {
+                yield return owned;
+            }
         }
     }
 

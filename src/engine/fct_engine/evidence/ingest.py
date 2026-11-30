@@ -298,7 +298,7 @@ def ingest_file(
     stored_name = f"{evidence_id}{src.suffix.lower()}"
     final = case.evidence_dir / stored_name
     stored_relpath = f"evidence/{stored_name}"
-    os.replace(temp, final)
+    db.atomic_replace(temp, final)
     db.fsync_directory(case.evidence_dir)
     os.chmod(final, stat.S_IREAD)
 

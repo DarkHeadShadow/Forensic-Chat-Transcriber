@@ -168,3 +168,38 @@ def fsync_directory(path: Path) -> None:
         os.fsync(fd)
     finally:
         os.close(fd)
+
+
+#: Az atomikus átnevezés újrapróbálásainak száma és alapvárakozása (s).
+REPLACE_ATTEMPTS = 20
+REPLACE_DELAY_S = 0.1
+
+
+def atomic_replace(source: Path, target: Path) -> None:
+    """Atomikus átnevezés (``os.replace``) korlátos újrapróbálással.
+
+    Windows alatt a frissen létrehozott fájlokat a víruskereső vagy az
+    indexelő rövid ideig megnyitva tarthatja; ilyenkor az átnevezés
+    „hozzáférés megtagadva” (``PermissionError``) hibát ad, holott pár
+    tizedmásodperc múlva sikerülne (M8 benchmark során talált hiba). Az
+    átnevezés ezért legfeljebb ~4 másodpercig, növekvő várakozással újrapróbál;
+    tartós hibánál a kivétel változatlanul továbbmegy.
+
+    Args:
+        source: A forrás (staging fájl vagy mappa).
+        target: A végleges útvonal.
+
+    Raises:
+        PermissionError: Ha a hiba az újrapróbálások után is fennáll.
+    """
+    import time
+
+    for attempt in range(REPLACE_ATTEMPTS):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == REPLACE_ATTEMPTS - 1:
+                raise
+            time.sleep(REPLACE_DELAY_S * min(attempt + 1, 4))
+

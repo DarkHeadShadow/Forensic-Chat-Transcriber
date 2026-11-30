@@ -39,7 +39,10 @@ Buborékonként egy observation (`observations`): bbox, irány, csonkoltság (fe
 10:15 ✓✓” volt.
    - Feladócímke: eltérő színű vagy telített első sor.
 8. **Reakció:** a buborék alsó éléhez tapadó elemek egy kis, helyi küszöbbel. A világos pirula csak ~12 egységgel tér el a háttértől. A buborék 2 dp-es környezete kimarad, mert ott a tömörítés gyűrűzése hamis reakciót adna.
-9. **Avatar:** bal oldali kör a bejövő buborék aljánál. Dátumelválasztó: középre igazított, buborékon kívüli rövid szöveg.
+9. **Avatar:** bal oldali kör a bejövő buborék aljánál. Dátumelválasztó: középre igazított, buborékon kívüli rövid szöveg. Az adapter 0.3.0-s változatától (M8 benchmark alapján):
+   - az egy sorba eső szavak (legfeljebb 24 dp köz) egy régióba vonódnak, így a „2026. 11. 28.” nem esik két régióra;
+   - legalább 14 dp széles;
+   - a nézetablak szélét érintő folt nem dátum. A csonkolt dátum OCR-je megbízhatatlan, és ez többnyire egy levágott buborék szilánkja.
 
 ## 3. Mérések (számláló / nevező; plan.md 10.)
 

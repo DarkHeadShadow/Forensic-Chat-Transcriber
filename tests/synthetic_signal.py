@@ -102,6 +102,9 @@ class TruthBubble:
     sender_text: str | None = None
     footer_text: str | None = None
     quote_text: str | None = None
+    #: Az üzenet sorszáma a bemeneti listában (az M8 benchmark ground truth-jához:
+    #: melyik buborék melyik üzenet, képkockánként).
+    message_index: int = -1
 
 
 @dataclass
@@ -368,6 +371,7 @@ def _render(messages: list[Message], *, width: int, height: int, theme: str,
                  small_px, c["muted"])
             truth.reaction = (rx, ry, rw, rh)
             y += dp(20)
+        truth.message_index = i
         raw.append(truth)
         y += dp(8) if i + 1 < len(messages) and messages[i + 1].outgoing == msg.outgoing \
             else dp(16)
@@ -412,7 +416,7 @@ def _render(messages: list[Message], *, width: int, height: int, theme: str,
             sender=_full(tb.sender, to_screen), reaction=to_screen(tb.reaction),
             attachment=to_screen(tb.attachment), avatar=_full(tb.avatar, to_screen),
             body_text=tb.body_text, sender_text=tb.sender_text, footer_text=tb.footer_text,
-            quote_text=tb.quote_text,
+            quote_text=tb.quote_text, message_index=tb.message_index,
         ))
     truth_screen.date_separators = [b for b in (_full(x, to_screen) for x in dates) if b]
     return screen, truth_screen

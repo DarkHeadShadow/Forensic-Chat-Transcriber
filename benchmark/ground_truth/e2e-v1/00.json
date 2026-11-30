@@ -1,0 +1,205 @@
+{
+ "dataset": "e2e-v1",
+ "video": 0,
+ "split": "tuning",
+ "spec": {
+  "index": 0,
+  "seed": 8000,
+  "split": "tuning",
+  "width": 720,
+  "height": 1600,
+  "theme": "light",
+  "font_scale": 1.0,
+  "group": false,
+  "hungarian": false,
+  "features": false,
+  "count": 12,
+  "duplicate_ok": true,
+  "full_dates": false,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": null,
+   "text": "Uzenet 0 ok koszi\nUzenet 0 perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    8
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": null,
+   "text": "Uzenet 1 talalkozo",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    10
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": null,
+   "text": "Uzenet 2 ora foto foto\nUzenet 2 foto\nUzenet 2 talalkozo",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    13
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": null,
+   "text": "Uzenet 3 amet\nUzenet 3 ok ipsum ipsum\nUzenet 3 ipsum amet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    24
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": null,
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    26
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": null,
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    27
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": null,
+   "text": "Uzenet 4 sit ok\nUzenet 4 foto dolor\nUzenet 4 dolor",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    38
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": null,
+   "text": "Uzenet 5 holnap dolor uzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    40
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "outgoing",
+   "time": "10:42",
+   "date": null,
+   "text": "Uzenet 6 amet\nUzenet 6 dolor\nUzenet 6 perc ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    7,
+    43
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "outgoing",
+   "time": "10:49",
+   "date": null,
+   "text": "Uzenet 7 ora ora uzenet\nUzenet 7 ora\nUzenet 7 ora amet ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    46
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": null,
+   "text": "Uzenet 8 ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    14,
+    56
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": null,
+   "text": "Uzenet 9 ipsum",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    23,
+    58
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "outgoing",
+   "time": "10:10",
+   "date": null,
+   "text": "Uzenet 10 ok talalkozo ipsum\nUzenet 10 sit",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    25,
+    62
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "incoming",
+   "time": "10:17",
+   "date": null,
+   "text": "Uzenet 11 perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    28,
+    69
+   ]
+  }
+ ]
+}

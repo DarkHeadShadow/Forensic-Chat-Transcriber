@@ -206,7 +206,7 @@ def _write_case_file(root: Path, content: dict[str, object]) -> None:
         handle.write("\n")
         handle.flush()
         os.fsync(handle.fileno())
-    os.replace(temp, target)
+    db.atomic_replace(temp, target)
     db.fsync_directory(root)
 
 

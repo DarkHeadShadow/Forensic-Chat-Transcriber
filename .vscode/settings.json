@@ -12,6 +12,21 @@
   "terminal.integrated.env.windows": {
     "FCT_TESSDATA": "${workspaceFolder}\\models\\tessdata"
   },
+  // C# Dev Kit: a desktop megoldás rögzítése. Enélkül a Dev Kit a mappát
+  // bejárva saját megoldást épít, és felveszi a WPF fordító build közbeni,
+  // ideiglenes *_wpftmp.csproj fájljait is ("project file not found",
+  // sikertelen restore). A NuGet.config szerint csomagforrás nincs, a restore
+  // hálózat nélkül fut.
+  "dotnet.defaultSolution": "src/desktop/FCT.sln",
+  "dotnet.automaticallyCreateSolutionInWorkspace": false,
+  "files.watcherExclude": {
+    "**/*_wpftmp.csproj": true,
+    "**/bin/**": true,
+    "**/obj/**": true,
+    "**/.venv/**": true,
+    "**/.venv-paddle/**": true,
+    "**/benchmark/.work/**": true
+  },
   "files.encoding": "utf8",
   "files.eol": "\n",
   "files.insertFinalNewline": true,
@@ -20,7 +35,8 @@
     "**/__pycache__": true,
     "**/.pytest_cache": true,
     "**/.mypy_cache": true,
-    "**/.ruff_cache": true
+    "**/.ruff_cache": true,
+    "**/*_wpftmp.csproj": true
   },
   "search.exclude": {
     ".venv": true,

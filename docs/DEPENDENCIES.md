@@ -1,6 +1,6 @@
 # Függőségek
 
-Állapot: M4, 2026-11-29.
+Állapot: M8, 2026-11-30.
 
 ## Fejlesztői környezet (telepítve, jóváhagyással)
 
@@ -32,7 +32,14 @@ A telepített `eng` mérete (4 113 088 bájt) a `tessdata_fast` változatnak fel
 | numpy | 2.5.5 | BSD-3-Clause (+ beágyazott 0BSD/MIT/Zlib/CC0) | képtömbök |
 | opencv-python-headless | 5.1.0.95 | Apache-2.0 | képmetrikák, PNG kódolás |
 
-Külső program: ffprobe (ingest). A PyAV wheel saját, beépített FFmpeg-et tartalmaz (libavcodec 63.1, FFmpeg 9.0.2); ennek licencét (LGPL/GPL build) és a beépített FFmpeg-ek számát kiadás előtt (M8) ellenőrizni kell. A dekódolás nem a rendszer FFmpeg-jét használja.
+Külső program: ffprobe (ingest). A PyAV wheel saját, beépített FFmpeg-et tartalmaz (FFmpeg 9.0.2); a dekódolás nem a rendszer FFmpeg-jét használja.
+
+**M8 licencvizsgálat (2026-11-30, `scripts/generate_sbom.py`):**
+- **A PyAV beépített FFmpeg-je** saját bevallása szerint „LGPL version 3 or later” (`--enable-version3`, `--enable-gpl` nélkül). A build-konfigurációban viszont szerepel az `--enable-libx264` és az `--enable-libx265` (GPL-es könyvtárak).
+  - Ez ellentmondás. A terjesztés előtt emberi (jogi) felülvizsgálat dönti el, hogy a wheel ténylegesen tartalmaz-e GPL-es kódot.
+  - Az FCT csak dekódol; kódolót nem használ.
+- **A rendszer-FFmpeg/ffprobe** (gyan.dev „essentials”) GPL-3.0. Az alpha csomagban **nincs benne**: a célgépen előfeltétel, illetve LGPL build vagy jogi döntés szükséges.
+- A teljes jegyzék: [THIRD_PARTY.md](THIRD_PARTY.md), SBOM: [sbom/fct-sbom.cdx.json](sbom/fct-sbom.cdx.json).
 
 ## OCR-motorok (M4)
 

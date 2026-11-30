@@ -1,0 +1,192 @@
+{
+ "dataset": "e2e-v1",
+ "video": 5,
+ "split": "blind",
+ "spec": {
+  "index": 5,
+  "seed": 8005,
+  "split": "blind",
+  "width": 1080,
+  "height": 2400,
+  "theme": "dark",
+  "font_scale": 1.3,
+  "group": false,
+  "hungarian": false,
+  "features": false,
+  "count": 14,
+  "duplicate_ok": false,
+  "full_dates": false,
+  "pattern": "down"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "incoming",
+   "time": "9:00",
+   "date": null,
+   "text": "Uzenet 0 dolor koszi\nUzenet 0 uzenet ipsum\nUzenet 0 ipsum perc ok",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    12
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "outgoing",
+   "time": "9:07",
+   "date": null,
+   "text": "Uzenet 1 ipsum dolor sit\nUzenet 1 ora\nUzenet 1 lorem ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    18
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "outgoing",
+   "time": "9:14",
+   "date": null,
+   "text": "Uzenet 2 foto\nUzenet 2 ora ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    22
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "incoming",
+   "time": "9:21",
+   "date": null,
+   "text": "Uzenet 3 ora\nUzenet 3 koszi\nUzenet 3 foto dolor",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    27
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": null,
+   "text": "Uzenet 4 koszi ok\nUzenet 4 ora koszi\nUzenet 4 perc holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    33
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": null,
+   "text": "Uzenet 5 foto\nUzenet 5 koszi ora\nUzenet 5 foto dolor holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    9,
+    38
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "outgoing",
+   "time": "10:42",
+   "date": null,
+   "text": "Uzenet 6 perc lorem perc\nUzenet 6 ipsum ipsum koszi\nUzenet 6 sit",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    14,
+    43
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": null,
+   "text": "Uzenet 7 perc ipsum\ntalalkozo\nUzenet 7 ok",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    19,
+    48
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": null,
+   "text": "Uzenet 8 ora koszi\nUzenet 8 perc\nUzenet 8 ora koszi koszi",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    25,
+    60
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": null,
+   "text": "Uzenet 9 rendben foto ok\nUzenet 9 dolor dolor",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    30,
+    60
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "outgoing",
+   "time": "10:10",
+   "date": null,
+   "text": "Uzenet 10 lorem\nUzenet 10 holnap koszi ok\nUzenet 10 talalkozo\ntalalkozo talalkozo",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    35,
+    60
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "incoming",
+   "time": "10:17",
+   "date": null,
+   "text": "Uzenet 11 lorem\nUzenet 11 ipsum",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    41,
+    60
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "incoming",
+   "time": "11:24",
+   "date": null,
+   "text": "Uzenet 12 uzenet amet\nholnap\nUzenet 12 koszi koszi\nUzenet 12 dolor ipsum\nrendben",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    45,
+    60
+   ]
+  }
+ ]
+}

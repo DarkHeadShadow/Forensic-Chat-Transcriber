@@ -9,17 +9,14 @@
 <Window x:Class="FCT.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:svc="clr-namespace:FCT.UI.Services"
         Style="{StaticResource Fct.Window}"
         Title="{Binding Title}" Width="1500" Height="920" MinWidth="1100" MinHeight="680"
         AutomationProperties.AutomationId="MainWindow">
-    <Window.Resources>
-        <svc:PathToImageConverter x:Key="PathToImage" />
-        <svc:IndexConverter x:Key="Index" />
-        <svc:NullToVisibilityConverter x:Key="NullToVisibility" />
-        <svc:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
-        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    </Window.Resources>
+    <!-- Az értékátalakítók (PathToImage, Index, NullToVisibility, InverseBoolToVisibility,
+         BoolToVisibility) a kódban kerülnek a Window.Resources-ba az InitializeComponent
+         előtt: így a XAML nem hivatkozik saját assembly-beli típusra, és a WPF fordító
+         nem hoz létre ideiglenes *_wpftmp.csproj projektet (ezt a VS Code C# Dev Kit
+         tévesen betöltötte). -->
     <Window.InputBindings>
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
         <KeyBinding Key="Down" Modifiers="Alt" Command="{Binding NextReviewCommand}" />

@@ -102,8 +102,33 @@ public sealed class WpfUiServices : IUiServices
 
     private static void Replace(int index, string source)
     {
+        // Teljes (assembly-hez kötött) pack URI: bármely folyamatból helyesen
+        // oldódik fel (a relatív URI a belépési assembly-hez kötődne – M8 hiba).
         var dictionaries = Application.Current.Resources.MergedDictionaries;
-        dictionaries[index] = new ResourceDictionary { Source = new Uri(source, UriKind.Relative) };
+        dictionaries[index] = new ResourceDictionary { Source = ComponentUri(source) };
+    }
+
+    /// <summary>Az FCT erőforrásainak teljes pack URI-ja.</summary>
+    /// <param name="path">Relatív út az FCT.UI projekten belül (pl. <c>Strings/hu.xaml</c>).</param>
+    /// <returns>A <c>pack://application:,,,/FCT;component/…</c> URI.</returns>
+    public static Uri ComponentUri(string path) =>
+        new($"pack://application:,,,/FCT;component/{path}", UriKind.Absolute);
+
+    /// <summary>
+    /// Az alkalmazás-erőforrások (közös stílus, téma, nyelv) betöltése egy tetszőleges
+    /// <see cref="Application"/>-be – az FCT.exe-n kívül is (pl. tesztben), az indítási
+    /// folyamat (indítókép, worker) nélkül.
+    /// </summary>
+    /// <param name="app">A cél alkalmazás.</param>
+    /// <param name="theme">Téma (dark / light).</param>
+    /// <param name="language">Nyelv (hu / en).</param>
+    public static void LoadResources(Application app, string theme = "dark", string language = "hu")
+    {
+        var merged = app.Resources.MergedDictionaries;
+        merged.Clear();
+        merged.Add(new ResourceDictionary { Source = ComponentUri("Themes/Common.xaml") });
+        merged.Add(new ResourceDictionary { Source = ComponentUri(theme == "light" ? "Themes/Light.xaml" : "Themes/Dark.xaml") });
+        merged.Add(new ResourceDictionary { Source = ComponentUri($"Strings/{(language == "en" ? "en" : "hu")}.xaml") });
     }
 
     private MessageBoxResult Show(string message, string title, MessageBoxButton buttons, MessageBoxImage image) =>

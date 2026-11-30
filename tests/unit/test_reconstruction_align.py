@@ -211,3 +211,66 @@ def test_distinct_messages_not_flagged() -> None:
     frames = [frame(placed, s, f"f{i}") for i, s in enumerate([0, 250, 500])]
     segment = reconstruct(frames)[0]
     assert not any(e.flags for e in segment.entities)
+
+
+def test_one_bad_partial_view_does_not_poison_entity() -> None:
+    """Egy csonkolt nézet hibás szövege nem teszi érvénytelenné a helyes párosítást.
+
+    (M8 benchmark, hangolási rész: egy levágott buborékon az idézet feladója
+    törzsszövegként jelent meg – „Tag 1 / Idézet” –, ezért az entitás „legjobb” nézete
+    nem egyezett a később teljesen látott üzenettel, és egy szomszédos darab
+    tévesen összevonódott.) A kemény ellentmondás viszont bármely nézettel kizár.
+    """
+    from fct_engine.reconstruction.align import Entity, entity_compatibility
+
+    bad = Item("f28:x", "message", 2078, 2208, "incoming", partial_bottom=True,
+               lines=("Tag 1", "Idézet"))
+    empty = Item("f32:x", "message", 1579, 2208, "incoming", partial_bottom=True, lines=())
+    entity = Entity("message", [("f28", bad), ("f32", empty)])
+    full = Item("f44:x", "message", 582, 1496, "incoming", lines=("Üzenet 12 árvíztűrő",),
+                time="11:24")
+    assert compatibility(entity.best, full, ReconConfig(), PX_PER_DP) is None  # a régi szabály
+    assert entity_compatibility(entity, full, ReconConfig(), PX_PER_DP) is not None
+    timed = Item("f40:x", "message", 0, 400, "incoming", lines=("Üzenet 12 árvíztűrő",),
+                 time="11:20")
+    entity.sources.append(("f40", timed))
+    assert entity_compatibility(entity, full, ReconConfig(), PX_PER_DP) is None
+
+
+def test_missed_quote_on_partial_piece_still_matches() -> None:
+    """Csonkolt darab, amelyen a fel nem ismert idézet törzsszövegnek látszik.
+
+    (M8 benchmark, hangolási rész: a darab megbízható soraiból csak 2/4 volt a
+    teljes nézetben, ezért a beszélgetés két szegmensre esett.) Ha a TELJES
+    nézet minden sora megvan a darabban, ugyanaz az üzenet; eltérő szövegnél
+    továbbra sem.
+    """
+    whole = Item("a", "message", 820, 1111, "incoming",
+                 lines=("Üzenet 7 fűtés jövő perc", "Üzenet 7 őszi őszi"), time="10:49")
+    piece = Item("b", "message", 161, 423, "incoming", partial_top=True,
+                 lines=("lag c", "Te", "Idézett 6", "Üzenet 7 fűtés jövő perc",
+                        "Üzenet 7 őszi őszi"), time="10:49")
+    assert compatibility(whole, piece, ReconConfig(), PX_PER_DP) is not None
+    other = Item("c", "message", 161, 423, "incoming", partial_top=True,
+                 lines=("lag c", "Te", "Idézett 6", "Üzenet 8 kérlek", "Üzenet 8 óra"),
+                 time="10:49")
+    assert compatibility(whole, other, ReconConfig(), PX_PER_DP) is None
+
+
+def test_footer_time_with_glued_tick() -> None:
+    """A lábléc ideje akkor is kiolvasható, ha az OCR a pipát szóköz nélkül hozzáírja.
+
+    (M8 benchmark: „9:21W”, „9:144” miatt maradt el az idő.) Dátumból vagy más
+    számból nem képez időt.
+    """
+    from fct_engine.reconstruction.pipeline import TIME_RE
+
+    def read(text: str) -> tuple[str, ...] | None:
+        """Az óra és a perc, vagy None."""
+        match = TIME_RE.search(text)
+        return match.groups() if match else None
+
+    assert read("9:21W") == ("9", "21")
+    assert read("9:144") == ("9", "14")
+    assert read("10:56 44") == ("10", "56")
+    assert read("2026.11") is None and read("1:5") is None

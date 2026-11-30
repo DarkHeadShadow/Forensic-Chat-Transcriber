@@ -168,3 +168,37 @@ def test_iou_and_matching() -> None:
     assert iou((0, 0, 10, 10), (10, 10, 5, 5)) == 0.0
     assert iou((0, 0, 10, 10), (5, 0, 10, 10)) == pytest.approx(50 / 150)
     assert SignalLayoutConfig().to_dict()["bg_delta"] == 14
+
+
+@pytest.mark.parametrize("width", [720, 1080, 1440])
+def test_full_date_is_one_separator(width: int) -> None:
+    """A „2026. 11. 28.” egyetlen dátumrégió (a szavak közti köz nem bontja szét).
+
+    (M8 benchmark, hangolási rész: 720 px-en a dátum két régióra esett, így a
+    teljes dátum nem volt felismerhető, és a normalizálás elmaradt.)
+    """
+    from synthetic_signal import Message
+    from synthetic_text import FONT_DIR, fonts_available
+
+    if not fonts_available():
+        pytest.skip("a rendszerbetűk nem érhetők el")
+    messages = [Message(outgoing=False, lines=["Első üzenet"], date_before="2026. 11. 28."),
+                Message(outgoing=True, lines=["Válasz"])]
+    image, truth = render_signal_screen(messages, width=width, height=width * 20 // 9,
+                                        font_file=str(FONT_DIR / "segoeui.ttf"))
+    result = SignalAndroidAdapter().analyze(image)
+    assert len(result.date_separators) == 1, result.date_separators
+    found, expected = result.date_separators[0], truth.date_separators[0]
+    assert iou(found, expected) >= 0.6, (found, expected)
+
+
+def test_edge_sliver_is_not_a_date() -> None:
+    """A nézetablak szélét érintő folt nem dátumelválasztó (csonkolt, megbízhatatlan)."""
+    messages = sample_conversation(3, count=14)
+    for scroll in range(0, 900, 37):
+        image, truth = render_signal_screen(messages, scroll=scroll)
+        result = SignalAndroidAdapter().analyze(image)
+        top, bottom = result.viewport[1], result.viewport[1] + result.viewport[3]
+        for box in result.date_separators:
+            assert top < box[1] and box[1] + box[3] < bottom, (scroll, box)
+        assert len(result.date_separators) <= len(truth.date_separators), scroll

@@ -1,0 +1,205 @@
+{
+ "dataset": "e2e-v1",
+ "video": 28,
+ "split": "tuning",
+ "spec": {
+  "index": 28,
+  "seed": 8028,
+  "split": "tuning",
+  "width": 1080,
+  "height": 2400,
+  "theme": "light",
+  "font_scale": 1.3,
+  "group": false,
+  "hungarian": true,
+  "features": false,
+  "count": 12,
+  "duplicate_ok": true,
+  "full_dates": true,
+  "pattern": "fast"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 0 jövő üzenet\nÜzenet 0 óra találkozó\nÜzenet 0 óra tükörfúrógép\nperc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    7
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 1 árvíztűrő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    8
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 2 kérlek üzenet\nÜzenet 2 holnap óra\ntalálkozó\nÜzenet 2 találkozó találkozó",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    9
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "incoming",
+   "time": "9:21",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 3 köszönöm ő óra\nÜzenet 3 rendben jövő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    10
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "incoming",
+   "time": "9:28",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 4 üzenet ő\nÜzenet 4 találkozó\nÜzenet 4 kérlek üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    11
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "incoming",
+   "time": "9:35",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 5 találkozó perc\ntükörfúrógép",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    7,
+    12
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "incoming",
+   "time": "10:42",
+   "date": "2026. 11. 28.",
+   "text": "Üzenet 6 kérlek rendben\njövő\nÜzenet 6 perc rendben",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    8,
+    13
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": "2026. 11. 29.",
+   "text": "Üzenet 7 hűtő\nÜzenet 7 kérlek hűtő ő\nÜzenet 7 köszönöm perc\nhűtő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    9,
+    14
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": "2026. 11. 29.",
+   "text": "Üzenet 8 kérlek óra\nÜzenet 8 köszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    10,
+    15
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "2026. 11. 29.",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    16
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "2026. 11. 29.",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    12,
+    16
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "outgoing",
+   "time": "10:03",
+   "date": "2026. 11. 29.",
+   "text": "Üzenet 9 holnap\nÜzenet 9 hűtő üzenet jövő\nÜzenet 9 rendben perc ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    12,
+    17
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "outgoing",
+   "time": "10:10",
+   "date": "2026. 11. 29.",
+   "text": "Üzenet 10 holnap óra hűtő\nÜzenet 10 köszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    13,
+    18
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "incoming",
+   "time": "10:17",
+   "date": "2026. 11. 29.",
+   "text": "Üzenet 11 jövő hűtő óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    14,
+    25
+   ]
+  }
+ ]
+}

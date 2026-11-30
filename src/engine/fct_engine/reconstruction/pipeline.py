@@ -74,10 +74,16 @@ from fct_engine.timestamps import utc_now_iso
 JOB_KIND = "reconstruct"
 
 #: A rekonstrukció belső verziója (az idempotencia-kulcs része).
-RECON_VERSION = 1
+#: 2 (M8): az illesztés az entitás minden nézetével vet össze; a csonkolt darab
+#: fordított tartalmazással is egyezhet; az időminta nem követel szóhatárt; a felül
+#: csonkolt buborék nézetablak-szélen álló láblécének ideje nem megbízható.
+RECON_VERSION = 2
 
-#: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``).
-TIME_RE = re.compile(r"\b([0-2]?\d)[:.]([0-5]\d)\b")
+#: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``). Az óra előtt nem állhat
+#: számjegy; a perc után viszont betű vagy számjegy is: az OCR a kézbesítési
+#: pipát gyakran szóköz nélkül olvassa az időhöz („9:21W”, „9:144”) – M8
+#: benchmark: emiatt maradt el az idő 1,3-as betűméretnél.
+TIME_RE = re.compile(r"(?<!\d)([0-2]?\d)[:.]([0-5]\d)")
 
 #: Teljes dátum (év-hó-nap) a dátumelválasztóban, pl. ``2026. 11. 29.`` vagy ``2026-11-29``.
 FULL_DATE_RE = re.compile(r"\b(20\d\d)[.\-/ ]+\s*(\d{1,2})[.\-/ ]+\s*(\d{1,2})\b")
@@ -265,6 +271,17 @@ def _frame_items(case: CaseHandle, frame: object, ocr_job_id: str,
         sender, _, _ = _selected_text(case, ocr_job_id, oid, "sender")
         footer, _, _ = _selected_text(case, ocr_job_id, oid, "footer")
         match = TIME_RE.search(footer or "")
+        if match and obs["is_partial_top"]:
+            # Felül csonkolt buboréknál a lábléc maga is levágott lehet: ha a
+            # nézetablak felső széléhez ér, a (csonka számjegyekből) olvasott idő
+            # nem megbízható, és hamis kemény ellentmondást okozna (M8 benchmark:
+            # egy 47 px-es szeleten „1:59” → téves illesztés és összevonás).
+            box = case.conn.execute(
+                "SELECT bbox_y FROM layout_regions WHERE observation_id = ? AND kind = 'footer'",
+                (oid,)).fetchone()
+            edge = frame["viewport_y"] + round(4 * frame["width"] / 360)  # type: ignore[index]
+            if box is None or box[0] <= edge:
+                match = None
         obs_info[oid] = _ObsInfo(oid, [f for f in body_flags if f in OCR_FLAGS], confidence,
                                  "attachment" in kinds)
         items.append(Item(

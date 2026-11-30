@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import uuid
 from collections import Counter
 from collections.abc import Callable
@@ -149,7 +148,7 @@ def run_layout_job(
                                   cancel_check)
         good = {"supported", "generic"}
         status = "SUCCEEDED" if set(pending.statuses) <= good else "PARTIAL"
-        os.replace(staging, final_dir)
+        db.atomic_replace(staging, final_dir)
         db.fsync_directory(final_dir.parent)
         _commit(case, job_id, evidence_id, status, pending, examiner)
     except BaseException as error:

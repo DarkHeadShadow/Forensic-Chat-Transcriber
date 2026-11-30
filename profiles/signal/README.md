@@ -33,7 +33,7 @@ Egység: dp, ahol `d = képszélesség / 360` px/dp. A szín csak kiegészítő 
 | `sender_color_delta` | Feladócímke (csoport, bejövő): színben eltérő vagy telített első sor. |
 | `reaction_delta`, `reaction_search_dp`, `reaction_attach_dp`, `reaction_max_h_dp`, `reaction_max_w_dp` | Reakció: a buborék aljához tapadó kis elem; reakciónyi elem soha nem buborék. |
 | `avatar_max_dp` | Avatar: bal oldali kör, a bejövő buborék aljához igazítva. |
-| `date_center_tol_frac`, `date_max_h_dp` | Dátumelválasztó: buborékon kívüli, középre igazított rövid szöveg. |
+| `date_center_tol_frac`, `date_max_h_dp`, `date_min_w_dp`, `date_word_gap_dp` | Dátumelválasztó: buborékon kívüli, középre igazított rövid szöveg, legalább 14 dp széles; a szavai (legfeljebb 24 dp köz) egy régióba vonódnak; a nézetablak szélét érintő folt nem dátum (adapter 0.3.0). |
 | `max_unknown_fraction` | Ha az ismeretlen irányú buborékok aránya ennél nagyobb: `unsupported`; ha 0-nál nagyobb: `uncertain`. |
 
 ## `ocr`

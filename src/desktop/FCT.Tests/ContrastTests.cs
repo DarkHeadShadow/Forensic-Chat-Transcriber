@@ -170,11 +170,12 @@ public static class ContrastTests
 
     private static void EnsureApplication()
     {
+        // Üres Application a FCT erőforrásaival – NEM az FCT App, mert annak
+        // indítása (indítókép, worker, beállítások) a tesztben nem kívánatos.
         if (Application.Current is null)
         {
-            var app = new UI.App();
-            app.InitializeComponent();
-            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            UI.Services.WpfUiServices.LoadResources(app);
         }
     }
 }

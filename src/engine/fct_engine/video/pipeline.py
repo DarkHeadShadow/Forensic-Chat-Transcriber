@@ -36,7 +36,6 @@ Korlátozások:
 
 from __future__ import annotations
 
-import os
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -224,7 +223,7 @@ def run_frame_job(
         status = "PARTIAL" if issues or any(
             g.reason in INTEGRITY_GAP_REASONS for g in gaps
         ) else "SUCCEEDED"
-        os.replace(staging, final_dir)
+        db.atomic_replace(staging, final_dir)
         db.fsync_directory(final_dir.parent)
         _commit(case, job_id, evidence_id, status, records, gaps, decoded, issues, examiner)
     except BaseException as error:

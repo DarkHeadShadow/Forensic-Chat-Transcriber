@@ -48,7 +48,7 @@ from fct_engine.layout.model import Box, BubbleRegion, Direction, FrameLayout, T
 from fct_engine.selection.metrics import BgrImage
 
 #: Az adapter algoritmusának verziója (az observation rekordokba kerül).
-ADAPTER_VERSION = "0.2.0"
+ADAPTER_VERSION = "0.3.0"
 
 #: Logikai maszk / címketömb típusok.
 Mask = npt.NDArray[np.bool_]
@@ -103,6 +103,10 @@ class SignalLayoutConfig:
     avatar_max_dp: float = 44.0
     date_center_tol_frac: float = 0.1
     date_max_h_dp: float = 30.0
+    #: A dátumelválasztó legkisebb szélessége (a „Ma” is szélesebb ennél).
+    date_min_w_dp: float = 14.0
+    #: Egy dátumsor szavai közti legnagyobb köz (az összevonáshoz).
+    date_word_gap_dp: float = 24.0
     max_unknown_fraction: float = 0.2
 
     def __post_init__(self) -> None:
@@ -757,11 +761,35 @@ class SignalAndroidAdapter:
                                   cv2.getStructuringElement(cv2.MORPH_RECT,
                                                             (to_px(8), to_px(3))))
         n, _lab, st, _ = cv2.connectedComponentsWithStats(merged, connectivity=8)
+        # 1. Jelölt komponensek (sormagasság szerint), majd egy sorba eső,
+        #    közeli komponensek összevonása: a „2026. 11. 28.” szavai közti köz
+        #    nagyobb lehet a zárás kernelénél (M8 benchmark: a dátum két
+        #    régióra esett, így a teljes dátum nem volt felismerhető).
+        parts = [tuple(int(v) for v in st[k][:4]) for k in range(1, n)
+                 if to_px(4) <= int(st[k][3]) <= to_px(cfg.date_max_h_dp)]
+        parts.sort(key=lambda b: (b[1], b[0]))
+        lines: list[list[int]] = []
+        for x, y, w, h in parts:
+            for line in lines:
+                lx, ly, lw, lh = line
+                overlap = min(ly + lh, y + h) - max(ly, y)
+                gap = max(x - (lx + lw), lx - (x + w))
+                if overlap >= 0.5 * min(lh, h) and gap <= to_px(cfg.date_word_gap_dp):
+                    nx, ny = min(lx, x), min(ly, y)
+                    line[:] = [nx, ny, max(lx + lw, x + w) - nx, max(ly + lh, y + h) - ny]
+                    break
+            else:
+                lines.append([x, y, w, h])
+        # 2. Szűrés: középre igazított, nem a nézetablak szélén, megfelelő méret.
         found: list[Box] = []
-        for k in range(1, n):
-            x, y, w, h, _area = (int(v) for v in st[k])
+        for x, y, w, h in lines:
             centred = abs((x + w / 2) - width / 2) <= cfg.date_center_tol_frac * width
-            if centred and h <= to_px(cfg.date_max_h_dp) and h >= to_px(4) and w < width * 0.6:
+            # A nézetablak szélét érintő folt nem dátum: csonkolt, OCR-je
+            # megbízhatatlan, és többnyire egy levágott buborék maradéka (M8
+            # benchmark: 2×9 px-es szilánk „dátumként” szegmenstörést okozott).
+            touches_edge = y <= 0 or y + h >= vh
+            size_ok = h <= to_px(cfg.date_max_h_dp) and to_px(cfg.date_min_w_dp) <= w < width * 0.6
+            if centred and not touches_edge and size_ok:
                 found.append((x, y + vy, w, h))
         return sorted(found, key=lambda b: b[1])
 

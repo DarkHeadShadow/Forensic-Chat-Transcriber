@@ -1,0 +1,231 @@
+{
+ "dataset": "e2e-v1",
+ "video": 15,
+ "split": "tuning",
+ "spec": {
+  "index": 15,
+  "seed": 8015,
+  "split": "tuning",
+  "width": 1080,
+  "height": 2400,
+  "theme": "light",
+  "font_scale": 1.0,
+  "group": false,
+  "hungarian": true,
+  "features": true,
+  "count": 16,
+  "duplicate_ok": false,
+  "full_dates": false,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": "Nov 20",
+   "text": "Üzenet 0 őszi üzenet óra\nÜzenet 0 perc óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    8
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": "Nov 20",
+   "text": "Üzenet 1 köszönöm üzenet holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    9
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": "Nov 20",
+   "text": "Üzenet 2 rendben\nÜzenet 2 hűtő\nÜzenet 2 rendben hűtő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    12
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": "Nov 20",
+   "text": "Üzenet 3 holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    13
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": "Nov 20",
+   "text": "Üzenet 4 őszi üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    14
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "incoming",
+   "time": "9:35",
+   "date": "Nov 20",
+   "text": "Üzenet 5 őszi árvíztűrő ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    25
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "incoming",
+   "time": "10:42",
+   "date": "Nov 21",
+   "text": "Üzenet 6 őszi\nÜzenet 6 találkozó\nÜzenet 6 tükörfúrógép perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    9,
+    28
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": "Nov 21",
+   "text": "Üzenet 7 óra köszönöm fűtés\nÜzenet 7 kérlek",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    30
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "Nov 21",
+   "text": "Üzenet 8 találkozó óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    14,
+    39
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "outgoing",
+   "time": "10:03",
+   "date": "Nov 21",
+   "text": "Üzenet 9 perc\nÜzenet 9 üzenet ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    15,
+    41
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "incoming",
+   "time": "10:10",
+   "date": "Nov 21",
+   "text": "Üzenet 10 találkozó találkozó\nÜzenet 10 találkozó holnap\nÜzenet 10 kérlek jövő holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    23,
+    43
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "outgoing",
+   "time": "10:17",
+   "date": "Nov 21",
+   "text": "Üzenet 11 köszönöm jövő jövő\nÜzenet 11 rendben üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    25,
+    44
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "outgoing",
+   "time": "11:24",
+   "date": "Nov 22",
+   "text": "Üzenet 12 árvíztűrő perc\ntükörfúrógép\nÜzenet 12 tükörfúrógép",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    28,
+    59
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "outgoing",
+   "time": "11:31",
+   "date": "Nov 22",
+   "text": "Üzenet 13 ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    41,
+    61
+   ]
+  },
+  {
+   "index": 14,
+   "direction": "outgoing",
+   "time": "11:38",
+   "date": "Nov 22",
+   "text": "Üzenet 14 találkozó",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    42,
+    62
+   ]
+  },
+  {
+   "index": 15,
+   "direction": "outgoing",
+   "time": "11:45",
+   "date": "Nov 22",
+   "text": "Üzenet 15 őszi",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    43,
+    69
+   ]
+  }
+ ]
+}

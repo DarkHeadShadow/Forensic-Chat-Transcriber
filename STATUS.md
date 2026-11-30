@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M7 – elkészült, jóváhagyásra (és commitra) vár**
+Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M8 – elkészült (alpha), jóváhagyásra (és commitra) vár**
 
 ## Mérföldkő-checklist
 
@@ -11,10 +11,83 @@ Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M7 – elkészült,
 - [x] **M4 – OCR** (commit `72efc15`, PaddleOCR-összevetés: `3923607`)
 - [x] **M5 – Rekonstrukció** (commit `7311fcd`)
 - [x] **M6 – CLI, keresés, export, review API** (commit `0fad426`)
-- [x] **M7 – C# GUI és IPC** (arculat B1–B5 kész, B6 részben; még nincs commitolva)
-- [ ] M8 – Benchmark és alpha csomag
+- [x] **M7 – C# GUI és IPC** (commit `f451e45`)
+- [x] **M8 – Benchmark és alpha csomag** (még nincs commitolva; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
 - [ ] M9 – Viber/WhatsApp
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+
+## M8 eredmények
+
+Részletek:
+- [docs/BENCHMARK.md](docs/BENCHMARK.md) (módszertan), [benchmark/reports/e2e-2026-11-30.md](benchmark/reports/e2e-2026-11-30.md) (mérés);
+- [docs/release/alpha-gate-2026-11-30.md](docs/release/alpha-gate-2026-11-30.md) (release gate);
+- [docs/RELEASE.md](docs/RELEASE.md) (alpha csomag, korlátok), [docs/USER_GUIDE.md](docs/USER_GUIDE.md), [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) (licencek, SBOM).
+
+- **Független tesztkészlet** (`e2e-v1`): 30 determinisztikus, szintetikus Signal-szerű videó, 414 annotált üzenet.
+  - Változik: felbontás, téma, betűméret, csoport, nyelv, idézet/csatolmány, dátumváltás, két azonos „OK”, görgetési minta.
+  - Felosztás videónként: 20 hangolási és 10 vak videó.
+  - Forrásalapú párosítás az igazsághoz; minden arány számlálóval, nevezővel és Wilson-intervallummal.
+- **Eljárás:** a hibákat csak a hangolási részen kerestük és javítottuk; a vak részhalmaz a végleges kóddal, egyszer futott.
+- **Release gate** (`scripts/release_gate.py`):
+  - kritikus csoportok: integritás, provenance, offline, XSS/CSV, ismétlődő üzenet, kézi javítás, desktop és GUI smoke;
+  - a kihagyást csak indokolt engedélylista fogadja el;
+  - a célértékeket a benchmark adja.
+- **Offline bizonyítás:** a motorban nincs hálózati modul, és a teljes munkafolyamat letiltott hálózattal is lefut (`test_m8_offline.py`).
+- **Licencek, SBOM:** `scripts/generate_sbom.py` → CycloneDX SBOM és licencjegyzék. Megjelölt, jogi döntést igénylő tételek: GPL-es ffprobe; a PyAV beépített FFmpeg-jének LGPL/GPL-ellentmondása.
+- **Alpha csomag** (`scripts/build_alpha.py`, helyben, publikálás nélkül): `dist/FCT-0.1.0a1.zip`, 112 MiB, 1960 fájl, SHA256SUMS.
+  - Tartalma: saját Python, a RECORD szerint hash-ellenőrzött futásidejű könyvtárak, profil-lenyomattal ellenőrzött nyelvi adatok, FCT.exe, dokumentáció, szintetikus minta.
+  - Önellenőrzés: `FCT-check.cmd`.
+- **GUI smoke kiegészítés:** export a Mentés párbeszédablakon át, majd manifest-ellenőrzés (plan.md 15.: „…újranyitás és export teljes folyamata”).
+- **Verzió:** fct_engine `0.1.0a1`, FCT.exe `0.1.0-alpha.1`.
+
+Mérés (szintetikus felület – felső becslés; teljes készlet, 30 videó):
+
+| Mérőszám | Vak (10 videó) | Összes (30 videó) | Cél |
+| --- | --- | --- | --- |
+| Üzenet-recall | 100% (137/137; CI 97,3–100%) | 100% (414/414; CI 99,1–100%) | >98% |
+| Precision | 100% (137/137) | 100% (414/414) | – |
+| Téves összevonás | 0/137 (CI 0–2,7%) | 0/414 (CI 0–0,9%) | <0,1% |
+| Sorrend / irány | 100% / 100% | 100% (384/384) / 100% (414/414) | >99% |
+| Idő / teljes dátum | 100% / 100% | 100% / 100% (146/146) | – |
+| CER (teljesen látott) | 0,19% | 0,13% (21/16 550) | <2% |
+| Forráslefedettség | 100% | 100% (420/420) | 100% |
+| Két azonos „OK” külön | 5/5 | 15/15 | – |
+| Csúcsmemória / idő | 154 MiB / 11,7 s átlag | 159 MiB / 11,4 s átlag | – |
+
+A téves összevonás 0/414. A 95%-os intervallum felső határa (0,9%) miatt a <0,1%-os cél ekkora mintán **statisztikailag nem igazolható**; nagyobb, valódi mintán kell újramérni.
+
+Elfogadási feltételek (plan.md M8):
+
+| Feltétel | Eredmény |
+| --- | --- |
+| Független tesztkészlet, mérési jelentés | ✔ e2e-v1, vak részhalmazzal; jelentés JSON + Markdown |
+| Offline telepítés teszt VM-ben | **Részben.** A csomag tiszta környezetben (a `.venv` és a repository nélkül, ékezetes útvonalon) kicsomagolva és önellenőrizve: minden `[OK]`; a csomagolt GUI betölti az ügyet. **Valódi, hálózat nélküli VM-ben nem futott** – ahhoz rendszergazdai jog és felhasználói döntés kell (docs/RELEASE.md 4.). |
+| Függőséglicencek | ✔ SBOM + jegyzék; két tétel jogi döntést igényel |
+| Dokumentáció | ✔ felhasználói útmutató, kiadási leírás, benchmark-módszertan |
+| Inno Setup csak jóváhagyott csomagolásnál | Nem készült (kicsomagolható mappa + ZIP) |
+| Release gate teljesül vagy az alpha korlátok jelöltek; nincs automatikus publikálás | ✔ a kritikus kapu teljesül; a korlátok a RELEASE.md-ben; semmi nem publikált |
+
+### A benchmark által feltárt és javított hibák (hangolási rész)
+
+1. **Hamis dátumelválasztó.** A nézetablak szélén egy 2×9 px-es szilánkot a layout dátumnak vett, ami szegmenstörést okozott. Javítás:
+   - a dátumnak minimális szélessége van, és nem érintheti a nézetablak szélét;
+   - a dátum nem vesz részt a láthatósági próbában.
+2. **A teljes dátum két régióra esett.** A „2026. 11. 28.” szavai közti köz miatt két régió lett, így a normalizálás elmaradt (30%). Javítás: az egy sorba eső szavak összevonása. Eredmény: 100%.
+3. **Téves összevonás egy hibás csonkolt nézet miatt.** A levágott idézetet a felismerés törzsszövegként olvasta. Javítás: az entitás minden nézetével összevetünk; a kemény ellentmondást mindegyikkel vizsgáljuk.
+4. **Szegmenstörés fel nem ismert idézet miatt.** Javítás: fordított tartalmazás teljes nézettel szemben.
+5. **Elmaradt idő.** Az OCR a pipát szóköz nélkül olvasta az időhöz („9:21W”, „9:144”). Javítás: az időminta nem követel szóhatárt.
+6. **Téves illesztés csonka lábléc miatt.** Egy 47 px-es szeleten az OCR „1:59”-et olvasott „9:35” helyett. Javítás: a felül csonkolt buborék nézetablak-szélen álló láblécét nem használjuk.
+7. **Windows-zárolás (víruskereső/indexelő).** A véglegesítő átnevezés átmenetileg „hozzáférés megtagadva” hibát adott. Javítás: korlátos újrapróbálás minden atomikus átnevezésnél.
+8. **Ékezetes útvonal (alpha telepítési teszt).** A Tesseract ANSI-ra alakítja az argumentumokat, így az „ő/ű” betűs nyelvi adatmappát nem találta. Javítás: a mappa munkakönyvtárként adódik át.
+9. **Mérési hibák a benchmarkban:**
+   - a memóriacsúcsba a videó generálása is beleszámított (2,8 GiB → valójában 159 MiB);
+   - a nem annotált szélső szeletek hamis üzenetnek számítottak.
+
+   Mindkettő javítva, és a módszertanban dokumentálva.
+10. **Fejlesztői környezet és desktop:**
+    - a WPF ideiglenes `*_wpftmp.csproj` projektjeit a VS Code C# Dev Kit betöltötte: a XAML már nem hivatkozik saját assembly-típusra, így ilyen fájl nem keletkezik;
+    - a szótárak teljes pack URI-t kaptak;
+    - a DPI- és a smoke teszt időzítésfüggetlen lett.
 
 ## M7 eredmények
 
@@ -262,8 +335,9 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **275 sikeres, 1 kihagyva** (276 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
+| pytest | **287 sikeres, 1 kihagyva** (288 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi) |
+| ↳ M8 | `test_m8_offline.py` (2), `test_m8_unicode_paths.py` (2), regressziós tesztek a benchmark hibáira (layout 4, illesztés 3, tárolás 1); e2e benchmark 30 videó; release gate |
 | ↳ M7 (Python) | `test_ipc_worker.py` (5): verzióhiba, hibás üzenet, lekérdezések és review IPC-n, háttérfeladat és megszakítás, heartbeat |
 | ↳ M6 | `test_review.py` (12), `test_export.py` (10), `test_m6_end_to_end.py` (teljes CLI-lánc) |
 | ↳ M5 | `test_reconstruction_align.py` (12 eset), `test_m5_reconstruction.py` (teljes lánc arany mintán), `test_layout_signal.py::test_narrow_bubble_footer_separated` (8 eset) |
@@ -289,5 +363,11 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Az M7 jóváhagyása és commitja (jóváhagyással).
-2. M8 – Benchmark és alpha csomag. Tartalma: végponttól végpontig validáció, valódi DPI-ellenőrzés, telepítőcsomag és B9 (csak jóváhagyott csomagolásnál). Külön jóváhagyással indul. Előfeltétel: legálisan anonimizált vagy erre a célra készített valódi Signal-minták.
+1. Az M8 jóváhagyása és commitja (jóváhagyással).
+2. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
+   - offline telepítési teszt hálózat nélküli VM-ben;
+   - valódi DPI- és monitorváltás-ellenőrzés;
+   - jogi döntés az FFmpeg-licencekről és az FCT saját licencéről;
+   - névellenőrzés (docs/NAMING.md).
+3. Valódi, jogszerűen anonimizált Signal-minták esetén a benchmark megismétlése valódi felvételen.
+4. M9 – Viber/WhatsApp, külön jóváhagyással.

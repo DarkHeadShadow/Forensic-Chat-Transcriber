@@ -95,6 +95,21 @@ def parse_tsv(text: str) -> tuple[tuple[OcrWord, ...], str]:
     return tuple(words), full
 
 
+
+def tessdata_args() -> list[str]:
+    """A nyelvi adatmappa argumentuma: mindig ``--tessdata-dir .``, a mappa a munkakönyvtár.
+
+    A Windows-os Tesseract a parancssori argumentumokat ANSI-kódlapra alakítja,
+    így egy ``ő``/``ű`` betűs útvonal (pl. „Győr”, „Kővári” felhasználónév vagy
+    mappa) ``o``/``u``-ra torzul, és a nyelvi adat nem található (M8, alpha
+    telepítési teszt). A munkakönyvtár viszont Unicode, ezért a mappát
+    munkakönyvtárként adjuk át, az argumentum pedig tiszta ASCII ``.``.
+
+    Returns:
+        Az argumentumlista-részlet; a hívó a mappát ``cwd``-ként adja át.
+    """
+    return ["--tessdata-dir", "."]
+
 class TesseractEngine:
     """Tesseract OCR-motor parancssoron keresztül."""
 
@@ -117,11 +132,15 @@ class TesseractEngine:
         self._model_cache: dict[str, str] = {}
 
     def _base_args(self) -> list[str]:
-        """A közös argumentumok (nyelvi adatmappa, ha van)."""
+        """A közös argumentumok (nyelvi adatmappa, ha van – lásd :func:`tessdata_args`)."""
         args = [self.executable]
         if self.tessdata_dir is not None:
-            args += ["--tessdata-dir", str(self.tessdata_dir)]
+            args += tessdata_args()
         return args
+
+    def _cwd(self) -> str | None:
+        """A Tesseract munkakönyvtára: a nyelvi adatmappa (lásd :func:`tessdata_args`)."""
+        return str(self.tessdata_dir) if self.tessdata_dir is not None else None
 
     def _query_version(self) -> str:
         """A Tesseract verziója (a ``--version`` első sora alapján)."""
@@ -195,7 +214,7 @@ class TesseractEngine:
         try:
             out = subprocess.run(  # noqa: S603 - rögzített argumentumlista, shell nélkül
                 args, input=np.asarray(png).tobytes(), capture_output=True,
-                timeout=RECOGNIZE_TIMEOUT_S, check=False,
+                timeout=RECOGNIZE_TIMEOUT_S, check=False, cwd=self._cwd(),
                 # Egy szálon fusson: a párhuzamosítást mi végezzük (plan.md 3.:
                 # 2 OCR worker); a Tesseract saját OpenMP-szálai túlterhelnék a CPU-t.
                 env={**os.environ, "OMP_THREAD_LIMIT": "1"},
