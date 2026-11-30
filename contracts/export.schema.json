@@ -1,14 +1,150 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:fct:contracts:export:0",
-  "$comment": "FCT JSON export séma – HELYFOGLALÓ (M0). A tényleges, verziózott séma az M6-ban készül el a plan.md 8. és 15. szakasza szerint: minden üzenetnél review státusz és forráshivatkozás (evidence SHA-256, frame ID, PTS, bbox, relatív crop link, pipeline verzió), valamint manifest. A 0-s verzió szándékosan nem fogad el éles exportot.",
-  "title": "FCT export (placeholder)",
+  "$id": "urn:fct:contracts:export:1",
+  "$comment": "FCT JSON export, 1-es sémaverzió (M6). plan.md 8. és 15. szakasz: minden üzenetnél review-státusz és forráshivatkozás (evidence SHA-256, frame ID, PTS, bbox, relatív kivágás-link, pipeline). A nem ellenőrzött üzenet verified=false; a részleges export is_partial=true és okok. Leírás: docs/EXPORT.md. Nem visszafelé kompatibilis változás új export_schema_version értéket kap.",
+  "title": "FCT export",
   "type": "object",
-  "required": ["export_schema_version"],
+  "required": ["export_schema_version", "export_id", "created_utc", "created_by", "tool", "case_id",
+               "variant", "is_partial", "partial_reasons", "notice", "filters", "counts",
+               "evidence", "pipeline", "gaps", "messages"],
+  "additionalProperties": false,
   "properties": {
-    "export_schema_version": {
-      "type": "integer",
-      "const": 0
+    "export_schema_version": {"const": 1},
+    "export_id": {"type": "string"},
+    "created_utc": {"type": "string"},
+    "created_by": {"type": "string"},
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {"name": {"const": "fct_engine"}, "version": {"type": "string"}}
+    },
+    "case_id": {"type": "string"},
+    "variant": {"enum": ["current", "raw", "approved", "comparison"]},
+    "is_partial": {"type": "boolean"},
+    "partial_reasons": {"type": "array", "items": {"type": "string"}},
+    "notice": {"type": "string"},
+    "filters": {"type": "object"},
+    "counts": {
+      "type": "object",
+      "required": ["messages_total", "messages_exported", "by_status", "omitted",
+                   "exported_verified", "exported_unverified"],
+      "properties": {
+        "messages_total": {"type": "integer", "minimum": 0},
+        "messages_exported": {"type": "integer", "minimum": 0},
+        "by_status": {"type": "object"},
+        "omitted": {"type": "object"},
+        "exported_verified": {"type": "integer", "minimum": 0},
+        "exported_unverified": {"type": "integer", "minimum": 0}
+      }
+    },
+    "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+    "pipeline": {"type": "array", "items": {"$ref": "#/$defs/job"}},
+    "gaps": {"type": "array", "items": {"type": "object"}},
+    "messages": {"type": "array", "items": {"$ref": "#/$defs/message"}}
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": ["evidence_id", "original_filename", "sha256", "integrity_status"],
+      "properties": {
+        "evidence_id": {"type": "string"},
+        "original_filename": {"type": "string"},
+        "sha256": {"type": "string"},
+        "sha512": {"type": ["string", "null"]},
+        "integrity_status": {"const": "VALID"}
+      }
+    },
+    "job": {
+      "type": "object",
+      "required": ["job_id", "kind", "status", "pipeline_id", "config_sha256"],
+      "properties": {
+        "job_id": {"type": "string"},
+        "kind": {"type": "string"},
+        "status": {"type": "string"},
+        "pipeline_id": {"type": "string"},
+        "config_sha256": {"type": "string"},
+        "model_sha256": {"type": ["string", "null"]}
+      }
+    },
+    "bbox": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": {"type": "integer", "minimum": 0},
+        "y": {"type": "integer", "minimum": 0},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      }
+    },
+    "source": {
+      "$comment": "Egy megfigyelés: a relation 'own' (saját forrás) vagy 'merged:<message_id>' (összevonással beolvasztott üzeneté). A *_link mezők az exportfájl mappájához relatívak; eltérő meghajtón null.",
+      "type": "object",
+      "required": ["observation_id", "role", "relation", "evidence_id", "evidence_sha256",
+                   "frame_id", "pts", "time_base", "video_position_us", "bbox", "crop_relpath",
+                   "crop_sha256", "crop_link", "frame_relpath", "frame_sha256", "frame_link",
+                   "layout_profile", "layout_version", "ocr"],
+      "properties": {
+        "observation_id": {"type": "string"},
+        "role": {"enum": ["primary", "partial", "repeat_view"]},
+        "relation": {"type": "string"},
+        "evidence_id": {"type": "string"},
+        "evidence_sha256": {"type": ["string", "null"]},
+        "frame_id": {"type": "string"},
+        "decode_index": {"type": "integer"},
+        "pts": {"type": ["integer", "null"]},
+        "pts_status": {"enum": ["present", "missing"]},
+        "time_base": {"type": ["array", "null"], "items": {"type": "integer"}},
+        "video_position_us": {"type": ["integer", "null"]},
+        "bbox": {"$ref": "#/$defs/bbox"},
+        "crop_relpath": {"type": ["string", "null"]},
+        "crop_sha256": {"type": ["string", "null"]},
+        "crop_link": {"type": ["string", "null"]},
+        "frame_relpath": {"type": ["string", "null"]},
+        "frame_sha256": {"type": ["string", "null"]},
+        "frame_link": {"type": ["string", "null"]},
+        "layout_profile": {"type": "string"},
+        "layout_version": {"type": "string"},
+        "ocr": {"type": ["object", "null"]}
+      }
+    },
+    "message": {
+      "$comment": "text_source: 'review' (kézzel javított), 'ocr' vagy 'none'. A 'raw' és 'changed_fields' csak a comparison változatban szerepel.",
+      "type": "object",
+      "required": ["message_id", "evidence_id", "conversation_id", "segment_index", "order_index",
+                   "origin", "review_status", "status_label", "verified", "text", "text_source",
+                   "direction", "sender_label", "timestamp_raw", "timestamp_normalized",
+                   "timestamp_status", "is_partial", "attachment_note", "flags", "revision",
+                   "merged_into_message_id", "split_from_message_id", "carried_from_message_id",
+                   "sources"],
+      "properties": {
+        "message_id": {"type": "string"},
+        "evidence_id": {"type": "string"},
+        "conversation_id": {"type": "string"},
+        "segment_index": {"type": "integer", "minimum": 0},
+        "order_index": {"type": ["integer", "null"]},
+        "origin": {"enum": ["reconstructed", "manual"]},
+        "review_status": {"enum": ["unreviewed", "needs_review", "verified", "corrected",
+                                   "unreadable", "excluded"]},
+        "status_label": {"type": "string"},
+        "verified": {"type": "boolean"},
+        "text": {"type": ["string", "null"]},
+        "text_source": {"enum": ["review", "ocr", "none"]},
+        "direction": {"enum": ["incoming", "outgoing", "unknown"]},
+        "sender_label": {"type": ["string", "null"]},
+        "timestamp_raw": {"type": ["string", "null"]},
+        "timestamp_normalized": {"type": ["string", "null"]},
+        "timestamp_status": {"enum": ["observed", "inferred", "unknown"]},
+        "is_partial": {"type": "boolean"},
+        "attachment_note": {"type": ["string", "null"]},
+        "flags": {"type": "array", "items": {"type": "string"}},
+        "revision": {"type": "integer", "minimum": 1},
+        "merged_into_message_id": {"type": ["string", "null"]},
+        "split_from_message_id": {"type": ["string", "null"]},
+        "carried_from_message_id": {"type": ["string", "null"]},
+        "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+        "raw": {"type": "object"},
+        "changed_fields": {"type": "array", "items": {"type": "string"}}
+      }
     }
   }
 }

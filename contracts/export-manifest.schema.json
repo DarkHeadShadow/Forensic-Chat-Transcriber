@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fct:contracts:export-manifest:1",
+  "$comment": "FCT export-manifest (fct.export_manifest/1, M6). Az exportfájlok neve (a manifest mappájához relatív, egyszerű fájlnév), SHA-256 lenyomata és mérete; beállítások, darabszámok, kihagyások és a részlegesség okai. A manifest saját SHA-256 lenyomata az ügy exports táblájába és az audit naplóba kerül. Ellenőrzés: python -m fct_engine verify-export --manifest <fájl>.",
+  "title": "FCT export manifest",
+  "type": "object",
+  "required": ["schema", "export_schema_version", "export_id", "created_utc", "created_by",
+               "tool", "case_id", "format", "variant", "settings", "is_partial",
+               "partial_reasons", "counts", "notice", "evidence", "pipeline", "files"],
+  "properties": {
+    "schema": {"const": "fct.export_manifest/1"},
+    "export_schema_version": {"const": 1},
+    "export_id": {"type": "string"},
+    "created_utc": {"type": "string"},
+    "created_by": {"type": "string"},
+    "tool": {"type": "object"},
+    "case_id": {"type": "string"},
+    "format": {"enum": ["json", "csv", "txt", "html"]},
+    "variant": {"enum": ["current", "raw", "approved", "comparison"]},
+    "settings": {"type": "object"},
+    "is_partial": {"type": "boolean"},
+    "partial_reasons": {"type": "array", "items": {"type": "string"}},
+    "counts": {"type": "object"},
+    "notice": {"type": "string"},
+    "evidence": {"type": "array", "items": {"type": "object"}},
+    "pipeline": {"type": "array", "items": {"type": "object"}},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "role", "size_bytes", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "role": {"enum": ["export", "review_history"]},
+          "size_bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string"}
+        }
+      }
+    }
+  }
+}

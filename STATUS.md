@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M5 – elkészült, jóváhagyásra (és commitra) vár**
+Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M6 – elkészült, jóváhagyásra (és commitra) vár**
 
 ## Mérföldkő-checklist
 
@@ -9,12 +9,68 @@ Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M5 – elkészült,
 - [x] **M2 – Frame pipeline** (commit `11456be`)
 - [x] **M3 – Signal layout** (commit `cf8ab90`; valódi Signal-felvételen nem validált, lásd lent)
 - [x] **M4 – OCR** (commit `72efc15`, PaddleOCR-összevetés: `3923607`)
-- [x] **M5 – Rekonstrukció** (még nincs commitolva; a review műveleti API az M6-ban)
-- [ ] M6 – CLI, keresés, export (benne arculati B7: HTML riport logó)
+- [x] **M5 – Rekonstrukció** (commit `7311fcd`)
+- [x] **M6 – CLI, keresés, export, review API** (benne arculati B7; még nincs commitolva)
 - [ ] M7 – C# GUI és IPC (benne arculati integráció B1–B6, lásd docs/BRANDING.md)
 - [ ] M8 – Benchmark és alpha csomag
 - [ ] M9 – Viber/WhatsApp
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+
+## M6 eredmények
+
+Részletek: [docs/REVIEW.md](docs/REVIEW.md) (kézi javítás, keresés, javítás-átvitel), [docs/EXPORT.md](docs/EXPORT.md) (formátumok, változatok, manifest), szerződések: [contracts/](contracts/).
+
+- **Review műveleti API és CLI** (plan.md 15.): `update`, `approve`, `add`, `merge`, `split`, `reorder`, `exclude`, `revert`, `history`, valamint `list`.
+  - Optimistic concurrency.
+  - Egy tranzakcióban frissül az állapot, a review esemény, az FTS és az audit.
+  - Nyers adat és forráskapcsolat nem törölhető.
+  - A mentés nem jóváhagyás: jóváhagyás után `verified` (változatlan) vagy `corrected` (javított) lesz.
+  - Az összevonás visszavonható; a többi szerkezeti művelet inverz művelettel állítható helyre.
+  - Hiányzó üzenet csak forráshoz kötve vehető fel: meglévő observationnel, vagy képkocka + téglalap alapján, ilyenkor hash-ellenőrzött kivágás készül.
+- **Munkaváltozat** (`active_reconstruction`).
+  - Új OCR-futás vagy rekonstrukció átveszi a korábbi kézi döntéseket, forrás szerinti párosítással (nem szöveg szerint).
+  - Ha a nyers érték megváltozott, `review_conflict` jelzés és `needs_review` státusz.
+  - A kézi üzenetek a szomszédjuk mellé kerülnek.
+  - A régi rekonstrukció érintetlen marad.
+- **Keresés**: FTS5, ékezethűen és ékezet nélkül, `ocr` / `approved` / `pending` forrásjelöléssel; a lekérdezés operátor-injekció ellen védett.
+- **Export**: JSON (verziózott séma), CSV (formula injection védelem, opcionális BOM), TXT, statikus HTML.
+  - A HTML escape-elt, CSP-vel védett, külső erőforrás nélküli, a jóváhagyott logó beágyazva (**B7**).
+  - Változatok: munkaváltozat, nyers OCR, csak jóváhagyott, összehasonlító.
+  - Minden üzenetnél: státusz és forrás (evidence SHA-256, frame, PTS, bbox, kivágás és képkocka linkkel és hash-sel, OCR-motor).
+  - A kizárások darabszáma mindig dokumentált; a részleges export feltűnően jelölt.
+  - A review-előzmények külön fájlba exportálhatók.
+- **Manifest és ellenőrzés**: SHA-256 a fájlokról, a manifest lenyomata az `exports` naplóban és az auditban.
+  - `verify-export` ügy nélkül is futtatható (a címzettnél); ügy megadásával a manifest módosítását is felismeri.
+- **Integritás és biztonság**: INVALID bizonyíték, illetve módosult kivágás vagy képkocka esetén az export tiltott. Létező fájl nem íródik felül; linkelt célmappa elutasítva.
+- Migráció: `0006_review.sql` (aktív rekonstrukció, összevonás/szétválasztás/átvitel hivatkozásai, eredeti sorrend, a forrás eredete, a forráskapcsolat törlésének tiltása).
+
+Elfogadási feltételek (plan.md M6 és 15. szakasz):
+
+| Feltétel | Eredmény |
+| --- | --- |
+| Végponttól végpontig szintetikus videó feldolgozása és manifest ellenőrzése | **Teljesül**, a CLI-n át, mock nélkül, valódi Tesseracttal (`test_m6_end_to_end.py`). A lépések: <br>• case init → ingest → process; <br>• review update/approve, elavult revízió elutasítva; <br>• ékezet nélküli keresés; <br>• export JSON/HTML/CSV/TXT, mind a négy `verify-export` szerint ép, az ügy naplójával egyeztetve; <br>• új OCR-futás után a javítás megmaradt; <br>• hamisított export → 3-as kód; <br>• `verify` → audit lánc ép. |
+| Case/ingest/process/verify/export, FTS5, schema | Kész. Az export séma 1-es verziója és a manifest séma a `contracts/` mappában; a tesztek ellenőrzik. |
+| HTML/CSV biztonság | Teszt bizonyítja: `<script>` escape-elve, CSP, nincs külső hivatkozás; a képletes cella `'` előtagot kap. |
+| 15.: ékezetjavítás → mentés → újranyitás → jóváhagyás → keresés → export; a nyers OCR és a kivágás változatlan | ✔ |
+| 15.: feladó, idő, sorrend javítása; forráshoz kötött felvétel; merge/split két azonos „OK”-val; kizárás és visszavonás; audit lánc | ✔ |
+| 15.: kézi javítás új OCR után megmarad; elavult revízió ütközése; megszakított tranzakció; szűrt export helyessége | ✔ |
+| 15.: mentetlen UI-módosítás, GUI smoke | M7 (felületi követelmény) |
+
+### Fejlesztés közben talált és javított hibák
+
+1. **Összevonás és források.** Az első változat összevonáskor új forráskapcsolatot adott a túlélő üzenethez. Ez az összevonást visszavonhatatlanná tette volna, mert a forráskapcsolat nem törölhető.
+   - Javítás: az összevonás nem módosítja a forrásokat; a beolvasztott üzenet forrásai a `merged_into` hivatkozáson át tartoznak a túlélőhöz.
+   - Így a `revert` mindkét üzenetet visszaállítja.
+2. **Szétválasztás összevonás után.** A szétválasztás csak a saját forrásokat fogadta el, ezért egy téves összevonás nem volt szétválasztással helyreállítható. Javítás: a beolvasztott üzenetek forrásai is választhatók.
+3. **Összehasonlító export.** Egy üzenet átsorolása a szegmens többi üzenetének indexét is eltolja, és ezeket „sorrend változott” jelzéssel jelölte. Javítás: a sorrend csak a ténylegesen átsorolt üzenetnél számít változásnak.
+4. **Teszt.** Az első end-to-end teszt keresőszava („árvíztűrő”) a szintetikus szókincsben is szerepelt, ezért több találat lett. Egyedi jelölőszóra cseréltem; a kód hibátlan volt.
+
+### Korlátok
+
+- Grafikus felület, mentetlen módosítás figyelmeztetése és kötegelt javítás előnézettel: **M7**.
+- Szegmensek összekapcsolása vizsgálói műveletként még nincs; a plan.md 15. szakaszának műveletlistája nem tartalmazza.
+- A HTML a kivágásokra relatív linkkel hivatkozik, nem ágyazza be őket.
+- Szintetikus adaton validálva; valódi felvételen: M8.
 
 ## M5 eredmények
 
@@ -142,17 +198,18 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **247 sikeres, 1 kihagyva** (248 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
+| pytest | **270 sikeres, 1 kihagyva** (271 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi) |
+| ↳ M6 | `test_review.py` (12), `test_export.py` (10), `test_m6_end_to_end.py` (teljes CLI-lánc) |
 | ↳ M5 | `test_reconstruction_align.py` (12 eset), `test_m5_reconstruction.py` (teljes lánc arany mintán), `test_layout_signal.py::test_narrow_bubble_footer_separated` (8 eset) |
 | ↳ M4 egységtesztek | `test_ocr_units.py`, `test_paddle_units.py`: CER/WER, NFC, kategóriák, előfeldolgozás, profil-pin, Paddle modellfájl-hash és hibás/hiányzó fájl |
 | ↳ M4 integráció | Tesseract valódi motoros tesztek; `test_m4_paddle.py` valódi PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 környezetben, helyi modellekkel |
 | ruff (D, S, BLE) | hibátlan (src, tests, benchmark) |
-| mypy (strict) | hibátlan, 52 forrásfájl |
+| mypy (strict) | hibátlan, 61 forrásfájl |
 | dotnet | kihagyva (nincs `FCT.sln` – M7) |
 | OCR-benchmark | Tesseract: 1800 × 5 változat; PaddleOCR: 1800 × `gray_norm` (1793 s); 120 mintás közvetlen részhalmaz is. |
 
-Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migrációk kommentezve; a profilok leírva (`profiles/*/README.md`); `docs/OCR.md`, `docs/RECONSTRUCTION.md` (példák és határesetek).
+Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migrációk kommentezve; a profilok leírva (`profiles/*/README.md`); `docs/OCR.md`, `docs/RECONSTRUCTION.md` (példák és határesetek), `docs/REVIEW.md`, `docs/EXPORT.md`; a JSON-szerződések `$comment` leírással (`contracts/`).
 
 ## Ismert korlátok és kockázatok
 
@@ -166,5 +223,5 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Az M5 jóváhagyása és commitja (jóváhagyással).
-2. M6 – CLI, keresés, export, review műveleti API (benne arculati B7: HTML riport logó) – külön jóváhagyással indul.
+1. Az M6 jóváhagyása és commitja (jóváhagyással).
+2. M7 – C# WPF GUI és IPC (benne arculati B1–B6) – külön jóváhagyással indul. Előfeltétel: .NET SDK telepítése (jóváhagyandó függőség).

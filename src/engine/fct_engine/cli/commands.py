@@ -209,6 +209,16 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
               f"jelzések: {flags}; hibák: {ocr.errors}")
         print(f"Rekonstrukció: {recon.status}; szegmensek: {recon.segments}; "
               f"üzenetek: {recon.messages}; ellenőrizendő: {recon.needs_review}")
+        carry = recon.carry_over
+        if carry and carry.get("previous_job_id"):
+            # M6: a korábbi munkaváltozat kézi javításainak átvitele.
+            print(f"Kézi javítások átvitele: {carry['carried']} üzenet, ütközés: "
+                  f"{carry['conflicts']}, szerkezeti ütközés: {carry['structural_conflicts']}, "
+                  f"kézi üzenet: {carry['manual_copied']}, el nem helyezhető: "
+                  f"{len(carry['unplaced'])}")  # type: ignore[arg-type]
+        if not recon.active:
+            print("Megjegyzés: ez a (korábbi) rekonstrukció nem a munkaváltozat; a review és "
+                  "az export az aktív rekonstrukción dolgozik.")
     ok = all(s == "SUCCEEDED" for s in (result.status, layout.status, ocr.status,
                                         recon.status))
     return ExitCode.SUCCESS if ok else ExitCode.PARTIAL_RESULT

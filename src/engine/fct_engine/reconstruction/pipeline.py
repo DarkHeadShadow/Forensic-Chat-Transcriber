@@ -32,6 +32,14 @@ Időbélyeg:
     érték csak akkor kerül kitöltésre, ha a dátum teljes (év-hó-nap) alakban
     látszott; időzóna nélkül, mert az nem látható (plan.md 5. szakasz).
 
+Munkaváltozat (M6):
+    A sikeres új rekonstrukció ugyanabban a tranzakcióban átveszi a korábbi
+    munkaváltozat kézi review-döntéseit (ütközésnél review-jelzéssel), és ő
+    lesz a bizonyíték aktív rekonstrukciója
+    (:func:`~fct_engine.review.carryover.carry_over_and_activate`). Egy
+    korábbi beállítással ismételt futás a régi feladatot újrahasznosítja, de
+    az aktív munkaváltozatot nem állítja vissza (``active`` mező).
+
 Korlátozások:
     - A szegmensek közti összekapcsolás (ugyanaz a chat a vágás után) vizsgálói
       döntés; a rekonstrukció nem kapcsol össze szegmenseket.
@@ -56,6 +64,7 @@ from fct_engine.reconstruction.align import (
     Segment,
     reconstruct,
 )
+from fct_engine.review.carryover import carry_over_and_activate
 from fct_engine.storage import audit, db
 from fct_engine.storage.audit import canonical_json
 from fct_engine.storage.case import CaseHandle
@@ -89,13 +98,17 @@ class ReconJobResult:
     messages: int
     needs_review: int
     flags: dict[str, int] = field(default_factory=dict)
+    #: Új futásnál a korábbi munkaváltozat review-döntéseinek átvitele (M6).
+    carry_over: dict[str, object] | None = None
+    #: Igaz, ha ez a feladat a bizonyíték munkaváltozata (aktív rekonstrukció).
+    active: bool = True
 
     def to_dict(self) -> dict[str, object]:
         """JSON-szerializálható alak."""
-        return {"schema": "fct.process_reconstruct/1", "job_id": self.job_id,
+        return {"schema": "fct.process_reconstruct/2", "job_id": self.job_id,
                 "status": self.status, "reused": self.reused, "segments": self.segments,
                 "messages": self.messages, "needs_review": self.needs_review,
-                "flags": self.flags}
+                "flags": self.flags, "carry_over": self.carry_over, "active": self.active}
 
 
 @dataclass
@@ -177,7 +190,10 @@ def _reuse(case: CaseHandle, job_id: str, status: str) -> ReconJobResult:
     segments = int(case.conn.execute("SELECT COUNT(*) FROM conversations WHERE job_id = ?",
                                      (job_id,)).fetchone()[0])
     review = sum(1 for r in rows if r[0] == "needs_review")
-    return ReconJobResult(job_id, status, True, segments, len(rows), review, dict(flags))
+    active = case.conn.execute("SELECT 1 FROM active_reconstruction WHERE job_id = ?",
+                               (job_id,)).fetchone() is not None
+    return ReconJobResult(job_id, status, True, segments, len(rows), review, dict(flags),
+                          active=active)
 
 
 def _selected_text(case: CaseHandle, ocr_job_id: str, observation_id: str,
@@ -356,13 +372,14 @@ def _store(case: CaseHandle, evidence_id: str, job_id: str, segments: list[Segme
                     "INSERT INTO messages (message_id, conversation_id, order_index, direction, "
                     "sender_label, text_candidate, review_status, is_partial, timestamp_raw, "
                     "timestamp_normalized, timestamp_status, attachment_note, origin, revision, "
-                    "created_utc, updated_utc, job_id, reconstruction_flags_json) VALUES "
-                    "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reconstructed', 1, ?, ?, ?, ?)",
+                    "created_utc, updated_utc, job_id, reconstruction_flags_json, "
+                    "original_order_index) VALUES "
+                    "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'reconstructed', 1, ?, ?, ?, ?, ?)",
                     (message_id, conversation_id, order, entity.best.direction,
                      entity.best.sender, text or None, status,
                      int(all(it.partial for _, it in entity.sources)), raw, normalized,
                      ts_status, "képcsatolmány" if attachment else None, now, now, job_id,
-                     json.dumps(flags)))
+                     json.dumps(flags), order))
                 best_key = entity.best.key
                 for _, item in entity.sources:
                     role = "primary" if item.key == best_key else (
@@ -379,6 +396,12 @@ def _store(case: CaseHandle, evidence_id: str, job_id: str, segments: list[Segme
                 messages += 1
                 review += int(bool(flags))
                 flag_counts.update(flags)
+        # M6: a korábbi munkaváltozat review-döntéseinek átvitele, és az új
+        # rekonstrukció aktiválása – ugyanebben a tranzakcióban.
+        carry = carry_over_and_activate(case.conn, evidence_id, job_id, examiner, now)
+        review = int(case.conn.execute(
+            "SELECT COUNT(*) FROM messages WHERE job_id = ? AND review_status = 'needs_review'",
+            (job_id,)).fetchone()[0])
         case.conn.execute("UPDATE jobs SET status = 'SUCCEEDED', finished_utc = ? "
                           "WHERE job_id = ?", (now, job_id))
         audit.append_event(
@@ -386,4 +409,4 @@ def _store(case: CaseHandle, evidence_id: str, job_id: str, segments: list[Segme
             details={"kind": JOB_KIND, "segments": len(segments), "messages": messages,
                      "needs_review": review, "flags": dict(flag_counts)})
     return ReconJobResult(job_id, "SUCCEEDED", False, len(segments), messages, review,
-                          dict(flag_counts))
+                          dict(flag_counts), carry.to_dict())

@@ -4,6 +4,21 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M6 (2026-11-30)
+
+- Review műveleti API (`review/service.py`): `update`, `approve`, `add`, `merge`, `split`, `reorder`, `exclude`, `revert`, `history`, `list`; optimistic concurrency, egytranzakciós állapot + esemény + FTS + audit.
+- Munkaváltozat és javítás-átvitel új rekonstrukcióba (`review/working_set.py`, `review/carryover.py`); keresés (`review/search.py`).
+- Export (`export/snapshot.py`, `writers.py`, `branding.py`, `service.py`): JSON/CSV/TXT/HTML, négy változat, review-előzmény, SHA-256 manifest, `exports` napló, `verify-export`.
+- HTML riport: a jóváhagyott logó hash-ellenőrzés után beágyazva (arculati B7).
+- `0006_review.sql`; `contracts/export.schema.json` 1-es verzió, `contracts/export-manifest.schema.json`.
+- CLI: `review …`, `search`, `export`, `verify-export`; a `process` kimenete az átvitelt is összesíti.
+- `docs/REVIEW.md`, `docs/EXPORT.md`.
+- Tesztek: 23 új, összesen 271: 270 sikeres, 1 indokoltan kihagyva.
+
+### Módosítva – M6
+
+- `reconstruction/pipeline.py`: új rekonstrukció a korábbi kézi döntéseket átvéve, ugyanabban a tranzakcióban lesz munkaváltozat; az eredeti sorrend rögzül; `fct.process_reconstruct/2` (`carry_over`, `active`).
+
 ### Hozzáadva – M5 (2026-11-30)
 
 - Rekonstrukció: `reconstruction/align.py` (eltolás-keresés tartalmi összeférhetőséggel, Δy-konzisztenciával és láthatósági próbával; kétértelműség → review; részleges üzenetek átfedés szerinti egyesítése), `reconstruction/pipeline.py` (feladat, szegmensek, üzenetek, források, időbélyeg, FTS).

@@ -46,6 +46,6 @@ Megjegyzés: a plan.md 89. sora miatt a státusz **soha nem csak színnel** jel�
 | B4 | Sötét témában világos logópanel (a logó sötétkék felirata sötét háttéren nem olvasható) | 8 | M7 |
 | B5 | Színpaletta `ResourceDictionary`-ben, világos/sötét témával | paletta | M7 |
 | B6 | DPI-teszt: 100%, 125%, 150%, 200% (és per-monitor DPI), eredmények dokumentálva | 10, 11 | M7 |
-| B7 | HTML riport fejléc logóval – **beágyazott** (data URI vagy relatív, exporttal együtt másolt fájl), külső hivatkozás nélkül | 4, 7 | M6 |
+| B7 | HTML riport fejléc logóval – **beágyazott** (data URI vagy relatív, exporttal együtt másolt fájl), külső hivatkozás nélkül | 4, 7 | **Kész (M6)**: `FCT-logo-600.png` data URI-ként, beágyazás előtt az `assets/SHA256SUMS` szerint ellenőrizve; világos logópanel a sötét fejlécen; státuszszínek a palettából, szöveges címkével. Lásd docs/EXPORT.md 8. |
 | B8 | PDF riport fejléc logóval | 4 | PDF export bevezetésekor (M9 után) |
 | B9 | Inno Setup `SetupIconFile`, asztali parancsikon ikon | 2 | M8 (csak jóváhagyott csomagolásnál) |

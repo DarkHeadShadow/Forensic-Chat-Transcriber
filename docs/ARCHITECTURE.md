@@ -31,7 +31,7 @@
 | `layout` | messenger profil adapterek (Signal Android) | M3 |
 | `ocr` | `OcrEngine` protokoll, Tesseract adapter | M4 |
 | `reconstruction` | szekvenciaillesztés, partial merge, gaps | M5 |
-| `review` | kézi javítás műveleti API | M6 (az M5 a jelzéseket és a forráskapcsolatokat adja) |
+| `review` | kézi javítás műveleti API, munkaváltozat, javítás-átvitel, keresés | M6 |
 | `export` | JSON/CSV/TXT/HTML, manifest | M6 |
 | `ipc` | JSON Lines worker protokoll | M7 |
 
@@ -104,6 +104,15 @@ A szöveg önmagában nem von össze; a kétértelmű eset review-jelzést kap. 
 - Migráció: `0005_reconstruction.sql`.
 
 Részletek, példák és határesetek: [RECONSTRUCTION.md](RECONSTRUCTION.md).
+
+## M6: Review, keresés, export
+
+- **Review** (`review/service.py`): kilenc művelet optimistic concurrency-vel; egy tranzakcióban frissül az üzenet, a review esemény, az FTS index és az audit. A nyers adat és a forráskapcsolat nem törölhető. Részletek: [REVIEW.md](REVIEW.md).
+- **Munkaváltozat** (`active_reconstruction`): bizonyítékonként az aktív rekonstrukció.
+  - Új rekonstrukció átveszi a korábbi kézi döntéseket (`review/carryover.py`); ütközésnél review-jelzést tesz rájuk.
+- **Keresés** (`review/search.py`): FTS5, ékezethűen és ékezet nélkül, operátor-injekció ellen védve.
+- **Export** (`export/`): pillanatkép egy olvasási tranzakcióban, integritás-ellenőrzéssel → JSON/CSV/TXT/HTML → SHA-256 manifest → `exports` napló + audit. Részletek: [EXPORT.md](EXPORT.md).
+- CLI: `review …`, `search`, `export`, `verify-export`. Migráció: `0006_review.sql`.
 
 ## Ügyadatbázis
 

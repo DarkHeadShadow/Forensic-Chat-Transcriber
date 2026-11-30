@@ -13,8 +13,8 @@ Kimenet:
 Korlátozások:
     Implementált parancsok: ``doctor`` (M0), ``case init``, ``ingest``,
     ``verify`` (M1), ``process`` (M2 képkocka + M3 layout + M4 OCR +
-    M5 rekonstrukció). Az ``export`` az M6-ban kerül ide; addig az argparse
-    hibás paraméterként (2-es kód) utasítja el.
+    M5 rekonstrukció), ``review …``, ``search``, ``export``,
+    ``verify-export`` (M6).
     A hibákat itt, a CLI határán fordítjuk kilépési kóddá; csak ismert,
     konkrét kivételtípusokat kezelünk (nincs vak ``except Exception``).
 """
@@ -27,7 +27,7 @@ import sys
 from collections.abc import Callable, Sequence
 
 from fct_engine import __version__
-from fct_engine.cli import commands, doctor
+from fct_engine.cli import commands, doctor, review_commands
 from fct_engine.cli.exit_codes import ExitCode
 from fct_engine.errors import FctError, ProcessingError
 
@@ -122,7 +122,138 @@ def build_parser() -> argparse.ArgumentParser:
         help="Az eredeti forrásfájlokat is újra-hash-eli, ha elérhetők.",
     )
     p_verify.set_defaults(handler=commands.cmd_verify)
+
+    _add_review(sub)
+    _add_search_export(sub)
     return parser
+
+
+def _add_review(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """A ``review`` alparancsai (plan.md 15. szakasz: a CLI-ben tesztelhető műveletek).
+
+    Args:
+        sub: A főparancsok alparser-gyűjteménye.
+    """
+    p_review = sub.add_parser("review", help="Kézi javítás (review) műveletek.")
+    ops = p_review.add_subparsers(dest="review_command", required=True, metavar="MŰVELET")
+
+    def op(name: str, help_text: str, *, message: bool = True,
+           revision: bool = True) -> argparse.ArgumentParser:
+        """Egy művelet közös kapcsolói (ügy, vizsgáló, üzenet, revízió, indok)."""
+        parser = ops.add_parser(name, help=help_text)
+        _add_common(parser)
+        if message:
+            parser.add_argument("--message-id", required=True, help="Az üzenet azonosítója.")
+        if revision:
+            parser.add_argument("--expected-revision", type=int, required=True,
+                                help="A látott revízió (optimistic concurrency).")
+        parser.add_argument("--reason", help="Indoklás (a legtöbb műveletnél kötelező).")
+        parser.set_defaults(handler=review_commands.cmd_review)
+        return parser
+
+    p_list = op("list", "A munkaváltozat üzenetei (szűrhető).", message=False, revision=False)
+    p_list.add_argument("--evidence-id", help="Szűrés bizonyítékra.")
+    p_list.add_argument("--status", action="append",
+                        choices=["unreviewed", "needs_review", "verified", "corrected",
+                                 "unreadable", "excluded"], help="Szűrés státuszra (ismételhető).")
+    op("history", "Egy üzenet módosítási előzménye.", revision=False)
+
+    p_update = op("update", "Mező javítása (mentés, nem jóváhagyás).")
+    p_update.add_argument("--field", required=True,
+                          choices=["text", "sender_label", "direction", "timestamp_raw",
+                                   "timestamp_normalized", "timestamp_status", "is_partial",
+                                   "attachment_note", "status"], help="A javítandó mező.")
+    p_update.add_argument("--value", help="Az új érték.")
+    p_update.add_argument("--value-file", help="Az új érték UTF-8 fájlból (többsoros szöveg).")
+    p_update.add_argument("--unknown", action="store_true",
+                          help="A nem igazolható adat ismeretlennek jelölése.")
+    p_update.add_argument("--source-observation-id",
+                          help="A javítás alapjául szolgáló forrás (normalizált időnél kötelező).")
+
+    op("approve", "Jóváhagyás (verified / corrected).")
+    op("exclude", "Téves felismerés kizárása (nem törlés).")
+
+    p_revert = op("revert", "Visszavonás új eseményként.")
+    target = p_revert.add_mutually_exclusive_group(required=True)
+    target.add_argument("--event-id", help="A visszavonandó review esemény.")
+    target.add_argument("--to-original", action="store_true",
+                        help="Minden javítható mező vissza a rekonstrukció eredményére.")
+
+    p_merge = op("merge", "Két szomszédos üzenet összevonása.", message=False, revision=False)
+    p_merge.add_argument("--message-id", action="append", required=True,
+                         help="Az üzenetek (pontosan kettő).")
+    p_merge.add_argument("--expected-revision", type=int, action="append", required=True,
+                         help="Az üzenetek látott revíziója (azonos sorrendben).")
+    p_merge.add_argument("--text", help="Az egyesített szöveg (hiányában a túlélőé marad).")
+    p_merge.add_argument("--text-file", help="Az egyesített szöveg UTF-8 fájlból.")
+
+    p_split = op("split", "Téves összevonás szétválasztása.")
+    p_split.add_argument("--part", action="append", required=True,
+                         help="Egy rész szövege (sorrendben, legalább kettő).")
+    p_split.add_argument("--part-sources", action="append",
+                         help="A 2., 3. … rész forrásai vesszővel (observation azonosítók).")
+
+    p_reorder = op("reorder", "Sorrend javítása a szegmensen belül.")
+    p_reorder.add_argument("--after-message-id", help="Ez után kerül.")
+    p_reorder.add_argument("--to-start", action="store_true", help="A szegmens elejére.")
+
+    p_add = op("add", "Hiányzó, forráshoz kötött üzenet felvétele.", message=False,
+               revision=False)
+    p_add.add_argument("--conversation-id", required=True, help="A szegmens azonosítója.")
+    p_add.add_argument("--after-message-id", help="Ez után kerül (hiányában az elejére).")
+    p_add.add_argument("--text", help="Az üzenet szövege.")
+    p_add.add_argument("--text-file", help="Az üzenet szövege UTF-8 fájlból.")
+    p_add.add_argument("--observation-id", help="Forrás: meglévő observation.")
+    p_add.add_argument("--frame-id", help="Forrás: képkocka (a --bbox-szal együtt).")
+    p_add.add_argument("--bbox", help="Forrás téglalap a képkockán: x,y,szélesség,magasság.")
+    p_add.add_argument("--direction", choices=["incoming", "outgoing", "unknown"],
+                       default="unknown", help="Irány (alapértelmezés: unknown).")
+    p_add.add_argument("--sender-label", help="Látható feladócímke.")
+    p_add.add_argument("--timestamp-raw", help="Látható idő/dátum, ahogy megjelent.")
+
+
+def _add_search_export(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """A ``search``, ``export`` és ``verify-export`` parancsok.
+
+    Args:
+        sub: A főparancsok alparser-gyűjteménye.
+    """
+    p_search = sub.add_parser("search", help="Teljes szöveges keresés (FTS5).")
+    _add_common(p_search)
+    p_search.add_argument("--query", required=True, help="Keresett szavak (ÉS kapcsolat).")
+    p_search.add_argument("--folded", action="store_true", help="Ékezetfüggetlen keresés.")
+    p_search.add_argument("--prefix", action="store_true", help="Előtag-illesztés.")
+    p_search.add_argument("--status", action="append", help="Szűrés státuszra (ismételhető).")
+    p_search.add_argument("--include-excluded", action="store_true",
+                          help="A kizárt üzenetek is.")
+    p_search.add_argument("--evidence-id", help="Szűrés bizonyítékra.")
+    p_search.add_argument("--limit", type=int, default=200, help="Legfeljebb ennyi találat.")
+    p_search.set_defaults(handler=review_commands.cmd_search)
+
+    p_export = sub.add_parser("export", help="Export (JSON/CSV/TXT/HTML) SHA-256 manifesttel.")
+    _add_common(p_export)
+    p_export.add_argument("--format", required=True, choices=["json", "csv", "txt", "html"],
+                          help="Kimeneti formátum.")
+    p_export.add_argument("--variant", default="current",
+                          choices=["current", "raw", "approved", "comparison"],
+                          help="Változat (alapértelmezés: current – státusszal jelölt "
+                               "munkaváltozat).")
+    p_export.add_argument("--output", help="Kimeneti fájl (nem írható felül).")
+    p_export.add_argument("--evidence-id", action="append",
+                          help="Csak ez a bizonyíték (ismételhető).")
+    p_export.add_argument("--include-excluded", action="store_true",
+                          help="A kizárt üzenetek is (jelölve).")
+    p_export.add_argument("--with-history", action="store_true",
+                          help="A review-előzmények külön fájlban.")
+    p_export.add_argument("--csv-bom", action="store_true",
+                          help="UTF-8 BOM a CSV elején (Excel-kompatibilitás).")
+    p_export.set_defaults(handler=review_commands.cmd_export)
+
+    p_vexp = sub.add_parser("verify-export", help="Export ellenőrzése a manifest alapján.")
+    _add_common(p_vexp, case_dir=False)
+    p_vexp.add_argument("--manifest", required=True, help="A .manifest.json fájl.")
+    p_vexp.add_argument("--case-dir", help="Az ügy (a nyilvántartott lenyomat egyeztetéséhez).")
+    p_vexp.set_defaults(handler=review_commands.cmd_verify_export)
 
 
 def _report_error(error: FctError, as_json: bool) -> int:

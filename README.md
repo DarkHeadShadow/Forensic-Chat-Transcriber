@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** M5 – a teljes lánc (képkocka → layout → OCR → rekonstrukció) szintetikus adaton validálva; lásd [STATUS.md](STATUS.md). Kézi review, export és grafikus felület még nincs, ezért a program éles ügyadat feldolgozására nem alkalmas.
+> **Állapot:** M6 – a teljes CLI-lánc működik, szintetikus adaton validálva: feldolgozás, kézi javítás, keresés, export manifesttel (lásd [STATUS.md](STATUS.md)). Grafikus felület (M7) és valódi felvételen végzett validáció (M8) még nincs, ezért a program éles ügyadat feldolgozására nem alkalmas.
 
 ## Dokumentáció
 
@@ -15,6 +15,7 @@ Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból
 - Layout-felismerés: [docs/LAYOUT.md](docs/LAYOUT.md)
 - OCR: [docs/OCR.md](docs/OCR.md), benchmark: [benchmark/reports/](benchmark/reports/)
 - Rekonstrukció: [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md)
+- Kézi javítás és keresés: [docs/REVIEW.md](docs/REVIEW.md); export és manifest: [docs/EXPORT.md](docs/EXPORT.md)
 - Döntések: [docs/adr/](docs/adr/)
 
 ## Gyors kezdés
@@ -34,6 +35,12 @@ $env:FCT_TESSDATA = "$PWD\models\tessdata"     # eng + hun + osd nyelvi adatok
 & $py -m fct_engine case init --case-dir D:\FCT-Cases\Demo --name "Demó"
 & $py -m fct_engine ingest --case-dir D:\FCT-Cases\Demo --input .\felvetel.mp4 --sha512
 & $py -m fct_engine process --case-dir D:\FCT-Cases\Demo --evidence-id <UUID> --profile signal-android
+& $py -m fct_engine review list --case-dir D:\FCT-Cases\Demo --status needs_review
+& $py -m fct_engine review update --case-dir D:\FCT-Cases\Demo --message-id <M> --field text --value "…" --expected-revision 1 --reason "…"
+& $py -m fct_engine review approve --case-dir D:\FCT-Cases\Demo --message-id <M> --expected-revision 2
+& $py -m fct_engine search --case-dir D:\FCT-Cases\Demo --query talalkozunk --folded
+& $py -m fct_engine export --case-dir D:\FCT-Cases\Demo --format html --output D:\FCT-Cases\Demo\exports\demo.html
+& $py -m fct_engine verify-export --manifest D:\FCT-Cases\Demo\exports\demo.html.manifest.json --case-dir D:\FCT-Cases\Demo
 & $py -m fct_engine verify --case-dir D:\FCT-Cases\Demo --check-source
 ```
 
