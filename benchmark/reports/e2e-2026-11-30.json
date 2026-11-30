@@ -1,5 +1,7 @@
 {
  "dataset": "e2e-v1",
+ "messenger": "signal",
+ "profile": "signal-android",
  "date": "2026-11-30",
  "engine_version": "0.1.0a1",
  "videos": 30,
@@ -162,12 +164,12 @@
     "wer": null
    },
    "seconds": {
-    "total": 117.4,
-    "max": 15.99,
-    "mean": 11.74
+    "total": 117.6,
+    "max": 16.3,
+    "mean": 11.76
    },
    "peak_working_set_mb": {
-    "max": 153.6
+    "max": 154.4
    }
   },
   "tuning": {
@@ -330,12 +332,12 @@
     "wer": null
    },
    "seconds": {
-    "total": 225.2,
-    "max": 18.49,
-    "mean": 11.26
+    "total": 224.9,
+    "max": 19.14,
+    "mean": 11.25
    },
    "peak_working_set_mb": {
-    "max": 158.9
+    "max": 159.6
    }
   },
   "all": {
@@ -508,12 +510,12 @@
     "wer": null
    },
    "seconds": {
-    "total": 342.6,
-    "max": 18.49,
+    "total": 342.5,
+    "max": 19.14,
     "mean": 11.42
    },
    "peak_working_set_mb": {
-    "max": 158.9
+    "max": 159.6
    }
   }
  },
@@ -541,8 +543,8 @@
    "frames": 70,
    "frames_selected": 4,
    "process_ok": true,
-   "seconds": 7.98,
-   "peak_working_set_mb": 94.2,
+   "seconds": 7.77,
+   "peak_working_set_mb": 94.3,
    "metrics": {
     "segments": 1,
     "recon_messages": 14,
@@ -636,8 +638,8 @@
    "frames": 61,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 7.75,
-   "peak_working_set_mb": 94.2,
+   "seconds": 7.54,
+   "peak_working_set_mb": 94.4,
    "metrics": {
     "segments": 1,
     "recon_messages": 15,
@@ -731,8 +733,8 @@
    "frames": 70,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 8.76,
-   "peak_working_set_mb": 94.0,
+   "seconds": 8.57,
+   "peak_working_set_mb": 94.4,
    "metrics": {
     "segments": 1,
     "recon_messages": 16,
@@ -826,8 +828,8 @@
    "frames": 61,
    "frames_selected": 8,
    "process_ok": true,
-   "seconds": 10.71,
-   "peak_working_set_mb": 93.9,
+   "seconds": 10.32,
+   "peak_working_set_mb": 94.2,
    "metrics": {
     "segments": 1,
     "recon_messages": 13,
@@ -921,8 +923,8 @@
    "frames": 61,
    "frames_selected": 5,
    "process_ok": false,
-   "seconds": 10.91,
-   "peak_working_set_mb": 122.4,
+   "seconds": 10.72,
+   "peak_working_set_mb": 123.6,
    "metrics": {
     "segments": 1,
     "recon_messages": 13,
@@ -1016,8 +1018,8 @@
    "frames": 61,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 10.33,
-   "peak_working_set_mb": 115.9,
+   "seconds": 10.19,
+   "peak_working_set_mb": 115.8,
    "metrics": {
     "segments": 1,
     "recon_messages": 13,
@@ -1111,8 +1113,8 @@
    "frames": 70,
    "frames_selected": 4,
    "process_ok": true,
-   "seconds": 10.65,
-   "peak_working_set_mb": 156.5,
+   "seconds": 10.44,
+   "peak_working_set_mb": 157.5,
    "metrics": {
     "segments": 1,
     "recon_messages": 12,
@@ -1206,8 +1208,8 @@
    "frames": 26,
    "frames_selected": 4,
    "process_ok": true,
-   "seconds": 8.1,
-   "peak_working_set_mb": 115.4,
+   "seconds": 7.98,
+   "peak_working_set_mb": 116.0,
    "metrics": {
     "segments": 1,
     "recon_messages": 15,
@@ -1305,8 +1307,8 @@
    "frames": 83,
    "frames_selected": 6,
    "process_ok": true,
-   "seconds": 14.87,
-   "peak_working_set_mb": 152.5,
+   "seconds": 14.95,
+   "peak_working_set_mb": 154.4,
    "metrics": {
     "segments": 1,
     "recon_messages": 11,
@@ -1400,8 +1402,8 @@
    "frames": 70,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 10.5,
-   "peak_working_set_mb": 152.7,
+   "seconds": 10.87,
+   "peak_working_set_mb": 153.1,
    "metrics": {
     "segments": 1,
     "recon_messages": 10,
@@ -1499,8 +1501,8 @@
    "frames": 83,
    "frames_selected": 10,
    "process_ok": true,
-   "seconds": 18.49,
-   "peak_working_set_mb": 122.2,
+   "seconds": 19.14,
+   "peak_working_set_mb": 120.2,
    "metrics": {
     "segments": 1,
     "recon_messages": 16,
@@ -1594,8 +1596,8 @@
    "frames": 70,
    "frames_selected": 7,
    "process_ok": true,
-   "seconds": 15.99,
-   "peak_working_set_mb": 153.6,
+   "seconds": 16.3,
+   "peak_working_set_mb": 153.9,
    "metrics": {
     "segments": 1,
     "recon_messages": 14,
@@ -1697,8 +1699,8 @@
    "frames": 61,
    "frames_selected": 7,
    "process_ok": true,
-   "seconds": 11.2,
-   "peak_working_set_mb": 93.9,
+   "seconds": 11.47,
+   "peak_working_set_mb": 94.2,
    "metrics": {
     "segments": 1,
     "recon_messages": 15,
@@ -1792,8 +1794,8 @@
    "frames": 26,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 11.96,
-   "peak_working_set_mb": 152.8,
+   "seconds": 12.12,
+   "peak_working_set_mb": 153.8,
    "metrics": {
     "segments": 1,
     "recon_messages": 16,
@@ -1891,8 +1893,8 @@
    "frames": 70,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 8.18,
-   "peak_working_set_mb": 94.0,
+   "seconds": 8.49,
+   "peak_working_set_mb": 94.2,
    "metrics": {
     "segments": 1,
     "recon_messages": 13,
@@ -1986,8 +1988,8 @@
    "frames": 70,
    "frames_selected": 8,
    "process_ok": true,
-   "seconds": 14.82,
-   "peak_working_set_mb": 121.2,
+   "seconds": 14.71,
+   "peak_working_set_mb": 122.9,
    "metrics": {
     "segments": 1,
     "recon_messages": 16,
@@ -2081,8 +2083,8 @@
    "frames": 61,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 7.2,
-   "peak_working_set_mb": 94.0,
+   "seconds": 7.23,
+   "peak_working_set_mb": 94.1,
    "metrics": {
     "segments": 1,
     "recon_messages": 12,
@@ -2176,8 +2178,8 @@
    "frames": 61,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 11.62,
-   "peak_working_set_mb": 119.3,
+   "seconds": 11.5,
+   "peak_working_set_mb": 119.2,
    "metrics": {
     "segments": 1,
     "recon_messages": 14,
@@ -2271,8 +2273,8 @@
    "frames": 70,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 12.29,
-   "peak_working_set_mb": 158.0,
+   "seconds": 12.28,
+   "peak_working_set_mb": 158.4,
    "metrics": {
     "segments": 1,
     "recon_messages": 12,
@@ -2366,8 +2368,8 @@
    "frames": 61,
    "frames_selected": 4,
    "process_ok": true,
-   "seconds": 11.31,
-   "peak_working_set_mb": 152.5,
+   "seconds": 11.34,
+   "peak_working_set_mb": 152.8,
    "metrics": {
     "segments": 1,
     "recon_messages": 16,
@@ -2461,8 +2463,8 @@
    "frames": 61,
    "frames_selected": 7,
    "process_ok": true,
-   "seconds": 10.7,
-   "peak_working_set_mb": 94.1,
+   "seconds": 10.66,
+   "peak_working_set_mb": 94.2,
    "metrics": {
     "segments": 1,
     "recon_messages": 15,
@@ -2556,8 +2558,8 @@
    "frames": 70,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 7.98,
-   "peak_working_set_mb": 94.1,
+   "seconds": 8.06,
+   "peak_working_set_mb": 94.0,
    "metrics": {
     "segments": 1,
     "recon_messages": 10,
@@ -2652,7 +2654,7 @@
    "frames_selected": 8,
    "process_ok": true,
    "seconds": 17.88,
-   "peak_working_set_mb": 158.9,
+   "peak_working_set_mb": 159.6,
    "metrics": {
     "segments": 1,
     "recon_messages": 16,
@@ -2752,8 +2754,8 @@
    "frames": 70,
    "frames_selected": 8,
    "process_ok": true,
-   "seconds": 13.52,
-   "peak_working_set_mb": 94.0,
+   "seconds": 13.4,
+   "peak_working_set_mb": 94.3,
    "metrics": {
     "segments": 1,
     "recon_messages": 15,
@@ -2851,8 +2853,8 @@
    "frames": 61,
    "frames_selected": 4,
    "process_ok": true,
-   "seconds": 10.0,
-   "peak_working_set_mb": 152.3,
+   "seconds": 9.98,
+   "peak_working_set_mb": 153.4,
    "metrics": {
     "segments": 1,
     "recon_messages": 15,
@@ -2946,8 +2948,8 @@
    "frames": 26,
    "frames_selected": 5,
    "process_ok": true,
-   "seconds": 9.62,
-   "peak_working_set_mb": 93.8,
+   "seconds": 9.45,
+   "peak_working_set_mb": 94.1,
    "metrics": {
     "segments": 1,
     "recon_messages": 14,
@@ -3045,7 +3047,7 @@
    "frames": 61,
    "frames_selected": 4,
    "process_ok": false,
-   "seconds": 8.94,
+   "seconds": 8.97,
    "peak_working_set_mb": 94.0,
    "metrics": {
     "segments": 1,
@@ -3140,8 +3142,8 @@
    "frames": 70,
    "frames_selected": 8,
    "process_ok": true,
-   "seconds": 16.34,
-   "peak_working_set_mb": 120.2,
+   "seconds": 16.26,
+   "peak_working_set_mb": 120.7,
    "metrics": {
     "segments": 1,
     "recon_messages": 13,
@@ -3235,8 +3237,8 @@
    "frames": 26,
    "frames_selected": 6,
    "process_ok": true,
-   "seconds": 9.51,
-   "peak_working_set_mb": 116.6,
+   "seconds": 9.37,
+   "peak_working_set_mb": 117.0,
    "metrics": {
     "segments": 1,
     "recon_messages": 14,
@@ -3334,8 +3336,8 @@
    "frames": 83,
    "frames_selected": 6,
    "process_ok": true,
-   "seconds": 14.48,
-   "peak_working_set_mb": 152.8,
+   "seconds": 14.53,
+   "peak_working_set_mb": 153.6,
    "metrics": {
     "segments": 1,
     "recon_messages": 12,

@@ -95,7 +95,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_process.add_argument("--evidence-id", required=True, help="A feldolgozandó bizonyíték.")
     p_process.add_argument(
         "--profile", default="generic",
-        help="Feldolgozási profil: generic vagy signal-android (alapértelmezés: generic)."
+        help=("Feldolgozási profil: generic, signal-android, whatsapp-android vagy "
+              "viber-android (alapértelmezés: generic).")
     )
     # GPU opt-in későbbi mérföldkő; addig csak a CPU választható (plan.md 3.).
     p_process.add_argument("--device", choices=["cpu"], default="cpu", help="Számítási eszköz.")

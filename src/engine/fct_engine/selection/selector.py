@@ -184,7 +184,8 @@ class FrameSelector:
         if self._prev_thumb is not None:
             diff_prev = mean_abs_diff(self._prev_thumb, thumb)
             if diff_prev > cfg.motion_threshold / 2:
-                step = estimate_overlap(self._prev_thumb, thumb, cfg.max_residual)
+                step = estimate_overlap(self._prev_thumb, thumb, cfg.max_residual,
+                                        cfg.motion_flatten_delta)
                 if step.reliable:
                     self._cum_dx += step.dx
                     self._cum_dy += step.dy
@@ -285,7 +286,8 @@ class FrameSelector:
         h, w = int(thumb.shape[0]), int(thumb.shape[1])
         if self._cum_valid and thumb.shape == self._last.thumb.shape:
             return max(0.0, 1.0 - abs(self._cum_dy) / h) * max(0.0, 1.0 - abs(self._cum_dx) / w)
-        return float(estimate_overlap(self._last.thumb, thumb, self.config.max_residual).overlap)
+        return float(estimate_overlap(self._last.thumb, thumb, self.config.max_residual,
+                                      self.config.motion_flatten_delta).overlap)
 
     def _interval_ok(self, position_us: int | None) -> bool:
         """Nyugalmi állapotban letelt-e a minimális idő (≤ 2 kép/s) a legutóbbi óta."""

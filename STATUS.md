@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M8 – elkészült (alpha), jóváhagyásra (és commitra) vár**
+Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M9 – elkészült, jóváhagyásra (és commitra) vár; a vak benchmark célértékei nem teljesülnek (lásd lent)**
 
 ## Mérföldkő-checklist
 
@@ -12,9 +12,71 @@ Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M8 – elkészült 
 - [x] **M5 – Rekonstrukció** (commit `7311fcd`)
 - [x] **M6 – CLI, keresés, export, review API** (commit `0fad426`)
 - [x] **M7 – C# GUI és IPC** (commit `f451e45`)
-- [x] **M8 – Benchmark és alpha csomag** (még nincs commitolva; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
-- [ ] M9 – Viber/WhatsApp
+- [x] **M8 – Benchmark és alpha csomag** (commit `2281480`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
+- [x] **M9 – Viber/WhatsApp** (még nincs commitolva; a vak részhalmazon a recall- és összevonási cél nem teljesül – javítás új vak készlettel)
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+
+## M9 eredmények
+
+**Hatókör** (plan.md 9.: „Adapterenként külön fixture és benchmark; Signal regresszió kötelező”): `whatsapp-android` és `viber-android` profil és adapter, szintetikus generátor, adapterenkénti layout-fixture-mátrix, integrációs teszt és e2e benchmark. Telegram, Messenger, PDF: későbbi mérföldkő. AI: nincs (M10, külön jóváhagyással).
+
+| Terület | Mi készült |
+| --- | --- |
+| Adapterek | `layout/whatsapp_android.py`, `layout/viber_android.py`: a Signal-adapter módszere konfigurációs kapcsolókkal (tapéta, tömör fejléc, soron belüli / külső lábléc, dátum-pirula). Alapértékben minden kapcsoló KI, ezért a Signal viselkedése változatlan. Leírás: [docs/LAYOUT.md](docs/LAYOUT.md) 5. szakasz, `profiles/whatsapp/README.md`, `profiles/viber/README.md`. |
+| Viber forráskapcsolat | Az idő a buborékon kívül áll; az observation befoglalója (a forráskivágás) a buborékot és az időt együtt tartalmazza. |
+| Képkocka-kiválasztás | `motion_flatten_delta` (WhatsApp: 24): háttérkisimítás közös háttérszinttel az eltolásbecslés előtt. A statikus tapéta különben „nulla eltolást” adott. Kikapcsolt állapotban a kulcs nem kerül a lenyomatba (a Signal-lenyomat változatlan). |
+| OCR | A törzsbe eső (soron belüli) lábléc letakarása (`masked_regions`). A lábléc piktogram-maszkolás nélkül fut (a kék pipa takarása az utolsó számjegyet is elrontotta). `OCR_PIPELINE_VERSION = 3`. |
+| Rekonstrukció | Hónapnevű teljes dátum (HU/EN, ékezetfüggetlen); a hiányzó idő pótlása az entitás másik nézetéből; kettőspont nélkül olvasott idő („935” → 9:35); csonkolt darab illesztése azonos idővel és erős teljes-szöveg egyezéssel; a 3 betűnél rövidebb OCR-sor nem „megbízható” sor. `RECON_VERSION = 3`. |
+| GUI, CLI | Profillista: `signal-android`, `whatsapp-android`, `viber-android`, `generic`. |
+| Benchmark | `run_e2e_benchmark.py --messenger whatsapp|viber`; készletek `e2e-whatsapp-v1`, `e2e-viber-v1` (30–30 videó, hangolási/vak felosztás). |
+
+### Mérések
+
+Layout-mátrix (48 képernyő adapterenként, tömörítés nélkül):
+- **WhatsApp:** 282/282 buborék, 0 hamis, irány és csonkoltság 282/282.
+- **Viber:** 264/266 buborék (2 db 10–11 dp-es szélső szelet maradt ki), 0 hamis, irány és csonkoltság 264/264.
+
+E2E benchmark ([docs/BENCHMARK.md](docs/BENCHMARK.md) 7. szakasz):
+
+| | WhatsApp hangolási | WhatsApp vak | Viber hangolási | Viber vak |
+| --- | --- | --- | --- | --- |
+| Recall (cél >98%) | 99,2% | **91,4%** | 100% | **87,5%** |
+| Téves összevonás (cél <0,1%) | 0/265 | **3/143** | 0/269 | 0/149 |
+| Irány / sorrend | 100% / 100% | 100% / 100% | 100% / 100% | 100% / 100% |
+| CER | 0,56% | 0,75% | 0,29% | 0,28% |
+| Forráslefedettség | 100% | 100% | 100% | 100% |
+
+**A vak részhalmazon a recall- és a téves összevonási cél nem teljesül.** A hibák a rekonstrukció OCR-hibatűréséből erednek, nem a layoutból (0 hamis és 0 kimaradt buborék):
+1. gyengén igazolt (csak szöveg nélküli darabbal alátámasztott) illesztés elfogadása;
+2. elveszett első számjegyű idő („1:31”) mint kemény ellentmondás;
+3. „ő” ↔ „6” OCR-csere a sorhasonlóság küszöbén.
+
+A javításuk után **új vak készlet** (`e2e-*-v2`) kell, mert a jelenlegi vak hibáit a diagnózis során megvizsgáltuk.
+
+**Signal-regresszió:** a teljes `e2e-v1` újrafuttatva a végső kóddal; minden pontossági mérőszám azonos az M8-cal (100% recall és precision, 0 téves összevonás, CER 0,13%).
+
+### A hangolási részen talált és javított hibák
+
+| Hiba | Javítás |
+| --- | --- |
+| A statikus tapéta előtt a fázis-korreláció „nulla eltolást” adott, ha kevés buborék látszott → hamis szakadás | háttérkisimítás közös háttérszinttel (`motion_flatten_delta`) |
+| A tapéta vonalai a maszkban; a kép szélén és páros elemmel a nyitás eltolódott (a fejléc „lecsúszott”) | nyitás 0 értékű szegéllyel, páratlan elemmel |
+| A tömör fejléc a levágott buborékkal zárt területet alkotott; a sötét idézet „kinyitotta” a levágott buborékot | a fejléc a lyukkitöltés előtt kimarad, a nézetablak szélső sorai a kitöltés idejére zártak |
+| Tapétavonal kötötte a reakció-pirulát a buborékhoz; a leválasztás a buborék jobb végét is levágta | oszloponkénti mag-sortartományhoz vágás, csak ha a mag a komponens fele |
+| A rövid, egysoros buborék „reakció méretű” volt (WhatsApp), illetve keskenyebb a minimumnál (Viber); a levágott avatar „buborék” lett | `reaction_shape_max_h_dp`, Viber `min_bubble_w_dp` / `min_partial_w_dp` |
+| A buborék széléhez tapadó mintamaradék hamis „sort”, illetve „láblécet” adott; a résben ülő minta megnyújtotta a befoglalót | 2,5 dp alatti sor / csoport elvetése, a szélső keskeny sorok levágása (csak tapétánál) |
+| A minimumnál alacsonyabb, szélen elfogadott jelölt nem lett csonkolt | ilyen jelölt mindig csonkolt (általános szabály) |
+| Viber: a külső lábléc keresésében abszolút és relatív koordináta keveredett; a buborék élsimított oszlopa lett a „legközelebbi” csoport | javított távolság, a buborék 2 dp-es környezetének kizárása |
+| OCR: a kék pipa piktogram-takarása az utolsó számjegyre is rácsúszott | a láblécben nincs piktogram-maszkolás |
+| Rekonstrukció: egyetlen OCR-hibás „megbízható” sor; a legjobb nézet idő nélkül; kettőspont nélküli idő | lásd a fenti táblázat „Rekonstrukció” sorát |
+
+### Korlátok
+
+- **Valódi WhatsApp- és Viber-felvételen nem validált**: a modellek nyilvános képernyőképek alapján közelítettek, a generátor és a felismerő ugyanarra a modellre épül.
+- A vak célértékek nem teljesülnek (lásd fent).
+- A WhatsApp csúcsmemóriája ~245 MiB (Signal ~160 MiB): a leválasztás oszloponkénti tömbjei miatt.
+- Nincs modellezve: WhatsApp rendszerüzenetek, hangüzenet, matrica, szavazás, csoportos avatar; Viber reakció, egyedi háttér.
+- Az alpha csomag (M8) a Signal-profilra készült; a WhatsApp/Viber-profilok a következő csomagba kerülnek.
 
 ## M8 eredmények
 
@@ -335,8 +397,9 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **287 sikeres, 1 kihagyva** (288 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
-| ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi) |
+| pytest | **377 sikeres, 4 kihagyva** (381 teszt), 15 subteszt – FFmpeg-gel és Tesseracttal futtatva |
+| ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi); `test_m4_paddle` (a PaddleOCR helyi környezete ebben a futásban nincs beállítva; M4-ben valódi környezetben sikeres); `test_viber_source_crop_contains_time[whatsapp]` (csak Viberre értelmes); `test_foreign_ui_is_unsupported[tapetas_chat-whatsapp]` (chatfelület mintás háttérrel, indoklás a tesztben) |
+| ↳ M9 | `test_layout_m9.py` (58: 2×48 képernyős mátrix, soron belüli / külső lábléc, dátum-pirula, rövid buborék, idegen felület, profilok); `test_m9_units.py` (30: kisimítás, dátum, idő, illesztés, maszkolás); `test_m9_messengers.py` (teljes lánc WhatsApp- és Viber-felvételen); e2e benchmark 2×30 videó + Signal-regresszió |
 | ↳ M8 | `test_m8_offline.py` (2), `test_m8_unicode_paths.py` (2), regressziós tesztek a benchmark hibáira (layout 4, illesztés 3, tárolás 1); e2e benchmark 30 videó; release gate |
 | ↳ M7 (Python) | `test_ipc_worker.py` (5): verzióhiba, hibás üzenet, lekérdezések és review IPC-n, háttérfeladat és megszakítás, heartbeat |
 | ↳ M6 | `test_review.py` (12), `test_export.py` (10), `test_m6_end_to_end.py` (teljes CLI-lánc) |
@@ -344,7 +407,7 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 | ↳ M4 egységtesztek | `test_ocr_units.py`, `test_paddle_units.py`: CER/WER, NFC, kategóriák, előfeldolgozás, profil-pin, Paddle modellfájl-hash és hibás/hiányzó fájl |
 | ↳ M4 integráció | Tesseract valódi motoros tesztek; `test_m4_paddle.py` valódi PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 környezetben, helyi modellekkel |
 | ruff (D, S, BLE) | hibátlan (src, tests, benchmark) |
-| mypy (strict) | hibátlan, 64 forrásfájl |
+| mypy (strict) | hibátlan, 66 forrásfájl |
 | dotnet build | hibátlan, figyelmeztetés nélkül (`-warnaserror`), hálózat nélkül |
 | desktop tesztek | **23 / 23 sikeres**: IPC 6, nézetmodell 8, erőforrás 5, kontraszt 2, DPI 1, UI Automation smoke 1 |
 | OCR-benchmark | Tesseract: 1800 × 5 változat; PaddleOCR: 1800 × `gray_norm` (1793 s); 120 mintás közvetlen részhalmaz is. |
@@ -363,11 +426,12 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Az M8 jóváhagyása és commitja (jóváhagyással).
-2. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
+1. Az M9 jóváhagyása és commitja (jóváhagyással).
+2. Javaslat: az M9 vak hibaosztályainak javítása (gyengén igazolt illesztés, idő-OCR hibatűrés, karaktercsere-tűrés), majd mérés **új** vak készleten (`e2e-whatsapp-v2`, `e2e-viber-v2`); a Signal-regresszió megismétlése.
+3. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
    - offline telepítési teszt hálózat nélküli VM-ben;
    - valódi DPI- és monitorváltás-ellenőrzés;
    - jogi döntés az FFmpeg-licencekről és az FCT saját licencéről;
    - névellenőrzés (docs/NAMING.md).
-3. Valódi, jogszerűen anonimizált Signal-minták esetén a benchmark megismétlése valódi felvételen.
-4. M9 – Viber/WhatsApp, külön jóváhagyással.
+4. Valódi, jogszerűen anonimizált (Signal, WhatsApp, Viber) minták esetén a benchmark megismétlése valódi felvételen.
+5. M10 – opcionális AI: csak az M9 lezárása után, külön felhasználói engedéllyel (plan.md).

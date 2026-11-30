@@ -4,6 +4,26 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M9 (2026-11-30)
+
+- `whatsapp-android` és `viber-android` profil és layout-adapter (`profiles/whatsapp/`, `profiles/viber/`, `layout/whatsapp_android.py`, `layout/viber_android.py`).
+- Szintetikus WhatsApp- és Viber-szerű képernyő-generátor (`tests/synthetic_messengers.py`), adapterenkénti layout-fixture-mátrix, integrációs teszt (`tests/integration/test_m9_messengers.py`).
+- E2E benchmark messengerenként (`--messenger whatsapp|viber`): `e2e-whatsapp-v1`, `e2e-viber-v1`. A jelentések a `benchmark/reports/` mappában.
+- Kiválasztás: háttérkisimítás a mozgásbecslésben statikus tapétához (`motion_flatten_delta`).
+- Rekonstrukció: hónapnévvel írt teljes dátum (HU/EN); kettőspont nélkül olvasott idő; a hiányzó idő pótlása az entitás másik nézetéből.
+- OCR: a törzsbe eső lábléc letakarása (`masked_regions`).
+- GUI/CLI: az új profilok választhatók.
+
+### Módosítva – M9
+
+- A Signal-adapter konfigurációja M9-kapcsolókkal bővült; alapértékben mind kikapcsolt, a Signal-regresszió (`e2e-v1`) változatlan eredményt ad.
+- `OCR_PIPELINE_VERSION = 3`, `RECON_VERSION = 3`: a korábbi OCR- és rekonstrukciós feladatok új futáskor nem hasznosulnak újra.
+- A lábléc OCR-je piktogram-maszkolás nélkül fut.
+
+### Ismert hibák – M9
+
+- A vak benchmark-részhalmazon a WhatsApp recall 91,4%, a Viber recall 87,5%, és a WhatsAppnál 3 téves összevonás van. A cél >98%, illetve <0,1%. Részletek és okok: docs/BENCHMARK.md 7. szakasz.
+
 ### Hozzáadva – M8 (2026-11-30)
 
 - E2E benchmark (`benchmark/run_e2e_benchmark.py`):

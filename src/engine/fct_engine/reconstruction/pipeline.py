@@ -30,7 +30,10 @@ Jelzések (``reconstruction_flags_json``; bármelyik → ``needs_review``):
 Időbélyeg:
     ``timestamp_raw`` = (dátumelválasztó szövege +) lábléc-idő; a normalizált
     érték csak akkor kerül kitöltésre, ha a dátum teljes (év-hó-nap) alakban
-    látszott; időzóna nélkül, mert az nem látható (plan.md 5. szakasz).
+    látszott; időzóna nélkül, mert az nem látható (plan.md 5. szakasz). Teljes
+    dátum a számos (``2026. 11. 29.``) és – M9 óta – a hónapnévvel írt alak is
+    (``2026. november 29.``, ``November 29, 2026``, ``29 November 2026``; magyar
+    és angol hónapnév, rövidítve is, ékezettől függetlenül).
 
 Munkaváltozat (M6):
     A sikeres új rekonstrukció ugyanabban a tranzakcióban átveszi a korábbi
@@ -51,6 +54,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 import uuid
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -77,7 +81,11 @@ JOB_KIND = "reconstruct"
 #: 2 (M8): az illesztés az entitás minden nézetével vet össze; a csonkolt darab
 #: fordított tartalmazással is egyezhet; az időminta nem követel szóhatárt; a felül
 #: csonkolt buborék nézetablak-szélen álló láblécének ideje nem megbízható.
-RECON_VERSION = 2
+#: 3 (M9): a hónapnévvel írt teljes dátum (WhatsApp, Viber) is normalizálódik; a
+#: legjobb nézet hiányzó idejét egy másik nézet pótolja; a csonkolt darab azonos
+#: idővel és erős teljes-szöveg egyezéssel is illeszthető; a 3 betűnél rövidebb
+#: OCR-sor nem „megbízható” sor; a kettőspont nélkül olvasott idő („935”) is idő.
+RECON_VERSION = 3
 
 #: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``). Az óra előtt nem állhat
 #: számjegy; a perc után viszont betű vagy számjegy is: az OCR a kézbesítési
@@ -87,6 +95,23 @@ TIME_RE = re.compile(r"(?<!\d)([0-2]?\d)[:.]([0-5]\d)")
 
 #: Teljes dátum (év-hó-nap) a dátumelválasztóban, pl. ``2026. 11. 29.`` vagy ``2026-11-29``.
 FULL_DATE_RE = re.compile(r"\b(20\d\d)[.\-/ ]+\s*(\d{1,2})[.\-/ ]+\s*(\d{1,2})\b")
+
+#: Hónapnevek (ékezet nélküli, kisbetűs alakban) → hónap sorszáma. A
+#: rövidítések a teljes név elejéből adódnak (lásd :func:`_month_number`).
+MONTHS: dict[str, int] = {
+    "januar": 1, "februar": 2, "marcius": 3, "aprilis": 4, "majus": 5, "junius": 6,
+    "julius": 7, "augusztus": 8, "szeptember": 9, "oktober": 10, "november": 11,
+    "december": 12,
+    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6, "july": 7,
+    "august": 8, "september": 9, "october": 10,
+}
+
+#: Év + hónapnév + nap (magyar sorrend), pl. ``2026. november 29.``.
+NAMED_YMD_RE = re.compile(r"\b(20\d\d)\.?\s*([a-z]{3,})\.?\s*(\d{1,2})\b")
+#: Hónapnév + nap + év (angol, amerikai), pl. ``November 29, 2026``.
+NAMED_MDY_RE = re.compile(r"\b([a-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)\b")
+#: Nap + hónapnév + év (angol, brit), pl. ``29 November 2026``.
+NAMED_DMY_RE = re.compile(r"\b(\d{1,2})\.?\s+([a-z]{3,})\.?,?\s+(20\d\d)\b")
 
 #: A kiválasztott OCR-kísérletből átvett jelzések.
 OCR_FLAGS = frozenset({"low_confidence", "uncertain_words", "pictographs", "empty",
@@ -270,7 +295,7 @@ def _frame_items(case: CaseHandle, frame: object, ocr_job_id: str,
         body, body_flags, confidence = _selected_text(case, ocr_job_id, oid, "body")
         sender, _, _ = _selected_text(case, ocr_job_id, oid, "sender")
         footer, _, _ = _selected_text(case, ocr_job_id, oid, "footer")
-        match = TIME_RE.search(footer or "")
+        match = TIME_RE.search(footer or "") or _separatorless_time(footer)
         if match and obs["is_partial_top"]:
             # Felül csonkolt buboréknál a lábléc maga is levágott lehet: ha a
             # nézetablak felső széléhez ér, a (csonka számjegyekből) olvasott idő
@@ -303,6 +328,32 @@ def _frame_items(case: CaseHandle, frame: object, ocr_job_id: str,
     return sorted(items, key=lambda it: it.top)
 
 
+#: Elválasztó nélküli idő a lábléc elején: pontosan 3–4 számjegy (pl. „935”).
+BARE_TIME_RE = re.compile(r"^\s*(\d{3,4})(?!\d)")
+
+
+def _separatorless_time(footer: str | None) -> re.Match[str] | None:
+    """Kettőspont nélkül olvasott idő („935” → 9:35, „1049” → 10:49).
+
+    Kis felbontásnál az OCR az apró kettőspontot elhagyhatja (M9 benchmark:
+    720 px-en a látható idők ~3%-a így veszett el). Csak a lábléc ELEJÉN
+    álló, pontosan 3–4 számjegyes csoportot fogadjuk el, érvényes óra (0–23) és
+    perc (0–59) esetén; a kétértelmű alakot (pl. „9210”) nem találgatjuk.
+
+    Returns:
+        A ``TIME_RE``-vel azonos csoportszerkezetű egyezés (óra, perc), vagy ``None``.
+    """
+    bare = BARE_TIME_RE.match(footer or "")
+    if bare is None:
+        return None
+    digits = bare.group(1)
+    candidate = f"{digits[:-2]}:{digits[-2:]}"
+    match = TIME_RE.fullmatch(candidate)
+    if match is None or int(match.group(1)) > 23:
+        return None
+    return match
+
+
 def _entity_flags(entity: Entity, obs_info: dict[str, _ObsInfo]) -> tuple[list[str], str]:
     """Egy üzenet jelzései és szövege."""
     flags = set(entity.flags)
@@ -319,16 +370,55 @@ def _entity_flags(entity: Entity, obs_info: dict[str, _ObsInfo]) -> tuple[list[s
     return sorted(flags), "\n".join(lines)
 
 
+def _month_number(word: str) -> int | None:
+    """Hónapnév (vagy legalább 3 betűs rövidítése) → sorszám; ismeretlennél ``None``.
+
+    A rövidítés egyértelmű kell legyen (pl. ``nov`` → 11; a ``ma`` túl rövid).
+    """
+    if word in MONTHS:
+        return MONTHS[word]
+    hits = {n for name, n in MONTHS.items() if len(word) >= 3 and name.startswith(word)}
+    return hits.pop() if len(hits) == 1 else None
+
+
+def parse_full_date(text: str | None) -> tuple[int, int, int] | None:
+    """Teljes (év-hó-nap) dátum a dátumelválasztó szövegéből.
+
+    Elfogadott alakok: számos (``2026. 11. 29.``, ``2026-11-29``) és hónapnevű
+    magyar/angol (``2026. november 29.``, ``November 29, 2026``,
+    ``29 November 2026``). A hónapnevet ékezet nélkül, kisbetűsítve vetjük
+    össze, így az OCR ékezethibája (``marcius``) nem akadály. Relatív alak
+    (``Ma``, ``Tegnap``, ``Today``) és év nélküli dátum nem teljes.
+
+    Returns:
+        (év, hónap, nap), vagy ``None``.
+    """
+    if not text:
+        return None
+    match = FULL_DATE_RE.search(text)
+    if match is not None:
+        return int(match.group(1)), int(match.group(2)), int(match.group(3))
+    folded = "".join(c for c in unicodedata.normalize("NFKD", text.lower())
+                     if not unicodedata.combining(c))
+    for regex, order in ((NAMED_YMD_RE, "ymd"), (NAMED_MDY_RE, "mdy"), (NAMED_DMY_RE, "dmy")):
+        for found in regex.finditer(folded):
+            parts = dict(zip(order, found.groups(), strict=True))
+            month = _month_number(parts["m"])
+            if month is not None:
+                return int(parts["y"]), month, int(parts["d"])
+    return None
+
+
 def _timestamp(date_text: str | None, time_text: str | None) -> tuple[str | None, str | None,
                                                                       str]:
     """(nyers, normalizált, állapot) időbélyeg; időzóna soha nem kerül bele."""
     raw = " ".join(x for x in (date_text, time_text) if x) or None
     if time_text is None:
         return raw, None, "unknown"
-    match = FULL_DATE_RE.search(date_text or "")
-    if match is None:
+    parsed = parse_full_date(date_text)
+    if parsed is None:
         return raw, None, "observed"
-    year, month, day = (int(match.group(i)) for i in (1, 2, 3))
+    year, month, day = parsed
     hour, minute = (int(x) for x in time_text.split(":"))
     if not (1 <= month <= 12 and 1 <= day <= 31 and hour < 24):
         return raw, None, "observed"
@@ -372,7 +462,12 @@ def _store(case: CaseHandle, evidence_id: str, job_id: str, segments: list[Segme
                     last_minutes = None
                     continue
                 flags, text = _entity_flags(entity, obs_info)
-                time_text = entity.best.time
+                # A legjobb nézet ideje; ha ott a lábléc nem volt olvasható, egy
+                # másik nézeté. Ütközés nem lehet: az illesztés eltérő idejű
+                # nézeteket nem von össze (kemény feltétel) – M9 benchmark: a
+                # látható idő ~5%-a így veszett el.
+                time_text = entity.best.time or next(
+                    (item.time for _, item in entity.sources if item.time), None)
                 if time_text is not None:
                     hh, mm = (int(x) for x in time_text.split(":"))
                     minutes = hh * 60 + mm

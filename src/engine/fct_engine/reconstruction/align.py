@@ -99,7 +99,10 @@ class Item:
             lines = lines[1:]
         if self.partial_bottom and lines:
             lines = lines[:-1]
-        return tuple(lines)
+        # A 3-nál kevesebb betűt/számjegyet tartalmazó sor (pl. „..”) nem
+        # tartalmi bizonyíték, csak OCR-zaj a levágott perem közelében (M9
+        # benchmark: egy ilyen sor miatt bukott el egy egyébként helyes illesztés).
+        return tuple(x for x in lines if sum(c.isalnum() for c in x) >= 3)
 
 
 @dataclass(frozen=True)
@@ -287,6 +290,14 @@ def compatibility(a: Item, b: Item, cfg: ReconConfig, px_per_dp: float) -> float
         # buborékon fel nem ismert idézet vagy feladócímke törzsszövegként) – M8
         # benchmark, hangolási rész: emiatt esett szét egy beszélgetés.
         score = max(score, _containment(whole.lines, part.lines))
+    if score < cfg.partial_containment and part.time and whole.time:
+        # Azonos látható idő (a kemény feltétel fent már ellenőrizte) ÉS a teljes
+        # OCR-szöveg erős egyezése: a levágás nem érintette a szöveget, csak egy
+        # OCR-hiba rontotta el az egyetlen „megbízható” sort (M9 benchmark,
+        # Viber: „hűtő” ↔ „hutd” miatt hamis szegmenshatár keletkezett).
+        whole_sim = text_similarity("\n".join(part.lines), "\n".join(whole.lines))
+        if whole_sim >= cfg.text_match:
+            score = whole_sim
     return score if score >= cfg.partial_containment else None
 
 

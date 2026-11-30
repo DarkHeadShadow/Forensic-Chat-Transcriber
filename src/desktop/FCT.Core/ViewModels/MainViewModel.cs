@@ -406,8 +406,8 @@ public sealed class MainViewModel : ObservableObject
         set => Set(ref _profile, value);
     }
 
-    /// <summary>Választható profilok.</summary>
-    public IReadOnlyList<string> Profiles { get; } = ["signal-android", "generic"];
+    /// <summary>Választható profilok (M9: WhatsApp és Viber Android is).</summary>
+    public IReadOnlyList<string> Profiles { get; } = ["signal-android", "whatsapp-android", "viber-android", "generic"];
 
     /// <summary>OCR-nyelvek (pl. <c>hun,eng</c>).</summary>
     public string OcrLanguages

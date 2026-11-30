@@ -1,6 +1,7 @@
 {
  "dataset": "e2e-v1",
  "seed_base": 8000,
+ "profile": "signal-android",
  "split_rule": "index % 3 == 2 → blind, egyébként tuning",
  "videos": [
   {

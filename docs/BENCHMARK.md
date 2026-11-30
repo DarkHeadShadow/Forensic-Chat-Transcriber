@@ -1,4 +1,4 @@
-# Benchmark-módszertan (M8)
+# Benchmark-módszertan (M8, M9)
 
 Követelmény: plan.md 10. szakasz. Futtató: [benchmark/run_e2e_benchmark.py](../benchmark/run_e2e_benchmark.py). Jelentések: [benchmark/reports/](../benchmark/reports/).
 
@@ -68,9 +68,45 @@ Jelentés: [benchmark/reports/e2e-2026-11-30.md](../benchmark/reports/e2e-2026-1
 
 A hangolási részen talált hibák listája a STATUS.md M8 szakaszában van.
 
-## 5. Korlátok
+## 6. Korlátok
 
 - A generátor és a layout-felismerő ugyanarra a felület-modellre épül, ezért az eredmény **felső becslés**.
 - Valódi Signal-felvételen mért pontosság ebből nem állítható.
 - A betűk Windows rendszerbetűk; az Android Roboto nem mérhető.
 - A tömörítés egyféle (x264, CRF 16). Erősebb tömörítés, kijelzőfotó és perspektíva nincs a készletben.
+
+## 7. M9: WhatsApp és Viber (2026-11-30)
+
+Adapterenként külön készlet (plan.md M9), azonos módszertannal (1–4. pont):
+
+| Készlet | Messenger / profil | Magok | Jelentés |
+| --- | --- | --- | --- |
+| `e2e-whatsapp-v1` | `whatsapp-android` | 9000–9029 | [e2e-whatsapp-2026-11-30.md](../benchmark/reports/e2e-whatsapp-2026-11-30.md) |
+| `e2e-viber-v1` | `viber-android` | 9500–9529 | [e2e-viber-2026-11-30.md](../benchmark/reports/e2e-viber-2026-11-30.md) |
+
+Futtatás: `benchmark/run_e2e_benchmark.py --messenger whatsapp|viber`. A generátor: `tests/synthetic_messengers.py`. A WhatsApp-felvételen a tapéta a képernyőhöz rögzített (nem görög), ahogy a valódi alkalmazásban. A teljes dátum hónapnévvel szerepel (`2026. november 28.`, `November 28, 2026`, `28 November 2026`).
+
+### Eredmény
+
+| Mérőszám | WhatsApp hangolási (20) | WhatsApp **vak** (10) | Viber hangolási (20) | Viber **vak** (10) | Cél |
+| --- | --- | --- | --- | --- | --- |
+| Üzenet-recall | 99,2% (261/263) | **91,4% (117/128)** | 100% (269/269) | **87,5% (112/128)** | >98% |
+| Precision | 98,5% | 81,8% | 100% | 75,2% | – |
+| Téves összevonás | 0/265 | **3/143 (2,1%)** | 0/269 | 0/149 | <0,1% |
+| Téves szétválasztás | 0,8% | 8,6% | 0% | 12,5% | – |
+| Sorrend / irány | 100% / 100% | 100% / 100% | 100% / 100% | 100% / 100% | >99% |
+| Idő (látható lábléc) | 97,3% | 98,3% | 98,5% | 99,1% | – |
+| Teljes dátum | 97,6% | 96,6% | 98,7% | 100% | – |
+| CER (teljesen látott) | 0,56% | 0,75% | 0,29% | 0,28% | <2% |
+| Forráslefedettség | 100% | 100% | 100% | 100% | 100% |
+| Csúcsmemória | 246 MiB | 238 MiB | 162 MiB | 158 MiB | – |
+
+**Értékelés:** a vak részhalmazon a recall- és a téves összevonási cél **nem teljesül**. A hangolási eredmény tehát a hangolási készletre illeszkedett, és nem általánosítható. Ezt a vak mérés pontosan a céljának megfelelően mutatta ki. A vak hibák nem a layout-felismerésből erednek (a hamis és a kimaradt buborék 0), hanem a rekonstrukció OCR-hibatűréséből:
+
+1. **Gyengén igazolt illesztés** (WhatsApp, vak 5. videó): egy illesztést csak egy szöveg nélküli csonkolt darab „igazolt” (pontszám 0,1), így a már meglévő üzenetek rossz helyre, másodszor is bekerültek. Ebből lett 2 téves összevonás és 8 szétválasztás.
+2. **OCR-időhiba** („11:31” helyett „1:31”): kemény idő-ellentmondást, így szegmenshatárt okoz (WhatsApp és Viber).
+3. **OCR-karaktercsere** („ő” helyett „6”): a sorhasonlóság a 0,85-ös küszöb alá kerül (Viber, vak 23. videó, 4 szegmens).
+
+**Módszertani megjegyzés:** a vak részhalmaz hibáit a diagnózis során megvizsgáltuk. Ha ezek alapján javítunk, a független méréshez **új vak készlet** kell (`e2e-*-v2`, új magokkal); a jelenlegi vak eredmény onnantól nem független.
+
+**Signal-regresszió** (plan.md M9: kötelező): az `e2e-v1` teljes készlet újrafuttatva a végső kóddal; minden pontossági mérőszám azonos az M8-jelentéssel (recall/precision 100%, 0 téves összevonás, CER 0,13%), csak a futásidő és a memória tér el ±1%-kal.

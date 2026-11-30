@@ -22,7 +22,7 @@ A program induláskor az utoljára megnyitott ügyet nyitja meg újra. A nyelv (
 2. **Ügy → Bizonyíték felvétele…**: válassza ki a felvételt (MP4, MOV, MKV, PNG, JPG).
    - Az eredeti fájl csak olvasásra nyílik meg.
    - A program SHA-256 lenyomatot számol, és a munkapéldányon dolgozik.
-3. Válassza ki a bizonyítékot és a **profilt** (Signal Android). Az OCR-nyelvek alapértelmezése `hun,eng`. Indítsa a **Feldolgozás** gombbal.
+3. Válassza ki a bizonyítékot és a **profilt** a felvétel alkalmazása szerint: signal-android, whatsapp-android vagy iber-android (az utóbbi kettő M9, szintetikus felületen kalibrálva). A profilt nem ismeri fel a program automatikusan. Az OCR-nyelvek alapértelmezése `hun,eng`. Indítsa a **Feldolgozás** gombbal.
    - A haladás az állapotsorban látszik.
    - A feladat a **Megszakítás** gombbal leállítható. A megszakított feldolgozás folytatható: újraindításkor a kész lépéseket újrahasznosítja.
 
@@ -107,5 +107,5 @@ python -m fct_engine verify-export --manifest <export>.manifest.json
 | --- | --- |
 | Piros sáv: „A feldolgozómotor leállt” | **Motor újraindítása**. Ha ismétlődik, futtassa: `FCT-check.cmd`. |
 | A feldolgozás „részleges” | A felvételben lefedetlen szakasz van (pl. túl gyors görgetés). Ellenőrizze a hiányokat, vagy készítsen lassabb felvételt. |
-| Sok „ellenőrizendő” üzenet | Rossz képminőség vagy nem támogatott felület. Az alpha csak a Signal Android álló felületét támogatja. |
+| Sok „ellenőrizendő” üzenet | Rossz képminőség vagy nem támogatott felület. Támogatott: a Signal, a WhatsApp és a Viber Android álló felülete (a választott profilnak egyeznie kell a felvétellel). |
 | Az ffprobe vagy a Tesseract nem található | Lásd docs/RELEASE.md, előfeltételek. |

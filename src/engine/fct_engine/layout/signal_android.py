@@ -59,7 +59,13 @@ Px = Callable[[float], int]
 
 @dataclass(frozen=True)
 class SignalLayoutConfig:
-    """A Signal adapter küszöbei (dp vagy arány; lásd profiles/signal/README.md)."""
+    """A buborékos adapterek küszöbei (dp vagy arány; lásd profiles/*/README.md).
+
+    A mezők többsége a Signal-modellből származik (M3). Az M9-ben bevezetett
+    messenger-függő kapcsolók (tapéta, tömör fejléc, lábléc helye, dátum-
+    pirula) alapértéke KIKAPCSOLT, így a Signal adapter viselkedése nem
+    változik; a WhatsApp és a Viber profil kapcsolja be őket.
+    """
 
     bg_delta: int = 14
     min_bg_fraction: float = 0.9
@@ -108,6 +114,42 @@ class SignalLayoutConfig:
     #: Egy dátumsor szavai közti legnagyobb köz (az összevonáshoz).
     date_word_gap_dp: float = 24.0
     max_unknown_fraction: float = 0.2
+    # --- M9: messenger-függő kapcsolók (alapérték: a Signal-viselkedés) -------
+    #: Mintás háttér (pl. WhatsApp „doodle” tapéta) vékony vonalainak
+    #: eltávolítása ekkora nyitással; 0 = egyszínű háttér, nincs szűrés.
+    wallpaper_open_dp: float = 0.0
+    #: Tapétánál a minta egy vonala hidat képezhet a buborék és a hozzá tapadó
+    #: elem (reakció, farok) között. Ekkora nyitás „magjához” vágjuk a nagy
+    #: komponenseket (a kiálló, keskeny részeket leválasztjuk); 0 = kikapcsolva.
+    detach_open_dp: float = 0.0
+    #: A fejléc tömör, teljes szélességű színes sáv (nem a háttér színén áll).
+    header_solid: bool = False
+    #: Tömör fejlécnél a sor legalább ekkora hányada fejlécszínű.
+    header_solid_frac: float = 0.9
+    #: A lábléc (idő, pipák) az utolsó szövegsor végén, ugyanabban a sorban
+    #: állhat (WhatsApp); a törzssor befoglalója ilyenkor a lábléc nélküli rész.
+    footer_inline: bool = False
+    #: A lábléc a buborékon KÍVÜL, mellette áll (Viber): kimenőnél balra,
+    #: bejövőnél jobbra, a buborék aljához igazítva.
+    footer_outside: bool = False
+    #: Külső láblécnél a keresési sáv szélessége a buborék mellett.
+    footer_outside_max_dp: float = 80.0
+    #: Külső láblécnél a keresési sáv magassága a buborék aljától felfelé.
+    footer_outside_h_dp: float = 24.0
+    #: Külső láblécnél a buborék és az idő közti legnagyobb távolság.
+    footer_outside_gap_dp: float = 16.0
+    #: A buborékjelöltek szűrésénél a „reakció méretű” elem magassági határa;
+    #: 0 = ``reaction_max_h_dp``. Ahol az egysoros buborék alig magasabb a
+    #: reakció-pirulánál (WhatsApp), szűkebb határ kell, mint a reakció-
+    #: keresésnél (ott a talált terület a gyűrű miatt magasabb lehet).
+    reaction_shape_max_h_dp: float = 0.0
+    #: A nézetablak szélén levágott jelölt legkisebb szélessége; 0 =
+    #: ``min_bubble_w_dp``. Ahol a teljes buborék keskeny lehet (Viber), a
+    #: levágott avatar-félkör ne minősüljön csonkolt buboréknak (M9 mérés).
+    min_partial_w_dp: float = 0.0
+    #: A dátumelválasztó kitöltött „pirula” (nem csupasz szöveg): a középre
+    #: igazított, alacsony kitöltött felület nem buborék.
+    date_pill: bool = False
 
     def __post_init__(self) -> None:
         """Alapvető tartomány-ellenőrzés.
@@ -119,7 +161,7 @@ class SignalLayoutConfig:
         for name in ("min_bg_fraction", "min_fill_ratio", "min_partial_fill_ratio",
                      "region_min_w_frac",
                      "quote_uniform_min", "footer_min_left_frac", "footer_small_frac",
-                     "date_center_tol_frac",
+                     "date_center_tol_frac", "header_solid_frac",
                      "max_unknown_fraction", "header_search_frac", "composer_search_frac"):
             if not 0.0 <= float(getattr(self, name)) <= 1.0:
                 bad.append(name)
@@ -132,12 +174,24 @@ class SignalLayoutConfig:
         return asdict(self)
 
 
-def layout_config_from_mapping(data: object) -> SignalLayoutConfig:
+#: Messenger-független név ugyanarra a konfigurációs típusra (M9).
+BubbleLayoutConfig = SignalLayoutConfig
+
+
+def layout_config_from_mapping(data: object,
+                               defaults: SignalLayoutConfig | None = None) -> SignalLayoutConfig:
     """Profil ``layout`` szakaszából konfigurációt készít (szigorú kulcsellenőrzéssel).
 
+    Args:
+        data: A profil ``layout`` szakasza.
+        defaults: A hiányzó kulcsok értékei (``None``: a Signal-alapértékek);
+            a WhatsApp/Viber adapter a saját alapértékeit adja át.
+
     Raises:
-        InputError: Nem objektum, ismeretlen kulcs, nem szám érték.
+        InputError: Nem objektum, ismeretlen kulcs, rossz típusú érték.
     """
+    from dataclasses import replace
+
     if not isinstance(data, dict):
         raise InputError("layout_config_invalid", "A layout szakasz nem objektum.")
     known = {f.name: f for f in fields(SignalLayoutConfig)}
@@ -145,14 +199,19 @@ def layout_config_from_mapping(data: object) -> SignalLayoutConfig:
     if unknown:
         raise InputError("layout_config_unknown_key", "Ismeretlen layout-kulcs.",
                          {"keys": unknown})
-    values: dict[str, int | float] = {}
+    values: dict[str, int | float | bool] = {}
     for key, raw in data.items():
-        if isinstance(raw, bool) or not isinstance(raw, int | float):
+        if known[key].type == "bool":
+            # Kapcsoló: csak valódi JSON logikai érték (a 0/1 elgépelés lehet).
+            if not isinstance(raw, bool):
+                raise InputError("layout_config_type", "Logikai érték szükséges.",
+                                 {"key": key})
+        elif isinstance(raw, bool) or not isinstance(raw, int | float):
             raise InputError("layout_config_type", "Nem szám érték.", {"key": key})
-        if known[key].type == "int" and not isinstance(raw, int):
+        elif known[key].type == "int" and not isinstance(raw, int):
             raise InputError("layout_config_type", "Egész szám szükséges.", {"key": key})
         values[key] = raw
-    return SignalLayoutConfig(**values)  # type: ignore[arg-type]
+    return replace(defaults or SignalLayoutConfig(), **values)  # type: ignore[arg-type]
 
 
 # =============================================================================
@@ -256,6 +315,70 @@ def _fill_holes(mask: Mask) -> npt.NDArray[np.uint8]:
     return out
 
 
+def _detach_protrusions(filled: npt.NDArray[np.uint8], size: int,
+                        regrow: int) -> npt.NDArray[np.uint8]:
+    """A nagy komponensekről leválasztja a keskeny, kiálló részeket (M9, tapéta).
+
+    Abból a komponensből, amelynek legalább a fele a ``size`` átmérőjű
+    nyitást túlélő „mag”, csak a mag sortartományába eső rész marad meg; a
+    többi (kicsi vagy keskeny) komponens érintetlen. Így a buborék alá
+    kilógó, egy tapétavonallal hozzátapadt reakció-pirula leválik, a kis
+    elemek (pirula, avatar, a nézetablak szélén levágott keskeny
+    buborékszelet) viszont megmaradnak.
+
+    Args:
+        filled: 0/1 kitöltött-felület maszk.
+        size: A nyitás (páratlan) átmérője pixelben.
+        regrow: A sortartomány ráhagyása (kétszerese) pixelben: a nyitás a
+            buborék lekerekített felső és alsó sorait is „lecsípné”.
+
+    Returns:
+        A módosított 0/1 maszk.
+    """
+    core = cv2.morphologyEx(filled, cv2.MORPH_OPEN, _kernel(size),
+                            borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0
+    count, raw_labels = cv2.connectedComponents(filled, connectivity=8)
+    labels = np.asarray(raw_labels, np.int64)
+    # Csak ott vágunk, ahol a mag a komponens nagyobb része: egy alig a nyitás
+    # méreténél magasabb kis buboréknak apró „magja” van, és arra zsugorodna
+    # (M9 benchmark: a sorozatkezdő „OK” buborék így veszett el).
+    core_area = np.bincount(labels[core], minlength=count)
+    area = np.bincount(labels.ravel(), minlength=count)
+    has_core = core_area >= 0.5 * area
+    has_core[0] = False
+    # Megtartjuk a komponens minden pixelét a mag SORTARTOMÁNYÁN belül (± fél
+    # ``regrow``), és csak az alatta / felette kilógó részt vágjuk le. A mag
+    # alakja maga nem jó határ: a reakció-pirula háttérszínű gyűrűje bevág a
+    # buborék aljába, ott a buborék alacsonyabb a nyitásnál, és a buborék
+    # bevágáson túli része elveszne (M9 benchmark: a kimenő buborék jobb vége
+    # levágódott, az irány „ismeretlen” lett).
+    # Oszloponként: ahol a komponensnek van magja, a mag adott oszlopbeli
+    # sortartománya a határ (így a pirula alatti oszlopokban a pirula leválik);
+    # ahol nincs (a bevágáson túli rész, lekerekített végek), a komponens
+    # magjának teljes sortartománya.
+    h, w = filled.shape
+    ys, xs = np.nonzero(core)
+    owner = labels[ys, xs]
+    top = np.full(count, h, np.int64)
+    bottom = np.full(count, -1, np.int64)
+    np.minimum.at(top, owner, ys)
+    np.maximum.at(bottom, owner, ys)
+    col_top = np.full((count, w), h, np.int64)
+    col_bottom = np.full((count, w), -1, np.int64)
+    np.minimum.at(col_top, (owner, xs), ys)
+    np.maximum.at(col_bottom, (owner, xs), ys)
+    missing = col_bottom < 0
+    col_top = np.where(missing, top[:, None], col_top)
+    col_bottom = np.where(missing, bottom[:, None], col_bottom)
+    margin = regrow // 2
+    rows = np.arange(h)[:, None]
+    cols = np.arange(w)[None, :]
+    inside = (rows >= col_top[labels, cols] - margin) & \
+        (rows <= col_bottom[labels, cols] + margin)
+    keep = ~has_core[labels] | inside
+    return np.asarray(filled.astype(bool) & keep, np.uint8)
+
+
 def _theme(bg: tuple[int, int, int]) -> Theme:
     """Téma a háttér világosságából (ITU-R BT.601 súlyokkal)."""
     luma = 0.114 * bg[0] + 0.587 * bg[1] + 0.299 * bg[2]
@@ -337,9 +460,14 @@ class SignalAndroidAdapter:
         """Létrehozza az adaptert.
 
         Args:
-            config: Küszöbök; ``None`` esetén az alapértékek.
+            config: Küszöbök; ``None`` esetén az adapter saját alapértékei.
         """
-        self.config = config or SignalLayoutConfig()
+        self.config = config or self.default_config()
+
+    @classmethod
+    def default_config(cls) -> SignalLayoutConfig:
+        """Az adapter alapértelmezett küszöbei (a leszármazott felülírja)."""
+        return SignalLayoutConfig()
 
     # --- fő belépési pont -----------------------------------------------------
 
@@ -362,6 +490,22 @@ class SignalAndroidAdapter:
         theme = _theme(bg)
         diff_bg = _color_diff(image, bg)
         nonbg: Mask = diff_bg > cfg.bg_delta
+        if cfg.wallpaper_open_dp > 0:
+            # Mintás tapéta (M9, WhatsApp): a minta vékony vonalakból áll, a
+            # buborék, a fejléc, a dátum-pirula és a reakció viszont tömör
+            # felület. Nyitással a vonalak eltűnnek, a tömör felületek
+            # megmaradnak; a háttértől való eltérést is csak ott tartjuk meg
+            # (különben a reakciókeresés a mintát „reakciónak” látná).
+            # A képen kívüli terület háttér (0): az OpenCV alapértéke szerint
+            # kitöltött lenne, és a kép szélén a minta vonalai megmaradnának
+            # (M9 mérés: a legalsó sorokban maradt minta „beviteli sávnak” tűnt).
+            # Páratlan méretű (szimmetrikus) elem: páros méretnél a nyitás egy
+            # pixellel eltolódik, és a fejléc „lecsúszik” a nézetablakba.
+            size = 2 * (dp(cfg.wallpaper_open_dp) // 2) + 1
+            opened = cv2.morphologyEx(nonbg.astype(np.uint8), cv2.MORPH_OPEN, _kernel(size),
+                                      borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0
+            nonbg = np.asarray(opened)
+            diff_bg = np.where(nonbg, diff_bg, 0).astype(np.int16)
 
         header_bottom = self._find_header(nonbg, dp)
         composer_top = self._find_composer(nonbg, dp)
@@ -392,16 +536,48 @@ class SignalAndroidAdapter:
         # háttérszínű betűk lyukait zárja be, de külső rést – pl. a reakció
         # háttérszínű körvonalát – NEM hidal át, szemben a morfológiai zárással),
         # majd nyitás (vékony szöveg és ikonok eltávolítása).
-        solid = _fill_holes(nonbg)
+        if cfg.header_solid:
+            # Tömör fejlécnél a fejléc a lyukkitöltés ELŐTT kimarad: a fejléchez
+            # érő, felül levágott buborékkal együtt különben zárt területet
+            # alkotna, amelyet a kitöltés tömör felületté tenne (M9 mérés).
+            masked = nonbg.copy()
+            masked[:header_bottom] = False
+            # A nézetablak első és utolsó sora a lyukkitöltés idejére „zárt”: a
+            # szélen levágott buborék háttérszínű idézete (sötét téma) különben
+            # nyitott „U” alakot adna, és a buborék felső része elveszne (M9
+            # benchmark). A buborékok közti háttér a képernyő oldalmargóin át
+            # összefügg, ezért az nem záródik be.
+            edges = [r for r in (header_bottom, composer_top - 1) if 0 <= r < h]
+            for row in edges:
+                masked[row] = True
+            solid = _fill_holes(masked)
+            for row in edges:
+                solid[row] = nonbg[row]
+        else:
+            solid = _fill_holes(nonbg)
         filled = cv2.morphologyEx(solid, cv2.MORPH_OPEN, _kernel(dp(cfg.open_dp)))
         filled[:header_bottom] = 0
         filled[composer_top:] = 0
+        if cfg.detach_open_dp > 0:
+            filled = _detach_protrusions(np.asarray(filled, np.uint8),
+                                         2 * (dp(cfg.detach_open_dp) // 2) + 1,
+                                         2 * dp(2) + 1)
         count, labels, stats, _ = cv2.connectedComponentsWithStats(filled, connectivity=8)
 
         bubbles_raw: list[tuple[int, Box]] = []
         small: list[tuple[int, Box, float]] = []
         for label in range(1, count):
             x, y, bw, bh, area = (int(v) for v in stats[label])
+            if cfg.wallpaper_open_dp > 0 and bh > 2:
+                # Tapétánál a két buborék közti résben ülő minta „hídcsonkja” a
+                # befoglalót megnyújtaná (M9 benchmark: 4,5 dp-es magasság-
+                # eltérés → hamis szegmenshatár). A tetején és alján levágjuk a
+                # legszélesebb sor 30%-ánál keskenyebb sorokat (valódi buborék
+                # szélső sora a lekerekítéssel együtt is ≥ 80%).
+                counts = (labels[y:y + bh, x:x + bw] == label).sum(axis=1)
+                rows = np.flatnonzero(counts >= 0.3 * counts.max())
+                y, bh = y + int(rows[0]), int(rows[-1] - rows[0] + 1)
+                area = int(counts[rows[0]:rows[-1] + 1].sum())
             ratio = area / float(bw * bh)
             touches = y <= header_bottom + dp(cfg.partial_edge_tol_dp) or \
                 y + bh >= composer_top - dp(cfg.partial_edge_tol_dp)
@@ -413,8 +589,17 @@ class SignalAndroidAdapter:
             # nézetablak szélén maradt reakció-pirula különben buboréknak
             # látszana (M3 mérés, tömörített videón talált hiba).
             reaction_sized = (bw <= dp(cfg.reaction_max_w_dp)
-                              and bh <= dp(cfg.reaction_max_h_dp))
-            if (bh >= min_h and bw >= dp(cfg.min_bubble_w_dp) and ratio >= min_ratio
+                              and bh <= dp(cfg.reaction_shape_max_h_dp
+                                           or cfg.reaction_max_h_dp))
+            if cfg.date_pill and self._is_date_pill((x, y, bw, bh), w, dp):
+                # Középre igazított, alacsony kitöltött „pirula” = dátumelválasztó
+                # (M9): üzenetbuborék sosem áll középen mindkét oldalán nagy
+                # szabad hellyel. A nézetablak szélén levágott pirula sem buborék.
+                small.append((label, (x, y, bw, bh), ratio))
+                continue
+            min_w = dp(cfg.min_partial_w_dp or cfg.min_bubble_w_dp) if touches \
+                else dp(cfg.min_bubble_w_dp)
+            if (bh >= min_h and bw >= min_w and ratio >= min_ratio
                     and not reaction_sized):
                 bubbles_raw.append((label, (x, y, bw, bh)))
             else:
@@ -431,7 +616,11 @@ class SignalAndroidAdapter:
             if region is not None:
                 reaction = None if region.partial_bottom else self._find_reaction(
                     diff_bg, in_bubble, box, composer_top, dp)
-                bubbles.append(_replace(region, reaction=reaction))
+                region = _replace(region, reaction=reaction)
+                if cfg.footer_outside:
+                    region = self._attach_outside_footer(region, nonbg, in_bubble, viewport,
+                                                         dp, w)
+                bubbles.append(region)
 
         bubbles = self._attach_small(bubbles, small, dp, w)
         date_seps = self._date_separators(nonbg, bubbles, viewport, dp, w)
@@ -466,6 +655,14 @@ class SignalAndroidAdapter:
         to_px = dp
         h = nonbg.shape[0]
         limit = int(h * cfg.header_search_frac)
+        if cfg.header_solid:
+            # Tömör fejléc (M9, WhatsApp): a felső, (majdnem) teljes szélességben
+            # fejlécszínű sorok összefüggő sávja. A háttérszínű fejléc szabálya
+            # itt hibázna: a fejléc alá érő, levágott buborék sorai
+            # „tartalomként” a fejléchez tapadnának.
+            full = nonbg[:limit].mean(axis=1) >= cfg.header_solid_frac
+            end = int(np.argmin(full)) if not full.all() else limit
+            return end if end >= to_px(cfg.header_min_dp) else 0
         rows = nonbg[:limit].mean(axis=1) > 0.003
         if not rows[: to_px(cfg.header_min_dp)].any():
             return 0
@@ -538,6 +735,14 @@ class SignalAndroidAdapter:
         bottom_row = _row_extent(solid_crop[-1]) if bh else 0.0
         partial_top = y <= vy + tol and top_row >= cfg.straight_edge_min
         partial_bottom = y + bh >= vy + vh - tol and bottom_row >= cfg.straight_edge_min
+        if bh < to_px(cfg.min_bubble_h_dp):
+            # A teljes buborék legkisebb magasságánál alacsonyabb jelöltet csak a
+            # nézetablak szélét érintve fogadtuk el: ez szükségképpen levágott
+            # darab, az egyenesség-próbától függetlenül (M9 benchmark: egy
+            # „farokkal” szélesített, alul levágott szelet nem lett csonkolt, és
+            # a rekonstrukcióban magasság-ellentmondás miatt szegmenshatárt okozott).
+            partial_top = partial_top or y <= vy + tol
+            partial_bottom = partial_bottom or y + bh >= vy + vh - tol
 
         # Kitöltőszín: a komponens pixeleinek leggyakoribb kvantált színe.
         # A szél élsimított (kevert színű) pixelei hamis „szövegnek” látszanának,
@@ -593,6 +798,11 @@ class SignalAndroidAdapter:
             bbox = _bbox_of(band, x, y + top)
             if bbox is None or bbox[3] < 3:
                 continue
+            if cfg.wallpaper_open_dp > 0 and bbox[2] < to_px(2.5):
+                # Tapétánál a buborék széléhez tapadó mintamaradék keskeny,
+                # hamis „sort” adna; ez a lábléc magassági próbáját is elrontotta
+                # (M9 benchmark). Valódi sor legalább egy betűnyi (≥ 3,5 dp) széles.
+                continue
             lines.append(bbox)
             colors.append(np.median(crop[top:bottom][band].astype(np.float64), axis=0))
         if not lines and attachment is None and not (partial_top or partial_bottom):
@@ -607,8 +817,10 @@ class SignalAndroidAdapter:
         # hogy egy levágott törzssor ne minősüljön címkének/láblécnek.
         sender: Box | None = None
         # Teljes buborékban legalább címke + törzs + lábléc (3 sor) kell; csonkolt
-        # aljúnál nincs lábléc, ott 2 sor is elég.
-        needed = 1 if partial_bottom else 3
+        # aljúnál nincs lábléc, ott 2 sor is elég. Ha a lábléc a törzssor végén
+        # vagy a buborékon kívül állhat (M9: WhatsApp, Viber), 2 sor is elég.
+        needed = 1 if partial_bottom else (
+            2 if cfg.footer_inline or cfg.footer_outside else 3)
         if direction == "incoming" and len(lines) >= needed and not partial_top:
             rest = colors[1:-1] if not partial_bottom and len(colors) > 2 else colors[1:]
             others = np.median(np.array(rest), axis=0) if rest else colors[0]
@@ -620,7 +832,9 @@ class SignalAndroidAdapter:
                 colors.pop(0)
 
         footer: Box | None = None
-        if lines and not partial_bottom:
+        # Külső láblécnél (Viber) a buborékon belül nincs lábléc: a jobbra zárt
+        # utolsó szót különben tévesen „láblécnek” vennénk.
+        if lines and not partial_bottom and not cfg.footer_outside:
             # Viszonyítási magasság: a levágott felső élhez érő (félbevágott)
             # sorok nélkül; ha nincs ép törzssor, a magasságot nem korlátozzuk.
             edge = y + to_px(cfg.partial_edge_tol_dp)
@@ -630,6 +844,11 @@ class SignalAndroidAdapter:
             ly0 = last[1] - y
             band = text[ly0:ly0 + last[3]]
             clusters = _bands(band.any(axis=0), to_px(cfg.footer_cluster_gap_dp))
+            if cfg.wallpaper_open_dp > 0:
+                # A buborék széléhez tapadó tapétamaradék keskeny „csoportja” nem
+                # lábléc (M9 benchmark: 2 px-es csík lett „lábléc”, az idő a
+                # törzsszövegbe került).
+                clusters = [c for c in clusters if c[1] - c[0] >= to_px(2.5)]
             if clusters:
                 cx0, cx1 = clusters[-1]
                 cluster = band[:, cx0:cx1]
@@ -648,6 +867,15 @@ class SignalAndroidAdapter:
                         footer = cb
                         if len(clusters) == 1:
                             lines.pop()
+                        elif cfg.footer_inline:
+                            # Soron belüli lábléc (M9, WhatsApp): a törzssor
+                            # befoglalója csak a lábléc előtti rész; különben az
+                            # idő a törzsszövegbe kerülne.
+                            body_part = _bbox_of(band[:, :cx0], x, last[1])
+                            if body_part is None:
+                                lines.pop()
+                            else:
+                                lines[-1] = body_part
                     elif (len(lines) >= 2 and body
                           and (x + bw) - (last[0] + last[2]) <= to_px(cfg.footer_right_dp)
                           and _left_half_height(band, last[0] - x, last[2])
@@ -720,6 +948,98 @@ class SignalAndroidAdapter:
         if y1 - y0 > dp(cfg.reaction_max_h_dp) or x1 - x0 > dp(cfg.reaction_max_w_dp):
             return None
         return (x0, y0, x1 - x0, y1 - y0)
+
+    # --- M9: dátum-pirula és külső lábléc ----------------------------------------
+
+    def _is_date_pill(self, box: Box, width: int, dp: Px) -> bool:
+        """Középre igazított, alacsony, mindkét oldalon szabad kitöltött felület-e.
+
+        Args:
+            box: A kitöltött komponens befoglalója.
+            width: A képszélesség.
+            dp: dp → px átváltó.
+
+        Returns:
+            Igaz, ha a komponens dátum-pirula (és nem buborék).
+        """
+        cfg = self.config
+        x, _y, bw, bh = box
+        left_gap, right_gap = x, width - (x + bw)
+        centred = abs((x + bw / 2) - width / 2) <= cfg.date_center_tol_frac * width
+        free = min(left_gap, right_gap) >= dp(cfg.min_opposite_gap_dp)
+        return centred and free and bh <= dp(cfg.date_max_h_dp)
+
+    def _attach_outside_footer(self, bubble: BubbleRegion, nonbg: Mask, in_bubble: Mask,
+                               viewport: Box, dp: Px, width: int) -> BubbleRegion:
+        """A buborék MELLETT álló lábléc (Viber) megkeresése és csatolása.
+
+        A Viber az időt (és kimenőnél a kézbesítési jelzést) a buborékon kívül,
+        a túloldali szabad sávban, a buborék aljához igazítva mutatja. A
+        keresési sáv a buborék alsó ``footer_outside_h_dp`` magasságú része
+        mellett van; a buborékhoz legközelebbi szövegcsoport a lábléc, ha
+        legfeljebb ``footer_outside_gap_dp`` távolságra kezdődik.
+
+        A forráskapcsolat miatt a buborék befoglalóját a lábléccel bővítjük:
+        így a kivágott forráskép az időt is tartalmazza, és az OCR-régió a
+        bővített befoglalón belül marad.
+
+        Args:
+            bubble: A már elemzett buborék.
+            nonbg: Háttértől eltérő pixelek.
+            in_bubble: Buborék-komponensek maszkja.
+            viewport: A nézetablak.
+            dp: dp → px átváltó.
+            width: A képszélesség.
+
+        Returns:
+            A buborék (lábléccel és bővített befoglalóval, ha a lábléc megvan).
+        """
+        cfg = self.config
+        x, y, bw, bh = bubble.bbox
+        vx, vy, vw, vh = viewport
+        bottom = y + bh
+        y0 = max(vy, bottom - dp(cfg.footer_outside_h_dp))
+        y1 = min(vy + vh, bottom + dp(2))
+        if bubble.direction == "outgoing":
+            x0, x1 = max(0, x - dp(cfg.footer_outside_max_dp)), x
+        elif bubble.direction == "incoming":
+            x0, x1 = x + bw, min(width, x + bw + dp(cfg.footer_outside_max_dp))
+        else:
+            return bubble
+        if y1 - y0 < dp(4) or x1 - x0 < dp(8):
+            return bubble
+        # A buborék 2 dp-es környezete kimarad: az élsimított szélső oszlop nem
+        # része a (nyitott) komponensnek, és különben ez lenne a „legközelebbi”
+        # szövegcsoport (M9 mérés során talált hiba).
+        # A dilatáció az ablaknál szélesebb sávon fut, hogy a szomszédos buborék is látszódjon.
+        m = dp(2) + 1
+        ex0, ex1 = max(0, x0 - m), min(width, x1 + m)
+        near_wide = cv2.dilate(in_bubble[y0:y1, ex0:ex1].astype(np.uint8),
+                               _kernel(2 * dp(2) + 1)) > 0
+        near = near_wide[:, x0 - ex0:x0 - ex0 + (x1 - x0)]
+        window = nonbg[y0:y1, x0:x1] & ~near
+        clusters = _bands(window.any(axis=0), dp(cfg.footer_cluster_gap_dp))
+        if not clusters:
+            return bubble
+        # A buborékhoz legközelebbi csoport: kimenőnél a jobb szélső, bejövőnél
+        # a bal szélső; távolsága a buboréktól legfeljebb footer_outside_gap_dp.
+        cx0, cx1 = clusters[-1] if bubble.direction == "outgoing" else clusters[0]
+        # (A csoporthatárok az ablakhoz relatívak.)
+        gap = ((x1 - x0) - cx1) if bubble.direction == "outgoing" else cx0
+        if gap > dp(cfg.footer_outside_gap_dp):
+            return bubble
+        box = _bbox_of(window[:, cx0:cx1], x0 + cx0, y0)
+        if box is None:
+            return bubble
+        fx, fy, fw, fh = box
+        # A nézetablak szélén levágott idő nem megbízható (csonka számjegyek);
+        # a túl alacsony folt (zaj) sem lábléc.
+        tol = dp(cfg.partial_edge_tol_dp)
+        if fh < dp(4) or fy <= vy + tol or fy + fh >= vy + vh - tol:
+            return bubble
+        nx0, ny0 = min(x, fx), min(y, fy)
+        nx1, ny1 = max(x + bw, fx + fw), max(bottom, fy + fh)
+        return _replace(bubble, footer=box, bbox=(nx0, ny0, nx1 - nx0, ny1 - ny0))
 
     # --- kis elemek: avatar ----------------------------------------------------
 

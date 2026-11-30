@@ -1,4 +1,4 @@
-"""Végponttól végpontig tartó benchmark szintetikus Signal-szerű videókon (M8).
+"""Végponttól végpontig tartó benchmark szintetikus messenger-videókon (M8, M9).
 
 Cél (plan.md 10. szakasz):
     Független tesztkészleten mérni a teljes láncot (képkocka → layout → OCR →
@@ -7,11 +7,16 @@ Cél (plan.md 10. szakasz):
     és időpontosság, forráslefedettség, futásidő és csúcsmemória – mindenhol
     számlálóval/nevezővel és 95%-os Wilson-intervallummal.
 
-Adatkészlet (``e2e-v1``):
-    30 determinisztikus videó (mag: 8000 + sorszám; a fejlesztés során
-    használt magoktól elkülönítve). Videónként változik: felbontás (720 / 1080
-    / 1440 px széles), téma, betűméret, csoport, magyar/angol szöveg,
-    idézet-reakció-csatolmány, teljes dátum, két azonos „OK” buborék,
+Adatkészletek (``--messenger``):
+    - ``signal`` → ``e2e-v1`` (M8; mag: 8000 + sorszám), profil ``signal-android``;
+    - ``whatsapp`` → ``e2e-whatsapp-v1`` (M9; mag: 9000 + sorszám), profil
+      ``whatsapp-android``;
+    - ``viber`` → ``e2e-viber-v1`` (M9; mag: 9500 + sorszám), profil
+      ``viber-android``.
+    Adapterenként külön készlet (plan.md M9). Mindegyik 30 determinisztikus
+    videó, a fejlesztés során használt magoktól elkülönítve. Videónként
+    változik: felbontás (720 / 1080 / 1440 px széles), téma, betűméret,
+    csoport, magyar/angol szöveg, idézet-reakció-csatolmány, teljes dátum, két azonos „OK” buborék,
     görgetési minta (le, le-fel, megállásokkal, gyors). Felosztás videónként:
     a sorszám szerinti minden harmadik videó VAK (blind), a többi hangolási
     (tuning) – egy videó képkockái soha nem kerülnek két részbe.
@@ -32,17 +37,20 @@ Párosítás (forrás alapján, nem szöveg alapján):
 
 Használat (a repository gyökeréből)::
 
-    .venv/Scripts/python.exe benchmark/run_e2e_benchmark.py [--videos 30] [--keep]
+    .venv/Scripts/python.exe benchmark/run_e2e_benchmark.py [--messenger signal]
+        [--videos 30] [--split all] [--keep]
 
 Kimenet:
-    ``benchmark/reports/e2e-<dátum>.json`` és ``.md``; a készlet leírója
-    ``benchmark/manifest/e2e-v1.json``; az igazság ``benchmark/ground_truth/e2e-v1/``.
-    A videók és az ügyek a ``benchmark/.work/`` mappába kerülnek (nincs Gitben).
+    ``benchmark/reports/e2e-<dátum>.json`` és ``.md`` (Signal), illetve
+    ``e2e-<messenger>-<dátum>.*``; a készlet leírója
+    ``benchmark/manifest/<készlet>.json``; az igazság
+    ``benchmark/ground_truth/<készlet>/``. A videók és az ügyek a
+    ``benchmark/.work/<készlet>/`` mappába kerülnek (nincs Gitben).
 
 Korlátozások:
     A generátor és a layout-felismerő ugyanarra a felület-modellre épül, ezért
-    az eredmény FELSŐ BECSLÉS; valódi Signal-felvételen mért pontosság nem
-    állítható ebből.
+    az eredmény FELSŐ BECSLÉS; valódi (Signal, WhatsApp, Viber) felvételen
+    mért pontosság nem állítható ebből.
 """
 
 from __future__ import annotations
@@ -69,18 +77,60 @@ import numpy as np  # noqa: E402
 
 from fct_engine import __version__  # noqa: E402
 from fct_engine.ocr.metrics import TextScore, score_text  # noqa: E402
+from synthetic_messengers import (  # noqa: E402
+    render_messenger_screen,
+    sample_messenger_conversation,
+)
 from synthetic_signal import Message, render_signal_screen, sample_conversation  # noqa: E402
 from synthetic_text import FONT_DIR, fonts_available  # noqa: E402
 from tests_support import ramp, render_frames_to_video  # noqa: E402
 
-#: A készlet azonosítója (változásnál új verzió kell).
-DATASET = "e2e-v1"
+#: Messengerenként: (készlet-azonosító, magkezdet, profil). A készlet
+#: azonosítója változásnál új verziót kap; a magok elkülönülnek a fejlesztés
+#: közbeni tesztmagoktól és egymástól.
+DATASETS: dict[str, tuple[str, int, str]] = {
+    "signal": ("e2e-v1", 8000, "signal-android"),
+    "whatsapp": ("e2e-whatsapp-v1", 9000, "whatsapp-android"),
+    "viber": ("e2e-viber-v1", 9500, "viber-android"),
+}
 
-#: A magok kezdete (elkülönítve a fejlesztés közbeni tesztmagoktól).
-SEED_BASE = 8000
+#: Az aktuális futás messengere (a ``--messenger`` kapcsoló állítja be).
+MESSENGER = "signal"
+DATASET, SEED_BASE, PROFILE = DATASETS[MESSENGER]
 
 #: Munkamappa (videók, ügyek) – .gitignore alatt.
 WORK = ROOT / "benchmark" / ".work"
+
+#: A teljes dátumok (ISO) és alkalmazásonkénti szövegük (HU, EN).
+FULL_DATES = ("2026-11-28", "2026-11-29")
+MONTHS_HU = ("január", "február", "március", "április", "május", "június", "július",
+             "augusztus", "szeptember", "október", "november", "december")
+MONTHS_EN = ("January", "February", "March", "April", "May", "June", "July", "August",
+             "September", "October", "November", "December")
+
+
+def select_messenger(name: str) -> None:
+    """A futás messengerének beállítása (készlet, magok, profil)."""
+    global MESSENGER, DATASET, SEED_BASE, PROFILE
+    MESSENGER = name
+    DATASET, SEED_BASE, PROFILE = DATASETS[name]
+
+
+def date_text(iso: str, hungarian: bool, messenger: str | None = None) -> str:
+    """A teljes dátum a messenger dátumelválasztójára jellemző alakban.
+
+    Signal: számos (``2026. 11. 28.``); WhatsApp: ``2026. november 28.`` /
+    ``November 28, 2026``; Viber: ``2026. november 28.`` / ``28 November 2026``.
+    """
+    app = messenger or MESSENGER
+    year, month, day = (int(x) for x in iso.split("-"))
+    if app == "signal":
+        return f"{year}. {month:02d}. {day:02d}."
+    if hungarian:
+        return f"{year}. {MONTHS_HU[month - 1]} {day}."
+    if app == "whatsapp":
+        return f"{MONTHS_EN[month - 1]} {day}, {year}"
+    return f"{day} {MONTHS_EN[month - 1]} {year}"
 
 #: IoU-küszöb az observation ↔ igazság-buborék párosításhoz.
 IOU_MIN = 0.5
@@ -131,16 +181,21 @@ class VideoSpec:
 
     def messages(self) -> list[Message]:
         """A beszélgetés (a változatosság beállításaival)."""
-        msgs = sample_conversation(self.seed, count=self.count, group=self.group,
-                                   features=self.features, hungarian=self.hungarian)
+        if MESSENGER == "signal":
+            msgs = sample_conversation(self.seed, count=self.count, group=self.group,
+                                       features=self.features, hungarian=self.hungarian)
+        else:
+            msgs = sample_messenger_conversation(MESSENGER, self.seed, count=self.count,
+                                                 group=self.group, features=self.features,
+                                                 hungarian=self.hungarian)
         if self.duplicate_ok:
             at = int(np.random.default_rng(self.seed + 1).integers(2, max(3, self.count - 2)))
             time_text = msgs[at - 1].time
             msgs[at:at] = [Message(outgoing=True, lines=["OK"], time=time_text),
                            Message(outgoing=True, lines=["OK"], time=time_text)]
         if self.full_dates:
-            msgs[0].date_before = "2026. 11. 28."
-            msgs[len(msgs) // 2].date_before = "2026. 11. 29."
+            msgs[0].date_before = date_text(FULL_DATES[0], self.hungarian)
+            msgs[len(msgs) // 2].date_before = date_text(FULL_DATES[1], self.hungarian)
         return msgs
 
 
@@ -151,9 +206,13 @@ def _font() -> str | None:
 
 def _render(spec: VideoSpec, msgs: list[Message], scroll: int) -> tuple[Any, Any]:
     """Egy képkocka és igazsága."""
-    return render_signal_screen(msgs, width=spec.width, height=spec.height, theme=spec.theme,
-                                font_scale=spec.font_scale, scroll=scroll, group=spec.group,
-                                seed=spec.seed, font_file=_font())
+    if MESSENGER == "signal":
+        return render_signal_screen(msgs, width=spec.width, height=spec.height,
+                                    theme=spec.theme, font_scale=spec.font_scale, scroll=scroll,
+                                    group=spec.group, seed=spec.seed, font_file=_font())
+    return render_messenger_screen(MESSENGER, msgs, width=spec.width, height=spec.height,
+                                   theme=spec.theme, font_scale=spec.font_scale, scroll=scroll,
+                                   group=spec.group, seed=spec.seed, font_file=_font())
 
 
 def max_scroll(spec: VideoSpec, msgs: list[Message]) -> int:
@@ -282,7 +341,8 @@ def ground_truth(spec: VideoSpec, truths: list[Any], msgs: list[Message]) -> dic
         if msg.date_before:
             date = msg.date_before
         gold[i] = {"index": i, "direction": "outgoing" if msg.outgoing else "incoming",
-                   "time": msg.time, "date": date, "text": None, "frames": [],
+                   "time": msg.time, "date": date, "date_iso": _iso_date(date),
+                   "text": None, "frames": [],
                    "fully_visible": False, "footer_visible": False}
     for frame_index, truth in enumerate(truths):
         for bubble in truth.bubbles:
@@ -317,7 +377,7 @@ def evaluate_case(spec: VideoSpec, case_dir: Path, evidence_id: str, truths: lis
                 "SELECT o.observation_id, o.bbox_x, o.bbox_y, o.bbox_width, o.bbox_height, "
                 "o.crop_relpath, o.crop_sha256, o.is_partial_top, o.is_partial_bottom, "
                 "f.decode_index, f.width FROM observations o JOIN frames f "
-                "ON f.frame_id = o.frame_id WHERE o.layout_profile = 'signal-android'"):
+                "ON f.frame_id = o.frame_id WHERE o.layout_profile = ?", (PROFILE,)):
             frame = int(row["decode_index"])
             selected_frames.add(frame)
             box = (row["bbox_x"], row["bbox_y"], row["bbox_width"], row["bbox_height"])
@@ -382,9 +442,9 @@ def evaluate_case(spec: VideoSpec, case_dir: Path, evidence_id: str, truths: lis
         if truth["footer_visible"]:
             time_total += 1
             time_ok += int(_time_of(recon[k]["time"]) == _time_of(truth["time"]))
-            if truth["date"] and truth["date"][:4].isdigit():
+            expected = truth.get("date_iso") or _iso_date(truth["date"])
+            if expected:
                 date_total += 1
-                expected = _iso_date(truth["date"])
                 date_ok += int((recon[k]["normalized"] or "")[:10] == expected)
         if truth["fully_visible"]:
             text_full.add(score_text(truth["text"], recon[k]["text"]))
@@ -420,10 +480,20 @@ def _time_of(text: str | None) -> str | None:
     return f"{int(match.group(1))}:{match.group(2)}" if match else None
 
 
-def _iso_date(text: str) -> str:
-    """„2026. 11. 28.” → „2026-11-28”."""
-    parts = [int(p) for p in text.replace(".", " ").split()]
-    return f"{parts[0]:04d}-{parts[1]:02d}-{parts[2]:02d}"
+def _iso_date(text: str | None) -> str | None:
+    """A generált teljes dátum szövege → ISO (``2026-11-28``); más szöveg → ``None``.
+
+    Független a motor dátumértelmezőjétől: a generátor által használt
+    alakokat (lásd :func:`date_text`) közvetlenül visszafejti.
+    """
+    if not text:
+        return None
+    for iso in FULL_DATES:
+        for hungarian in (True, False):
+            for messenger in DATASETS:
+                if date_text(iso, hungarian, messenger) == text:
+                    return iso
+    return None
 
 
 def make_one(index: int, work: Path) -> None:
@@ -459,7 +529,7 @@ def run_one(index: int, work: Path) -> dict[str, Any]:
     started = time.perf_counter()
     with init_case(case_dir, examiner="benchmark") as case:
         evidence = ingest_file(case, video, examiner="benchmark", prober=default_prober())
-        outcome = run_process(case, evidence.evidence_id, profile_name="signal-android",
+        outcome = run_process(case, evidence.evidence_id, profile_name=PROFILE,
                               examiner="benchmark")
     elapsed = time.perf_counter() - started
     metrics = evaluate_case(spec, case_dir, evidence.evidence_id, truths, gold)
@@ -556,10 +626,11 @@ def render_report(report: dict[str, Any]) -> str:
 
     lines = [f"# E2E benchmark – {report['dataset']} ({report['date']})", "",
              f"fct_engine {report['engine_version']} · {report['videos']} videó · "
-             f"profil: signal-android · OCR: Tesseract (profil szerint)", "",
+             f"profil: {report['profile']} · OCR: Tesseract (profil szerint)", "",
              "> **Szintetikus felület**: a generátor és a felismerő ugyanarra a modellre épül, "
-             "ezért az eredmény felső becslés; valódi Signal-felvételre nem általánosítható. "
-             "A ground truth gépi (single-source synthetic).", ""]
+             f"ezért az eredmény felső becslés; valódi {report['messenger'].capitalize()}-"
+             "felvételre nem általánosítható. A ground truth gépi (single-source synthetic).",
+             ""]
     for name, agg in report["aggregate"].items():
         lines += [f"## {name.upper()} ({agg['videos']} videó)", "",
                   "| Mérőszám | Eredmény | Cél |", "| --- | --- | --- |",
@@ -611,6 +682,8 @@ def _wer(t: dict[str, Any]) -> str:
 def main() -> int:
     """Belépési pont."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--messenger", choices=sorted(DATASETS), default="signal",
+                        help="A készlet és a profil (alapértelmezés: signal = e2e-v1).")
     parser.add_argument("--videos", type=int, default=30)
     parser.add_argument("--one", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--make", type=int, help=argparse.SUPPRESS)
@@ -619,12 +692,14 @@ def main() -> int:
                         help="Csak ez a részhalmaz (a hangolás kizárólag a tuning részen "
                              "történhet; a vak rész a végén, egyszer fut).")
     args = parser.parse_args()
-    WORK.mkdir(parents=True, exist_ok=True)
+    select_messenger(args.messenger)
+    work = WORK / DATASET
+    work.mkdir(parents=True, exist_ok=True)
     if args.make is not None:
-        make_one(args.make, WORK)
+        make_one(args.make, work)
         return 0
     if args.one is not None:
-        result = run_one(args.one, WORK)
+        result = run_one(args.one, work)
         sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
         return 0
     if not fonts_available():
@@ -636,13 +711,15 @@ def main() -> int:
     for index in indices:
         print(f"[{len(results) + 1}/{len(indices)}] videó {index} …", file=sys.stderr, flush=True)
         made = subprocess.run(  # noqa: S603 - saját szkript, argumentumlista
-            [sys.executable, __file__, "--make", str(index)], capture_output=True, text=True,
+            [sys.executable, __file__, "--messenger", MESSENGER, "--make", str(index)],
+            capture_output=True, text=True,
             encoding="utf-8", check=False, cwd=ROOT)
         if made.returncode != 0:
             print(made.stderr[-2000:], file=sys.stderr)
             return 4
         completed = subprocess.run(  # noqa: S603 - saját szkript, argumentumlista
-            [sys.executable, __file__, "--one", str(index)], capture_output=True, text=True,
+            [sys.executable, __file__, "--messenger", MESSENGER, "--one", str(index)],
+            capture_output=True, text=True,
             encoding="utf-8", check=False, cwd=ROOT)
         if completed.returncode != 0:
             print(completed.stderr[-2000:], file=sys.stderr)
@@ -653,7 +730,7 @@ def main() -> int:
     for r in results:
         (gt_dir / f"{r['index']:02d}.json").write_text(
             json.dumps(r.pop("gold"), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    manifest = {"dataset": DATASET, "seed_base": SEED_BASE,
+    manifest = {"dataset": DATASET, "seed_base": SEED_BASE, "profile": PROFILE,
                 "split_rule": "index % 3 == 2 → blind, egyébként tuning",
                 "videos": [{"index": r["index"], "split": r["split"], "spec": r["spec"],
                             "frames": r["frames"], "video_sha256": r["video_sha256"]}
@@ -661,7 +738,8 @@ def main() -> int:
     (ROOT / "benchmark" / "manifest" / f"{DATASET}.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     report = {
-        "dataset": DATASET, "date": datetime.now(UTC).strftime("%Y-%m-%d"),
+        "dataset": DATASET, "messenger": MESSENGER, "profile": PROFILE,
+        "date": datetime.now(UTC).strftime("%Y-%m-%d"),
         "engine_version": __version__, "videos": len(results), "targets": TARGETS,
         "aggregate": {name: aggregate([r for r in results if name == "all" or r["split"] == name])
                       for name in ("blind", "tuning", "all")
@@ -669,13 +747,14 @@ def main() -> int:
         "videos_detail": results,
     }
     suffix = "" if args.split == "all" else f"-{args.split}"
-    stem = ROOT / "benchmark" / "reports" / f"e2e-{report['date']}{suffix}"
+    prefix = "e2e" if MESSENGER == "signal" else f"e2e-{MESSENGER}"
+    stem = ROOT / "benchmark" / "reports" / f"{prefix}-{report['date']}{suffix}"
     report["split_run"] = args.split
     stem.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n",
                                          encoding="utf-8")
     stem.with_suffix(".md").write_text(render_report(report), encoding="utf-8")
     if not args.keep:
-        remove_tree(WORK)
+        remove_tree(work)
     print(f"Jelentés: {stem}.md", file=sys.stderr)
     return 0
 

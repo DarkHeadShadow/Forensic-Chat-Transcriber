@@ -82,6 +82,15 @@ class SelectionConfig:
         truncation_tolerance_ms: Ha az utolsó dekódolt képkocka ennél
             korábban van a konténerben megadott végnél, a streamet csonkoltnak
             tekintjük (gap).
+        motion_flatten_delta: Háttérkisimítás az eltolásbecslés előtt,
+            szürkeárnyalat-egységben (M9). A bélyegkép leggyakoribb (háttér-)
+            értékéhez ennél közelebbi pixelek a háttérértéket kapják. A nem
+            görgő, halvány mintázatú háttér (WhatsApp „doodle” tapéta) a
+            fázis-korrelációban különben erős „nulla eltolás” jelet ad, és ha
+            kevés buborék látszik, ez győz: a görgetés észrevétlen marad (M9
+            mérés). A kisimítás a halvány mintát eltünteti, a szöveg erős
+            kontrasztja megmarad. 0 = kikapcsolva; ilyenkor a kulcs a
+            lenyomatba sem kerül (a korábbi profilok lenyomata változatlan).
     """
 
     thumb_width: int = 160
@@ -102,6 +111,7 @@ class SelectionConfig:
     truncation_tolerance_ms: int = 500
     roi_top_frac: float = 0.0
     roi_bottom_frac: float = 0.0
+    motion_flatten_delta: float = 0.0
 
     def __post_init__(self) -> None:
         """Ellenőrzi az értékek értelmes tartományát.
@@ -134,6 +144,8 @@ class SelectionConfig:
             problems.append("min_sharpness / static_min_interval_ms")
         if self.truncation_tolerance_ms < 0:
             problems.append("truncation_tolerance_ms")
+        if not 0.0 <= self.motion_flatten_delta <= 128.0:
+            problems.append("motion_flatten_delta")
         if problems:
             raise InputError(
                 "selection_config_invalid",
@@ -142,8 +154,15 @@ class SelectionConfig:
             )
 
     def to_dict(self) -> dict[str, object]:
-        """A konfiguráció szótárként (audithoz, hash-hez)."""
-        return asdict(self)
+        """A konfiguráció szótárként (audithoz, hash-hez).
+
+        A kikapcsolt (0) ``motion_flatten_delta`` kimarad, így az M9 előtti
+        profilok (Signal, generikus) lenyomata és idempotencia-kulcsa nem változik.
+        """
+        data = asdict(self)
+        if not self.motion_flatten_delta:
+            del data["motion_flatten_delta"]
+        return data
 
     @property
     def sha256(self) -> str:

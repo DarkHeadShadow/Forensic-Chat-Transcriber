@@ -176,7 +176,33 @@ class OverlapEstimate:
     reliable: bool
 
 
-def estimate_overlap(a: Thumb, b: Thumb, max_residual: float) -> OverlapEstimate:
+def background_level(*thumbs: Thumb) -> float:
+    """A bélyegképek EGYÜTTES leggyakoribb (háttér-) szürkeértéke."""
+    joined = np.concatenate([np.round(t).astype(np.int32).ravel() for t in thumbs])
+    values, counts = np.unique(joined, return_counts=True)
+    return float(values[int(np.argmax(counts))])
+
+
+def flatten_background(thumb: Thumb, delta: float, level: float | None = None) -> Thumb:
+    """A háttérhez (leggyakoribb értékhez) ``delta``-nál közelebbi pixelek kisimítása.
+
+    Args:
+        thumb: Bélyegkép.
+        delta: Szürkeárnyalat-különbség (0–255).
+        level: A háttérérték; ``None`` esetén a bélyegkép saját leggyakoribb
+            értéke. Két kép összevetésénél KÖZÖS érték kell: ha az egyik
+            képkockán a buborékszín a leggyakoribb, eltérő kisimítás hamis
+            maradékot adna (M9 benchmark).
+
+    Returns:
+        Új bélyegkép, amelyben a háttérközeli pixelek a háttérértéket kapják.
+    """
+    mode = background_level(thumb) if level is None else level
+    return np.asarray(np.where(np.abs(thumb - mode) < delta, mode, thumb), np.float32)
+
+
+def estimate_overlap(a: Thumb, b: Thumb, max_residual: float,
+                     flatten_delta: float = 0.0) -> OverlapEstimate:
     """Megbecsüli, mennyire fedi egymást két bélyegkép (görgetés modell).
 
     Lépések:
@@ -191,12 +217,19 @@ def estimate_overlap(a: Thumb, b: Thumb, max_residual: float) -> OverlapEstimate
         a: A korábbi (pl. utoljára kiválasztott) bélyegkép.
         b: Az aktuális bélyegkép.
         max_residual: A hitelesnek elfogadott legnagyobb maradék különbség.
+        flatten_delta: Ha pozitív, mindkét bélyegkép háttérközeli pixeleit
+            kisimítjuk a becslés előtt (statikus, halvány mintázatú háttérhez –
+            lásd ``SelectionConfig.motion_flatten_delta``).
 
     Returns:
         Az átfedésbecslés.
     """
     if a.shape != b.shape:
         return OverlapEstimate(0.0, 0.0, 0.0, 1.0, False)
+    if flatten_delta > 0:
+        level = background_level(a, b)
+        a = flatten_background(a, flatten_delta, level)
+        b = flatten_background(b, flatten_delta, level)
     h, w = a.shape
     window = cv2.createHanningWindow((w, h), cv2.CV_32F)
     (dx, dy), _response = cv2.phaseCorrelate(a, b, window)

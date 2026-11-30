@@ -1,7 +1,8 @@
 """Feldolgozási profilok betöltése (kiválasztás + layout).
 
 Cél:
-    Egy profil (pl. ``generic``, ``signal-android``) egy helyen írja le a
+    Egy profil (pl. ``generic``, ``signal-android``, ``whatsapp-android``,
+    ``viber-android``) egy helyen írja le a
     képkocka-kiválasztás küszöbeit és a layout-adaptert annak
     konfigurációjával (plan.md 6.2–6.3: a küszöbök profilban
     konfigurálhatók; a profilválasztás manuálisan felülírható).
@@ -31,6 +32,8 @@ from fct_engine.errors import InputError
 from fct_engine.layout.generic import GenericAdapter
 from fct_engine.layout.model import LayoutAdapter
 from fct_engine.layout.signal_android import SignalAndroidAdapter, layout_config_from_mapping
+from fct_engine.layout.viber_android import ViberAndroidAdapter
+from fct_engine.layout.whatsapp_android import WhatsAppAndroidAdapter
 from fct_engine.ocr.config import OcrSettings, ocr_settings_from_mapping
 from fct_engine.selection.config import SelectionConfig, config_from_mapping, default_profiles_dir
 from fct_engine.storage.audit import canonical_json
@@ -99,8 +102,15 @@ def create_adapter(adapter_name: str, layout: object) -> LayoutAdapter:
             raise InputError("layout_config_unknown_key",
                              "A generikus adapternek nincs beállítása.")
         return GenericAdapter()
-    if adapter_name == "signal-android":
-        return SignalAndroidAdapter(layout_config_from_mapping(layout or {}))
+    # A buborékos adapterek: a hiányzó kulcsok az adapter saját alapértékei.
+    bubble_adapters: dict[str, type[SignalAndroidAdapter]] = {
+        "signal-android": SignalAndroidAdapter,
+        "whatsapp-android": WhatsAppAndroidAdapter,
+        "viber-android": ViberAndroidAdapter,
+    }
+    if adapter_name in bubble_adapters:
+        cls = bubble_adapters[adapter_name]
+        return cls(layout_config_from_mapping(layout or {}, cls.default_config()))
     raise InputError("layout_adapter_unknown", "Ismeretlen layout-adapter.",
                      {"adapter": adapter_name})
 

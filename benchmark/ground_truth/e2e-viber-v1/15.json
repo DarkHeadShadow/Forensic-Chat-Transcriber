@@ -1,0 +1,233 @@
+{
+ "dataset": "e2e-viber-v1",
+ "video": 15,
+ "split": "tuning",
+ "spec": {
+  "index": 15,
+  "seed": 9515,
+  "split": "tuning",
+  "width": 1080,
+  "height": 2400,
+  "theme": "dark",
+  "font_scale": 1.3,
+  "group": false,
+  "hungarian": true,
+  "features": false,
+  "count": 15,
+  "duplicate_ok": false,
+  "full_dates": false,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "incoming",
+   "time": "9:00",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 0 hűtő jövő üzenet\nÜzenet 0 perc\nÜzenet 0 fűtés jövő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    8
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 1 rendben ő kérlek\nÜzenet 1 találkozó őszi\nÜzenet 1 holnap találkozó",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    10
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 2 kérlek",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    12
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "incoming",
+   "time": "9:21",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 3 őszi köszönöm\ntalálkozó\nÜzenet 3 őszi\nÜzenet 3 jövő üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    22
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 4 óra\nÜzenet 4 óra hűtő holnap\nÜzenet 4 ő tükörfúrógép\nholnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    25
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 5 fűtés köszönöm ő\nÜzenet 5 üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    27
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "outgoing",
+   "time": "10:42",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 6 fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    28
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 7 találkozó\nÜzenet 7 jövő ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    30
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 8 köszönöm\ntalálkozó\nÜzenet 8 holnap\ntükörfúrógép fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    8,
+    40
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 9 üzenet\nÜzenet 9 óra óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    42
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "outgoing",
+   "time": "10:10",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 10 tükörfúrógép\nÜzenet 10 kérlek találkozó\nperc\nÜzenet 10 holnap perc\nkérlek",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    13,
+    46
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "outgoing",
+   "time": "10:17",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 11 árvíztűrő\nÜzenet 11 óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    24,
+    56
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "outgoing",
+   "time": "11:24",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 12 fűtés óra\nÜzenet 12 perc fűtés\nköszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    26,
+    59
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "outgoing",
+   "time": "11:31",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 13 hűtő rendben\nÜzenet 13 üzenet fűtés\nÜzenet 13 köszönöm holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    28,
+    62
+   ]
+  },
+  {
+   "index": 14,
+   "direction": "outgoing",
+   "time": "11:38",
+   "date": null,
+   "date_iso": null,
+   "text": "Üzenet 14 holnap őszi jövő\nÜzenet 14 ő\nÜzenet 14 ő árvíztűrő ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    31,
+    69
+   ]
+  }
+ ]
+}

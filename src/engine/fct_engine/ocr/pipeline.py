@@ -19,6 +19,13 @@ Folyamat:
     5. Véglegesítés egy tranzakcióban; a motorhiba nem állítja le a feladatot,
        de az állapota ``PARTIAL`` lesz.
 
+Lábléc-maszkolás (M9):
+    A törzs-régió a szövegsorok uniója. Ha a lábléc ebbe esik (WhatsApp: az
+    idő az utolsó sor végén áll), a törzs kivágásán a lábléc területét a
+    kivágás szélének színével letakarjuk, különben az idő a törzsszövegbe
+    kerülne. A letakart területek a ``preprocessing_json``-ban szerepelnek
+    (``masked_regions``); a nyers képkocka és a kivágás nem változik.
+
 Korlátozások:
     - Generikus profilban nincs buborék, így nincs OCR-régió (a teljes képes
       OCR későbbi bővítés).
@@ -56,8 +63,9 @@ JOB_KIND = "ocr"
 
 #: Az OCR-lépés belső verziója (az idempotencia-kulcs része). 2: a
 #: dátumelválasztók is felismerésre kerülnek (M5) – a korábbi futás nem
-#: hasznosulhat újra csendben, mert abból a dátumszöveg hiányzik.
-OCR_PIPELINE_VERSION = 2
+#: hasznosulhat újra csendben, mert abból a dátumszöveg hiányzik. 3: a törzsbe
+#: eső lábléc letakarása, a lábléc piktogram-maszkolás nélkül (M9).
+OCR_PIPELINE_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -86,6 +94,41 @@ class _Region:
     observation_id: str
     kind: str
     box: Box
+    #: A kivágáson letakarandó területek (képkocka-koordinátában), pl. a
+    #: törzsbe eső lábléc (M9).
+    masks: tuple[Box, ...] = ()
+
+
+def _intersects(a: Box, b: Box) -> bool:
+    """Két doboz metszi-e egymást (pozitív területen)."""
+    return (min(a[0] + a[2], b[0] + b[2]) > max(a[0], b[0])
+            and min(a[1] + a[3], b[1] + b[3]) > max(a[1], b[1]))
+
+
+def _apply_masks(crop: np.ndarray, origin: tuple[int, int],
+                 masks: tuple[Box, ...]) -> np.ndarray:
+    """A maszkdobozok letakarása a kivágás szélének (medián) színével, másolaton.
+
+    Args:
+        crop: A kivágás (nem módosul).
+        origin: A kivágás bal felső sarka a képkockán.
+        masks: Letakarandó dobozok a képkocka koordinátáiban.
+
+    Returns:
+        A letakart másolat.
+    """
+    out = np.array(crop, copy=True)
+    border = np.concatenate([out[0], out[-1], out[:, 0], out[:, -1]])
+    fill = np.median(border, axis=0).astype(out.dtype)
+    ox, oy = origin
+    h, w = out.shape[:2]
+    for mx, my, mw, mh in masks:
+        # 2 px-es ráhagyás: az élsimított betűszél különben „szövegként” maradna.
+        x0, y0 = max(0, mx - ox - 2), max(0, my - oy - 2)
+        x1, y1 = min(w, mx - ox + mw + 2), min(h, my - oy + mh + 2)
+        if x1 > x0 and y1 > y0:
+            out[y0:y1, x0:x1] = fill
+    return out
 
 
 def _union(boxes: list[Box]) -> Box:
@@ -267,9 +310,13 @@ def _regions(case: CaseHandle, layout_job_id: str) -> dict[str, list[tuple[_Regi
             "WHERE observation_id = ? ORDER BY kind, seq", (obs["observation_id"],)
         ).fetchall()
         lines = [(r[1], r[2], r[3], r[4]) for r in regions if r[0] == "text_line"]
+        footers = [(r[1], r[2], r[3], r[4]) for r in regions if r[0] == "footer"]
         items: list[tuple[_Region, Box]] = []
         if lines:
-            items.append((_Region(obs["observation_id"], "body", _union(lines)), bubble))
+            body = _union(lines)
+            # A törzsbe eső lábléc (soron belüli idő) letakarandó (M9).
+            masks = tuple(f for f in footers if _intersects(f, body))
+            items.append((_Region(obs["observation_id"], "body", body, masks), bubble))
         for r in regions:
             if r[0] in ("sender", "footer", "quote"):
                 items.append((_Region(obs["observation_id"], r[0], (r[1], r[2], r[3], r[4])),
@@ -332,10 +379,15 @@ def _attempt(engine: OcrEngine, settings: OcrSettings, image: np.ndarray,
     """Egy kísérlet: kivágás → változat → felismerés (a motorhiba eredményként jön vissza)."""
     region, box, variant = task
     x, y, w, h = box
+    crop = np.ascontiguousarray(image[y:y + h, x:x + w])
+    if region.masks:
+        crop = _apply_masks(crop, (x, y), region.masks)
     # A feladócímke Signalban színes szöveg: a piktogram-maszkolás betűket
-    # takarna le (M4 mérés), ezért ott kikapcsoljuk.
-    prepared = prepare(np.ascontiguousarray(image[y:y + h, x:x + w]), variant,
-                       mask_pictographs=region.kind != "sender")
+    # takarna le (M4 mérés), ezért ott kikapcsoljuk. A láblécben sincs
+    # maszkolás (M9): a színes (kék) kézbesítési pipa „piktogramként” letakarva
+    # a takarás ráhagyása a mellette álló utolsó számjegyre is rácsúszott
+    # („10:56” → „10:5€”); a pipa olvasata az időmintát nem zavarja.
+    prepared = prepare(crop, variant, mask_pictographs=region.kind not in ("sender", "footer"))
     config = OcrConfig(page_segmentation=settings.psm[region.kind], engine_mode=settings.oem)
     try:
         outcome: object = engine.recognize(prepared.image, settings.languages, config)
@@ -363,6 +415,9 @@ def _row(region: _Region, box: Box, prepared: Prepared, outcome: object,
               "oem": settings.oem, "models": models}
     preprocessing = {"variant": prepared.variant, **prepared.params,
                      "derived_sha256": prepared.derived_sha256, "scale": prepared.scale}
+    if region.masks:
+        # A letakart területek (M9): a kísérlet így reprodukálható.
+        preprocessing["masked_regions"] = [list(m) for m in region.masks]
     flags: list[str] = []
     if prepared.pictographs:
         flags.append("pictographs")

@@ -73,7 +73,7 @@ contracts/         IPC és export JSON sémák
 docs/              architektúra, irányelvek, ADR-ek
 src/engine/        Python feldolgozómotor (fct_engine)
 src/desktop/       C# WPF felület (M7)
-profiles/          messenger layout profilok (M3-tól)
+profiles/          messenger layout profilok (Signal: M3, WhatsApp és Viber: M9)
 tests/             unit / integration / e2e tesztek, szintetikus fixture-ök
 benchmark/         mérési manifest, ground truth, jelentések (M8)
 scripts/           bootstrap, test, verify-offline
