@@ -4,6 +4,21 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M7 (2026-11-30)
+
+- IPC worker: `fct_engine/ipc/protocol.py` (boríték, verzió), `fct_engine/ipc/worker.py` (parancsok, háttérfeladat progress-szel és megszakítással, heartbeat); CLI `worker`; közös feldolgozási lánc: `fct_engine/process.py`.
+- C# megoldás (`src/desktop/FCT.sln`, NuGet nélkül):
+  - `FCT.Core`: IPC kliens, modellek, nézetmodellek;
+  - `FCT.UI`: `FCT.exe` WPF – képkocka a forrás-befoglalóval, videó, review szerkesztő, szerkezeti javítás, kötegelt jóváhagyás előnézettel, HU/EN, sötét/világos téma, arculat B1–B6;
+  - `FCT.Tests`: saját futtató; IPC, valódi worker, nézetmodellek, erőforrások, kontraszt, DPI, UI Automation smoke.
+- `tests/unit/test_ipc_worker.py`, `tests/desktop_fixture.py`; `docs/DESKTOP.md`; `contracts/ipc.schema.json` 1-es verzió.
+
+### Módosítva – M7
+
+- `cli/commands.py`: a `process` a közös `run_process`-t hívja. Az `export/snapshot.py` és a worker a `review/working_set.job_inputs` függvényt használja.
+- `scripts/test.ps1`: a .NET fordítás figyelmeztetés-mentes; a desktop tesztek a saját futtatóval futnak; a telemetria ki van kapcsolva.
+- `.gitignore`: csak a gyökér `/models/` mappa kizárt.
+
 ### Hozzáadva – M6 (2026-11-30)
 
 - Review műveleti API (`review/service.py`): `update`, `approve`, `add`, `merge`, `split`, `reorder`, `exclude`, `revert`, `history`, `list`; optimistic concurrency, egytranzakciós állapot + esemény + FTS + audit.

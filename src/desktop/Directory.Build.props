@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    FCT desktop – közös fordítási beállítások minden projektre.
+    - Nullable referencia-ellenőrzés és figyelmeztetés = hiba (minőségkapu).
+    - XML dokumentáció kötelező (CS1591 hiba): plan.md 13. szakasz szerint a
+      C# XML dokumentáció ellenőrzése a CI része.
+    - Determinisztikus fordítás, telemetria nélkül.
+  -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+    <Company>FCT</Company>
+    <Product>FCT – Forensic Chat Transcriber</Product>
+    <Version>0.7.0</Version>
+    <NeutralLanguage>hu-HU</NeutralLanguage>
+    <SatelliteResourceLanguages>hu;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

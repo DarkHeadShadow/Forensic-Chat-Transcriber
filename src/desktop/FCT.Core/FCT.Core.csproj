@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    FCT.Core – platformfüggetlen réteg: IPC kliens a Python workerhez,
+    adatmodellek és MVVM nézetmodellek. WPF-függőség nélkül, így a
+    nézetmodellek a felület nélkül is tesztelhetők.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>FCT.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FCT.Tests" />
+  </ItemGroup>
+</Project>

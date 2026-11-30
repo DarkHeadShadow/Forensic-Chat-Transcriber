@@ -8,7 +8,8 @@
       - A .venv-ben pytest, ruff és mypy fut. Az M1-től a tesztek pytestet
         igényelnek, ezért .venv nélkül a szkript 4-es kóddal leáll (nem
         futtat részleges tesztkészletet sikerként).
-      - A desktop (.NET) teszt csak akkor fut, ha az FCT.sln létezik (M7-től).
+      - A desktop (.NET): fordítás figyelmeztetés-mentesen, majd a saját
+        tesztfuttató (FCT.Tests.exe), ha az FCT.sln létezik (M7-től).
     Kimenet:    0, ha minden futtatott lépés sikeres; különben az első hibás
                 lépés kilépési kódja. A kihagyott lépéseket kiírja – nem
                 jelenti sikeresnek azt, ami nem futott (plan.md 1. szakasz).
@@ -68,8 +69,15 @@ Invoke-Step "mypy" $VenvPython @("-m", "mypy", "src/engine/fct_engine")
 # .NET ellenőrzések csak a megoldásfájl megléte esetén (M7-től).
 $Solution = Join-Path $RepoRoot "src\desktop\FCT.sln"
 if (Test-Path $Solution) {
-    Invoke-Step "dotnet build" "dotnet" @("build", $Solution)
-    Invoke-Step "dotnet test" "dotnet" @("test", $Solution, "--no-build")
+    # Telemetria tiltva (plan.md: nincs telemetria); a NuGet.config minden
+    # csomagforrást töröl, így a fordítás hálózat nélkül fut.
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+    $env:DOTNET_NOLOGO = "1"
+    Invoke-Step "dotnet build" "dotnet" @("build", $Solution, "-warnaserror")
+    # Saját tesztfuttató (NuGet tesztkeretrendszer nélkül): 0 = minden sikeres.
+    # Benne: IPC, valódi worker, nézetmodellek, HU/EN, arculat, UI Automation smoke.
+    $DesktopTests = Join-Path $RepoRoot "src\desktop\FCT.Tests\bin\Debug\net10.0-windows\FCT.Tests.exe"
+    Invoke-Step "desktop tesztek" $DesktopTests @()
 } else {
     $Skipped += "dotnet build/test (FCT.sln még nem létezik – M7)"
 }

@@ -8,7 +8,10 @@ Felelősség:
     Üzenetboríték (``schema_version``, ``request_id``, ``job_id``, ``type``,
     ``payload``) validálása, sémaverzió-ütközés esetén leállás.
 
+Modulok:
+    ``protocol`` (boríték, verzió), ``worker`` (parancsok, háttérfeladatok,
+    heartbeat). Leírás: docs/DESKTOP.md.
+
 Korlátozások:
-    M0: csak helyfoglaló, implementáció M7-ben. Hálózati port nem nyitható;
-    chat szöveg nem kerülhet a diagnosztikai logba.
+    Hálózati port nem nyitható; chat szöveg nem kerülhet a diagnosztikai logba.
 """

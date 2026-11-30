@@ -1,0 +1,452 @@
+<!--
+  FCT – főablak (plan.md 7. és 15. szakasz).
+  Elrendezés: bal oldalt ügy/bizonyítékok és feladatok; középen a pontos
+  képkocka a forrás-befoglalóval (és a videó); jobb oldalt az üzenetek és a
+  review szerkesztő (nyers OCR mellett a szerkeszthető munkaváltozat).
+  Arculat: fejléc a jóváhagyott logóval világos panelen (B3, B4); ablakikon a
+  közös stílusból (B2); színek a témából (B5). AutomationId-k a smoke teszthez.
+-->
+<Window x:Class="FCT.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="clr-namespace:FCT.UI.Services"
+        Style="{StaticResource Fct.Window}"
+        Title="{Binding Title}" Width="1500" Height="920" MinWidth="1100" MinHeight="680"
+        AutomationProperties.AutomationId="MainWindow">
+    <Window.Resources>
+        <svc:PathToImageConverter x:Key="PathToImage" />
+        <svc:IndexConverter x:Key="Index" />
+        <svc:NullToVisibilityConverter x:Key="NullToVisibility" />
+        <svc:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+        <KeyBinding Key="Down" Modifiers="Alt" Command="{Binding NextReviewCommand}" />
+        <KeyBinding Key="Up" Modifiers="Alt" Command="{Binding PrevReviewCommand}" />
+        <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding NextFrameCommand}" />
+        <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding PrevFrameCommand}" />
+    </Window.InputBindings>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="{DynamicResource Str.Menu.Case}" AutomationProperties.AutomationId="CaseMenu">
+                <MenuItem Header="{DynamicResource Str.OpenCase}" Command="{Binding OpenCaseCommand}" />
+                <MenuItem Header="{DynamicResource Str.CreateCase}" Command="{Binding CreateCaseCommand}" />
+                <MenuItem Header="{DynamicResource Str.AddEvidence}" Command="{Binding AddEvidenceCommand}" />
+                <Separator />
+                <MenuItem Header="{DynamicResource Str.Exit}" Click="OnExit" />
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Str.Language}" AutomationProperties.AutomationId="LanguageMenu">
+                <MenuItem Header="{DynamicResource Str.Lang.hu}" Command="{Binding SetLanguageCommand}" CommandParameter="hu"
+                          AutomationProperties.AutomationId="LangHu" />
+                <MenuItem Header="{DynamicResource Str.Lang.en}" Command="{Binding SetLanguageCommand}" CommandParameter="en"
+                          AutomationProperties.AutomationId="LangEn" />
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Str.Theme}">
+                <MenuItem Header="{DynamicResource Str.Theme.dark}" Command="{Binding SetThemeCommand}" CommandParameter="dark" />
+                <MenuItem Header="{DynamicResource Str.Theme.light}" Command="{Binding SetThemeCommand}" CommandParameter="light" />
+            </MenuItem>
+            <MenuItem Header="{DynamicResource Str.About}" Click="OnAbout" AutomationProperties.AutomationId="AboutMenu" />
+        </Menu>
+
+        <!-- A worker összeomlása: feltűnő sáv és újraindítás. -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Fct.Brush.Status.Error}" Padding="8,4"
+                Visibility="{Binding ErrorBanner, Converter={StaticResource NullToVisibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Str.RestartWorker}"
+                        Command="{Binding RestartWorkerCommand}" AutomationProperties.AutomationId="RestartWorker" />
+                <TextBlock Text="{Binding ErrorBanner}" Foreground="{DynamicResource Fct.Brush.BadgeText}" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.AutomationId="ErrorBanner" />
+            </DockPanel>
+        </Border>
+
+        <StatusBar DockPanel.Dock="Bottom" Background="{DynamicResource Fct.Brush.Panel}">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}" AutomationProperties.AutomationId="StatusText" />
+            </StatusBarItem>
+            <StatusBarItem Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <ProgressBar IsIndeterminate="True" Width="80" Height="12" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding JobText}" AutomationProperties.AutomationId="JobText" />
+                </StackPanel>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right"
+                           Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{DynamicResource Str.Unsaved.Indicator}" Foreground="{DynamicResource Fct.Brush.WarnText}"
+                           AutomationProperties.AutomationId="UnsavedIndicator" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" MinWidth="200" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="480" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ===== Bal oldal: arculati fejléc, bizonyítékok, feladatok, export ===== -->
+            <DockPanel Grid.Column="0">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource Fct.Brush.LogoPanel}" CornerRadius="6"
+                        Margin="6" Padding="8">
+                    <Image Source="pack://application:,,,/FCT;component/Assets/FCT-logo-600.png" Stretch="Uniform" Height="72"
+                           RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.AutomationId="HeaderLogo" />
+                </Border>
+                <StackPanel DockPanel.Dock="Bottom" Margin="6">
+                    <GroupBox Header="{DynamicResource Str.Process}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str.Profile}" />
+                            <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}" />
+                            <TextBlock Text="{DynamicResource Str.OcrLanguages}" Margin="0,4,0,0" />
+                            <TextBox Text="{Binding OcrLanguages, UpdateSourceTrigger=PropertyChanged}" />
+                            <WrapPanel Margin="0,4,0,0">
+                                <Button Content="{DynamicResource Str.Process}" Command="{Binding ProcessCommand}"
+                                        AutomationProperties.AutomationId="ProcessButton" />
+                                <Button Content="{DynamicResource Str.Cancel}" Command="{Binding CancelJobCommand}"
+                                        AutomationProperties.AutomationId="CancelJobButton" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </GroupBox>
+                    <GroupBox Header="{DynamicResource Str.Export}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Str.ExportFormat}" />
+                            <ComboBox ItemsSource="{Binding ExportFormats}" SelectedItem="{Binding ExportFormat}"
+                                      AutomationProperties.AutomationId="ExportFormat" />
+                            <TextBlock Text="{DynamicResource Str.ExportVariant}" Margin="0,4,0,0" />
+                            <ComboBox ItemsSource="{Binding ExportVariants}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding ExportVariant}" />
+                            <Button Content="{DynamicResource Str.Export}" Command="{Binding ExportCommand}" Margin="0,4,0,0"
+                                    AutomationProperties.AutomationId="ExportButton" />
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+                <GroupBox Header="{DynamicResource Str.Evidence}" Margin="6,0">
+                    <DockPanel>
+                        <WrapPanel DockPanel.Dock="Bottom">
+                            <Button Content="{DynamicResource Str.AddEvidence}" Command="{Binding AddEvidenceCommand}" />
+                            <Button Content="{DynamicResource Str.Refresh}" Command="{Binding RefreshCommand}" />
+                        </WrapPanel>
+                        <ListBox ItemsSource="{Binding Evidence}" SelectedItem="{Binding SelectedEvidence}"
+                                 AutomationProperties.AutomationId="EvidenceList">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Integrity}" Foreground="{DynamicResource Fct.Brush.TextMuted}" FontSize="11" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </GroupBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource Fct.Brush.Border}" />
+
+            <!-- ===== Közép: pontos képkocka + befoglaló, videó ===== -->
+            <TabControl Grid.Column="2" Margin="4" x:Name="CenterTabs">
+                <TabItem Header="{DynamicResource Str.Tab.Frame}" AutomationProperties.AutomationId="FrameTab">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="4">
+                            <Button DockPanel.Dock="Left" Content="{DynamicResource Str.PrevFrame}" Command="{Binding PrevFrameCommand}"
+                                    AutomationProperties.AutomationId="PrevFrameButton" />
+                            <Button DockPanel.Dock="Left" Content="{DynamicResource Str.NextFrame}" Command="{Binding NextFrameCommand}"
+                                    AutomationProperties.AutomationId="NextFrameButton" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock Text="{DynamicResource Str.Zoom}" VerticalAlignment="Center" Margin="6,0" />
+                                <Slider Minimum="0.25" Maximum="4" Value="{Binding Zoom}" Width="120" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center" Margin="8,0">
+                                <TextBlock Text="{Binding FrameLabel}" AutomationProperties.AutomationId="FrameLabel" />
+                                <TextBlock Text="{Binding OverlayLabel}" Foreground="{DynamicResource Fct.Brush.AccentText}"
+                                           Visibility="{Binding OverlayLabel, Converter={StaticResource NullToVisibility}}"
+                                           AutomationProperties.AutomationId="OverlayLabel" />
+                            </StackPanel>
+                        </DockPanel>
+                        <!-- Hiányzó üzenet felvétele kézzel kijelölt téglalap forrással. -->
+                        <Border DockPanel.Dock="Bottom" Style="{StaticResource Fct.Panel}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Str.DraftHint}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                <Button DockPanel.Dock="Right" Content="{DynamicResource Str.AddMessageButton}"
+                                        Command="{Binding AddMessageCommand}" AutomationProperties.AutomationId="AddMessageButton" />
+                                <ComboBox DockPanel.Dock="Right" MinWidth="100" ItemsSource="{Binding DirectionOptions}"
+                                          SelectedValuePath="Value" DisplayMemberPath="Label"
+                                          SelectedValue="{Binding NewMessageDirection}" />
+                                <TextBox Text="{Binding NewMessageText, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="{DynamicResource Str.NewMessageText}" AutomationProperties.AutomationId="NewMessageText" />
+                            </DockPanel>
+                        </Border>
+                        <ScrollViewer x:Name="FrameScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                      Background="{DynamicResource Fct.Brush.Background}">
+                            <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Background="Transparent"
+                                  MouseLeftButtonDown="OnFrameMouseDown" MouseMove="OnFrameMouseMove"
+                                  MouseLeftButtonUp="OnFrameMouseUp">
+                                <Grid.LayoutTransform>
+                                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                                </Grid.LayoutTransform>
+                                <Image x:Name="FrameImage" Source="{Binding CurrentFrame.FramePath, Converter={StaticResource PathToImage}}"
+                                       Stretch="None" AutomationProperties.AutomationId="FrameImage" />
+                                <Canvas>
+                                    <Rectangle Stroke="{DynamicResource Fct.Brush.Overlay}" StrokeThickness="4"
+                                               Visibility="{Binding Overlay, Converter={StaticResource NullToVisibility}}"
+                                               Canvas.Left="{Binding Overlay, Converter={StaticResource Index}, ConverterParameter=0}"
+                                               Canvas.Top="{Binding Overlay, Converter={StaticResource Index}, ConverterParameter=1}"
+                                               Width="{Binding Overlay, Converter={StaticResource Index}, ConverterParameter=2}"
+                                               Height="{Binding Overlay, Converter={StaticResource Index}, ConverterParameter=3}"
+                                               AutomationProperties.AutomationId="SourceOverlay" />
+                                    <!-- Kijelölés alatt álló téglalap (hiányzó üzenet forrása). -->
+                                    <Rectangle Stroke="{DynamicResource Fct.Brush.Status.NeedsReview}" StrokeThickness="3"
+                                               StrokeDashArray="3 2"
+                                               Visibility="{Binding DraftBbox, Converter={StaticResource NullToVisibility}}"
+                                               Canvas.Left="{Binding DraftBbox, Converter={StaticResource Index}, ConverterParameter=0}"
+                                               Canvas.Top="{Binding DraftBbox, Converter={StaticResource Index}, ConverterParameter=1}"
+                                               Width="{Binding DraftBbox, Converter={StaticResource Index}, ConverterParameter=2}"
+                                               Height="{Binding DraftBbox, Converter={StaticResource Index}, ConverterParameter=3}"
+                                               AutomationProperties.AutomationId="DraftOverlay" />
+                                </Canvas>
+                            </Grid>
+                        </ScrollViewer>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="{DynamicResource Str.Tab.Video}" AutomationProperties.AutomationId="VideoTab">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4">
+                            <Button Content="{DynamicResource Str.Play}" Click="OnPlay" />
+                            <Button Content="{DynamicResource Str.Pause}" Click="OnPause" />
+                            <TextBlock x:Name="VideoPosition" VerticalAlignment="Center" Margin="8,0"
+                                       AutomationProperties.AutomationId="VideoPosition" />
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource Str.VideoNote}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Fct.Brush.TextMuted}" Margin="4" />
+                        <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Stop" ScrubbingEnabled="True"
+                                      Source="{Binding MediaPath}" Stretch="Uniform" />
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+
+            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="{DynamicResource Fct.Brush.Border}" />
+
+            <!-- ===== Jobb oldal: üzenetek és review ===== -->
+            <Grid Grid.Column="4" Margin="4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" MinHeight="160" />
+                    <RowDefinition Height="5" />
+                    <RowDefinition Height="1.3*" MinHeight="260" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1.4*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                            <TextBlock Text="{DynamicResource Str.Filter.Status}" />
+                            <ComboBox ItemsSource="{Binding StatusFilters}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding StatusFilter}" AutomationProperties.AutomationId="StatusFilter" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,4,0">
+                            <TextBlock Text="{DynamicResource Str.Filter.Direction}" />
+                            <ComboBox ItemsSource="{Binding DirectionFilters}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding DirectionFilter}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="{DynamicResource Str.Filter.Text}" />
+                            <TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.AutomationId="TextFilter" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                            <TextBlock Text="{DynamicResource Str.Filter.DateFrom}" />
+                            <TextBox Text="{Binding DateFrom, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{DynamicResource Str.Filter.DateTo}" />
+                            <TextBox Text="{Binding DateTo, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding CountersText}" Margin="0,4" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Fct.Brush.TextMuted}" AutomationProperties.AutomationId="Counters" />
+                    <WrapPanel>
+                        <Button Content="{DynamicResource Str.PrevReview}" Command="{Binding PrevReviewCommand}"
+                                AutomationProperties.AutomationId="PrevReviewButton" />
+                        <Button Content="{DynamicResource Str.NextReview}" Command="{Binding NextReviewCommand}"
+                                AutomationProperties.AutomationId="NextReviewButton" />
+                        <Button Content="{DynamicResource Str.BatchApprove}" Command="{Binding BatchApproveCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=MessageList}"
+                                AutomationProperties.AutomationId="BatchApproveButton" />
+                    </WrapPanel>
+                    <!-- Szerkezeti javítás (plan.md 15.): összevonás, szétválasztás, átsorolás. -->
+                    <WrapPanel>
+                        <Button Content="{DynamicResource Str.Merge}" Command="{Binding MergeCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=MessageList}"
+                                ToolTip="{DynamicResource Str.MergeNeedsTwo}" AutomationProperties.AutomationId="MergeButton" />
+                        <Button Content="{DynamicResource Str.Split}" Command="{Binding SplitCommand}"
+                                ToolTip="{DynamicResource Str.SplitHint}" AutomationProperties.AutomationId="SplitButton" />
+                        <Button Content="{DynamicResource Str.MoveUp}" Command="{Binding MoveUpCommand}"
+                                AutomationProperties.AutomationId="MoveUpButton" />
+                        <Button Content="{DynamicResource Str.MoveDown}" Command="{Binding MoveDownCommand}"
+                                AutomationProperties.AutomationId="MoveDownButton" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <ListBox Grid.Row="1" x:Name="MessageList" ItemsSource="{Binding Messages}"
+                         SelectedItem="{Binding SelectedMessage}" SelectionMode="Extended"
+                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True" AutomationProperties.AutomationId="MessageList">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="Bubble" CornerRadius="8" Padding="8,4" Margin="2" MaxWidth="400" BorderThickness="1"
+                                    BorderBrush="{DynamicResource Fct.Brush.Border}" Background="{DynamicResource Fct.Brush.BubbleIn}"
+                                    HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource Fct.Brush.Text}"
+                                    AutomationProperties.Name="{Binding DisplayText}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource Fct.StatusBadge}">
+                                            <TextBlock Foreground="{DynamicResource Fct.Brush.BadgeText}" FontSize="11" FontWeight="SemiBold">
+                                                <Run Text="{Binding StatusIcon, Mode=OneWay}" />
+                                                <Run Text="{Binding StatusLabel, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </Border>
+                                        <TextBlock Text="{Binding Position}" FontSize="11" Margin="6,0"
+                                                   Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                        <TextBlock Text="{Binding TimeLabel}" FontSize="11"
+                                                   Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding SenderLabel}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Fct.Brush.AccentText}" />
+                                    <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding FlagsLabel}" FontSize="11" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Fct.Brush.WarnText}"
+                                               Visibility="{Binding FlagsLabel, Converter={StaticResource NullToVisibility}}" />
+                                </StackPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsOutgoing}" Value="True">
+                                    <Setter Property="HorizontalAlignment" Value="Right" TargetName="Bubble" />
+                                    <Setter Property="Background" Value="{DynamicResource Fct.Brush.BubbleOut}" TargetName="Bubble" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="{DynamicResource Fct.Brush.Border}" />
+
+                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" DataContext="{Binding Editor}"
+                              Visibility="{Binding Converter={StaticResource NullToVisibility}}">
+                    <StackPanel Margin="2">
+                        <TextBlock Text="{DynamicResource Str.NotCurrent}" Foreground="{DynamicResource Fct.Brush.ErrorText}"
+                                   Visibility="{Binding IsCurrent, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <TextBlock Margin="0,2">
+                            <Run Text="{DynamicResource Str.Revision}" />
+                            <Run Text="{Binding Revision, Mode=OneWay}" AutomationProperties.AutomationId="EditorRevision" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding Status, Mode=OneWay}" />
+                        </TextBlock>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                <TextBlock Text="{DynamicResource Str.OcrRaw}" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                <TextBox Text="{Binding OcrText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                         MinHeight="70" AutomationProperties.AutomationId="OcrText" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{DynamicResource Str.WorkingText}" />
+                                <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                                         TextWrapping="Wrap" MinHeight="70" SpellCheck.IsEnabled="False"
+                                         AutomationProperties.AutomationId="WorkingText" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                <TextBlock Text="{DynamicResource Str.Sender}" />
+                                <TextBox Text="{Binding Sender, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.AutomationId="SenderText" />
+                                <CheckBox Content="{DynamicResource Str.SenderUnknown}" IsChecked="{Binding SenderUnknown}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,4,0" MinWidth="110">
+                                <TextBlock Text="{DynamicResource Str.Direction}" />
+                                <ComboBox ItemsSource="{Binding DataContext.DirectionOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding Direction}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{DynamicResource Str.Time}" />
+                                <TextBox Text="{Binding TimestampRaw, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Content="{DynamicResource Str.TimeUnknown}" IsChecked="{Binding TimeUnknown}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{DynamicResource Str.Reason}" Margin="0,4,0,0" />
+                        <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="ReasonText" />
+                        <WrapPanel Margin="0,4">
+                            <Button Content="{DynamicResource Str.Save}" Command="{Binding DataContext.SaveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.AutomationId="SaveButton" />
+                            <Button Content="{DynamicResource Str.Discard}" Command="{Binding DataContext.DiscardCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <Button Content="{DynamicResource Str.Approve}" Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    AutomationProperties.AutomationId="ApproveButton" />
+                            <Button Content="{DynamicResource Str.Exclude}" Command="{Binding DataContext.ExcludeCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <Button Content="{DynamicResource Str.Revert}" Command="{Binding DataContext.RevertCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </WrapPanel>
+                        <GroupBox Header="{DynamicResource Str.Sources}">
+                            <StackPanel>
+                                <ListBox ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" MaxHeight="110"
+                                         AutomationProperties.AutomationId="SourceList">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock>
+                                                <Run Text="#" /><Run Text="{Binding DecodeIndex, Mode=OneWay}" />
+                                                <Run Text="{Binding Role, Mode=OneWay}" />
+                                                <Run Text="{Binding OcrEngine, Mode=OneWay}" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Button Content="{DynamicResource Str.JumpToSource}" HorizontalAlignment="Left"
+                                        Command="{Binding DataContext.JumpToSourceCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding SelectedSource}" AutomationProperties.AutomationId="JumpToSourceButton" />
+                                <TextBlock Text="{DynamicResource Str.Crop}" Margin="0,4,0,0" />
+                                <Image Source="{Binding SelectedSource.CropPath, Converter={StaticResource PathToImage}}"
+                                       Stretch="Uniform" MaxHeight="160" HorizontalAlignment="Left"
+                                       AutomationProperties.AutomationId="CropImage" />
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="{DynamicResource Str.History}">
+                            <ItemsControl ItemsSource="{Binding History}" AutomationProperties.AutomationId="HistoryList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock TextWrapping="Wrap" FontSize="11" Margin="0,1">
+                                            <Run Text="{Binding RevisionAfter, Mode=OneWay}" />
+                                            <Run Text="{Binding EventType, Mode=OneWay}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding Field, Mode=OneWay}" />
+                                            <Run Text="{Binding Examiner, Mode=OneWay}" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                            <Run Text="{Binding CreatedUtc, Mode=OneWay}" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                            <LineBreak />
+                                            <Run Text="{Binding Reason, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

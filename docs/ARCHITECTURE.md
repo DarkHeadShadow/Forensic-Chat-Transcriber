@@ -33,7 +33,7 @@
 | `reconstruction` | szekvenciaillesztés, partial merge, gaps | M5 |
 | `review` | kézi javítás műveleti API, munkaváltozat, javítás-átvitel, keresés | M6 |
 | `export` | JSON/CSV/TXT/HTML, manifest | M6 |
-| `ipc` | JSON Lines worker protokoll | M7 |
+| `ipc` | JSON Lines worker protokoll és kiszolgáló | M7 |
 
 ## Működő elemek (M0–M1)
 
@@ -113,6 +113,17 @@ Részletek, példák és határesetek: [RECONSTRUCTION.md](RECONSTRUCTION.md).
 - **Keresés** (`review/search.py`): FTS5, ékezethűen és ékezet nélkül, operátor-injekció ellen védve.
 - **Export** (`export/`): pillanatkép egy olvasási tranzakcióban, integritás-ellenőrzéssel → JSON/CSV/TXT/HTML → SHA-256 manifest → `exports` napló + audit. Részletek: [EXPORT.md](EXPORT.md).
 - CLI: `review …`, `search`, `export`, `verify-export`. Migráció: `0006_review.sql`.
+
+## M7: Grafikus felület és IPC
+
+- **Python worker** (`ipc/worker.py`): a GUI háttérfolyamata, az ügyadatbázis egyetlen írója. JSON Lines a stdin/stdout-on (ADR 0001), háttérfeladat progress-szel és megszakítással, heartbeat. A feldolgozási lánc közös a CLI-vel (`process.py`).
+- **C#** (`src/desktop/FCT.sln`, NuGet nélkül):
+  - `FCT.Core`: IPC kliens, nézetmodellek, platformfüggetlen;
+  - `FCT.UI`: WPF `FCT.exe`;
+  - `FCT.Tests`: saját futtató, UI Automation smoke teszttel.
+- A GUI SQL-t nem futtat. Fájlt csak olvasásra nyit meg (képkocka, kivágás, videó), zárolás nélkül.
+
+Részletek: [DESKTOP.md](DESKTOP.md).
 
 ## Ügyadatbázis
 

@@ -43,7 +43,7 @@ from pathlib import Path
 
 from fct_engine.errors import InputError, IntegrityError
 from fct_engine.review.service import original_values
-from fct_engine.review.working_set import APPROVED_STATUSES, message_source_ids
+from fct_engine.review.working_set import APPROVED_STATUSES, job_inputs, message_source_ids
 from fct_engine.storage.case import CaseHandle
 
 #: A JSON export sémaverziója (contracts/export.schema.json).
@@ -128,15 +128,6 @@ def _verify_file(case: CaseHandle, relpath: str | None, sha256: str | None, kind
                              "Módosult forrásfájl (hash-eltérés); az export megtagadva.",
                              {"object_id": object_id, "relpath": relpath})
     cache[relpath] = True
-
-
-def _job_inputs(conn: sqlite3.Connection, recon_job_id: str) -> dict[str, str]:
-    """A rekonstrukció bemeneti feladatai a ``process_start`` audit eseményből."""
-    row = conn.execute("SELECT details_json FROM audit_events WHERE action = 'process_start' "
-                       "AND object_id = ? ORDER BY seq LIMIT 1", (recon_job_id,)).fetchone()
-    details = json.loads(row[0]) if row is not None else {}
-    return {k: str(details[k]) for k in ("frames_job_id", "layout_job_id", "ocr_job_id")
-            if details.get(k)}
 
 
 def _sources(case: CaseHandle, message_id: str, ocr_job_id: str | None, output_dir: Path,
@@ -267,7 +258,7 @@ def _build(case: CaseHandle, variant: str, output_dir: Path, evidence_ids: list[
             partial.append(f"no_reconstruction:{ev['evidence_id']}")
             continue
         recon_job = str(active[0])
-        inputs = _job_inputs(conn, recon_job)
+        inputs = job_inputs(conn, recon_job)
         for job_id in [*inputs.values(), recon_job]:
             job = conn.execute("SELECT job_id, kind, status, pipeline_id, config_sha256, "
                                "model_sha256, finished_utc FROM jobs WHERE job_id = ?",

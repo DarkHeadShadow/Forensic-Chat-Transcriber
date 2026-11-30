@@ -14,7 +14,7 @@ Korlátozások:
     Implementált parancsok: ``doctor`` (M0), ``case init``, ``ingest``,
     ``verify`` (M1), ``process`` (M2 képkocka + M3 layout + M4 OCR +
     M5 rekonstrukció), ``review …``, ``search``, ``export``,
-    ``verify-export`` (M6).
+    ``verify-export`` (M6), ``worker`` (M7, a GUI IPC háttérfolyamata).
     A hibákat itt, a CLI határán fordítjuk kilépési kóddá; csak ismert,
     konkrét kivételtípusokat kezelünk (nincs vak ``except Exception``).
 """
@@ -125,6 +125,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     _add_review(sub)
     _add_search_export(sub)
+
+    # M7: a GUI háttérfolyamata (JSON Lines a stdin/stdout-on; ADR 0001).
+    p_worker = sub.add_parser("worker", help="IPC worker a grafikus felülethez (JSON Lines).")
+    p_worker.add_argument("--case-dir", help="Induláskor megnyitandó ügy.")
+    p_worker.add_argument("--examiner", help="Vizsgálóazonosító (alapértelmezés: OS felhasználó).")
+    p_worker.add_argument("--heartbeat", type=float, default=5.0,
+                          help="Heartbeat gyakorisága másodpercben (0 = nincs).")
+    p_worker.set_defaults(handler=commands.cmd_worker)
     return parser
 
 

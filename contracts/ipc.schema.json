@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:fct:contracts:ipc:1",
-  "$comment": "FCT IPC üzenetboríték – TERVEZET (M0). C# GUI <-> Python worker, UTF-8 JSON Lines a stdin/stdout-on, soronként egy üzenet. A stderr kizárólag diagnosztika, chat szöveg nélkül. Eltérő schema_version esetén mindkét fél leáll (plan.md 3. szakasz, docs/adr/0001-ipc.md). A payload típusonkénti sémája az M7-ben kerül kidolgozásra.",
+  "$comment": "FCT IPC üzenetboríték – 1-es verzió (M7, megvalósítva). C# GUI <-> Python worker, UTF-8 JSON Lines a stdin/stdout-on, soronként egy üzenet. A stderr kizárólag diagnosztika, chat szöveg nélkül. Eltérő schema_version esetén mindkét fél leáll (plan.md 3. szakasz, docs/adr/0001-ipc.md). A parancsok (start payload.command) és a payloadok leírása: docs/DESKTOP.md 2. szakasz; a review payloadok a fct_engine.review.service paraméterei (docs/REVIEW.md).",
   "title": "FCT IPC envelope",
   "type": "object",
   "additionalProperties": false,
@@ -13,9 +13,8 @@
       "const": 1
     },
     "request_id": {
-      "$comment": "A kérés UUID-ja; a válaszok és progress üzenetek ezzel hivatkoznak vissza.",
-      "type": "string",
-      "format": "uuid"
+      "$comment": "A kérés azonosítója; a válaszok és progress üzenetek ezzel hivatkoznak vissza. Üres csak spontán üzenetben lehet (heartbeat, olvashatatlan sorra adott hiba).",
+      "type": "string"
     },
     "job_id": {
       "$comment": "A feladat UUID-ja; feladathoz nem kötött üzenetnél (pl. heartbeat) null.",
@@ -44,7 +43,7 @@
       ]
     },
     "payload": {
-      "$comment": "Típusfüggő tartalom; M0-ban még nem specifikált.",
+      "$comment": "Típusfüggő tartalom (docs/DESKTOP.md). Háttérfeladat végeredményében final: true.",
       "type": "object"
     }
   }

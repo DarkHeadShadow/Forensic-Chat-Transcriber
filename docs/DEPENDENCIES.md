@@ -9,7 +9,7 @@
 | Python | 3.13.15, workspace `.venv` | A terv 3.12-t jelölt; a gépen nincs, a 3.13 jóváhagyva. |
 | Fejlesztői csomagok | `src/engine/requirements-dev.lock` | pytest 9.2.0, ruff 0.17.6, mypy 2.4.1, **Pillow 13.0.0** (MIT-CMU; M4: TrueType, magyar ékezetes tesztszöveg) és függőségeik; csak a `.venv`-ben. |
 | PaddleOCR-környezet | `src/engine/requirements-paddle.lock`, külön `.venv-paddle` | Python 3.13.15, PaddleOCR 3.7.0, PaddlePaddle 3.3.1; CPU, kizárólag helyi modellekkel. Az OpenCV-függőségütközés miatt nem telepíthető a fő `.venv`-be. |
-| .NET SDK | 10.0.404 | M7-től használjuk. |
+| .NET SDK | 10.0.404 | M7-től használjuk (WPF, net10.0-windows). **NuGet csomag nincs**: a `src/desktop/NuGet.config` minden forrást töröl, a fordítás hálózat nélkül fut; a CLI telemetriát a `scripts/test.ps1` kikapcsolja (`DOTNET_CLI_TELEMETRY_OPTOUT=1`). |
 | FFmpeg / ffprobe | 9.0.2 essentials build (gyan.dev), winget `Gyan.FFmpeg.Essentials`, felhasználói hatókör | A winget a telepítő hash-ét ellenőrizte. **Licenc: GPL-3.0** – lásd lent. |
 | Tesseract | 5.5.3.20260724, `C:\Program Files\Tesseract-OCR\` | Előzetesen telepítve; nincs a PATH-on, a `doctor` és az `FCT_TESSERACT` kezeli. |
 | Tesseract nyelvi adatok | `models/tessdata/` (Gitből kizárva), `FCT_TESSDATA` | A rendszermappa írása admin jogot igényelne, ezt a terv tiltja. |

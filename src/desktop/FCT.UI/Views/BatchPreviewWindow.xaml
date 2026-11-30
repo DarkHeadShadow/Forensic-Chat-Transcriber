@@ -1,0 +1,21 @@
+<!--
+  FCT – kötegelt művelet előnézete (plan.md 15.: kötegelt javítás csak
+  előnézettel, kijelölt rekordokon, explicit jóváhagyással). Az alapértelmezett
+  gomb a Mégse, hogy egy véletlen Enter ne hagyjon jóvá.
+-->
+<Window x:Class="FCT.UI.Views.BatchPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource Fct.Window}" Width="640" Height="460" WindowStartupLocation="CenterOwner"
+        AutomationProperties.AutomationId="BatchPreviewWindow">
+    <DockPanel Margin="12">
+        <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Str.Batch.Intro}" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="{DynamicResource Str.Batch.Confirm}" Click="OnConfirm"
+                    AutomationProperties.AutomationId="BatchConfirm" />
+            <Button Content="{DynamicResource Str.Cancel}" IsCancel="True" IsDefault="True"
+                    AutomationProperties.AutomationId="BatchCancel" />
+        </StackPanel>
+        <ListBox x:Name="Lines" />
+    </DockPanel>
+</Window>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    FCT.UI – WPF felület (FCT.exe).
+    Arculat (docs/BRANDING.md):
+      B1 – ApplicationIcon = assets\icons\FCT.ico; a logó és az ikon erőforrásként
+           LINKELVE az assets mappából (másolat nélkül, az eredeti nem módosul).
+      B3 – indítókép a jóváhagyott logóval: App.OnStartup jeleníti meg a beágyazott
+           erőforrásból (a linkelt SplashScreen build-elem nem találja a fájlt –
+           a smoke teszt mutatta ki).
+    DPI: app.manifest PerMonitorV2 (B6).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>FCT</AssemblyName>
+    <RootNamespace>FCT.UI</RootNamespace>
+    <ApplicationIcon>..\..\..\assets\icons\FCT.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FCT.Core\FCT.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\..\assets\icons\FCT.ico" Link="Assets\FCT.ico" />
+    <Resource Include="..\..\..\assets\logos\FCT-logo-600.png" Link="Assets\FCT-logo-600.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FCT.Tests" />
+  </ItemGroup>
+</Project>

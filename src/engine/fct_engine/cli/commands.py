@@ -23,22 +23,14 @@ import json
 import sys
 import time
 from collections.abc import Callable
-from dataclasses import replace
 from pathlib import Path
 
 from fct_engine.cli.exit_codes import ExitCode
 from fct_engine.evidence.ingest import ingest_file
 from fct_engine.evidence.probe import default_prober
 from fct_engine.evidence.verify import verify_case
-from fct_engine.layout.pipeline import run_layout_job
-from fct_engine.ocr.engine import OcrEngine
-from fct_engine.ocr.paddle_engine import create_paddle_engine
-from fct_engine.ocr.pipeline import run_ocr_job
-from fct_engine.ocr.tesseract import create_tesseract_engine
-from fct_engine.profile import load_profile
-from fct_engine.reconstruction.pipeline import run_reconstruct_job
+from fct_engine.process import run_process
 from fct_engine.storage.case import init_case, open_case
-from fct_engine.video.pipeline import run_frame_job
 
 
 def resolve_examiner(value: str | None) -> str:
@@ -138,7 +130,7 @@ def _make_progress_printer() -> Callable[[int, int], None]:
 
 
 def cmd_process(args: argparse.Namespace) -> ExitCode:
-    """``process``: képkocka-feldolgozás (M2), layout-elemzés (M3) és OCR (M4).
+    """``process``: képkocka (M2), layout (M3), OCR (M4) és rekonstrukció (M5).
 
     Args:
         args: Feldolgozott argumentumok (``case_dir``, ``evidence_id``,
@@ -151,45 +143,21 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
         vagy ha egyes képkockák felülete a profilnak nem felelt meg.
     """
     examiner = resolve_examiner(args.examiner)
-    profile = load_profile(args.profile)
+    printer = _make_progress_printer()
+
+    def progress(stage: str, first: int, second: int) -> None:
+        """Csak a képkocka-lépés haladását írjuk ki (a többi rövid)."""
+        if stage == "frames":
+            printer(first, second)
+
     with open_case(Path(args.case_dir), examiner=examiner) as case:
-        result = run_frame_job(
-            case,
-            args.evidence_id,
-            examiner=examiner,
-            config=profile.selection,
-            profile=args.profile,
-            resume=args.resume,
-            stream_index=args.stream_index,
-            progress=_make_progress_printer(),
-        )
-        # M3: layout-lépés a kész képkocka-feladat kimenetén.
-        layout = run_layout_job(
-            case, args.evidence_id, result.job_id, examiner=examiner, profile=profile,
-            resume=args.resume,
-        )
-        # M4: OCR a layout buborék-alrégióin (a --lang felülírja a profilt).
-        settings = profile.ocr
-        if args.lang:
-            settings = settings.with_languages(args.lang.replace(",", "+"))
-        # A parancssori motorválasztás felülírhatja a profilt. Ilyenkor a
-        # másik motorhoz tartozó modellrögzítéseket nem szabad tévesen átvinni.
-        if args.ocr_engine and args.ocr_engine != settings.engine:
-            settings = replace(settings, engine=args.ocr_engine, model_sha256={})
-        if settings.engine == "tesseract":
-            engine: OcrEngine = create_tesseract_engine(settings.model_sha256)
-        else:
-            engine = create_paddle_engine(settings.model_sha256)
-        ocr = run_ocr_job(case, args.evidence_id, layout.job_id, examiner=examiner,
-                          engine=engine, settings=settings, resume=args.resume)
-        # M5: rekonstrukció (szegmensek, rendezett üzenetek, források, jelzések).
-        recon = run_reconstruct_job(
-            case, args.evidence_id, frames_job_id=result.job_id, layout_job_id=layout.job_id,
-            ocr_job_id=ocr.job_id, examiner=examiner, resume=args.resume,
-        )
+        outcome = run_process(case, args.evidence_id, profile_name=args.profile,
+                              examiner=examiner, lang=args.lang, ocr_engine=args.ocr_engine,
+                              stream_index=args.stream_index, resume=args.resume,
+                              progress=progress)
+    result, layout, ocr, recon = outcome.frames, outcome.layout, outcome.ocr, outcome.reconstruct
     if args.json:
-        emit_json({**result.to_dict(), "layout": layout.to_dict(), "ocr": ocr.to_dict(),
-                   "reconstruct": recon.to_dict()})
+        emit_json(outcome.to_dict())
     else:
         decoded = result.frames_decoded if result.frames_decoded is not None else "-"
         print(
@@ -219,9 +187,7 @@ def cmd_process(args: argparse.Namespace) -> ExitCode:
         if not recon.active:
             print("Megjegyzés: ez a (korábbi) rekonstrukció nem a munkaváltozat; a review és "
                   "az export az aktív rekonstrukción dolgozik.")
-    ok = all(s == "SUCCEEDED" for s in (result.status, layout.status, ocr.status,
-                                        recon.status))
-    return ExitCode.SUCCESS if ok else ExitCode.PARTIAL_RESULT
+    return ExitCode.SUCCESS if outcome.ok else ExitCode.PARTIAL_RESULT
 
 
 def cmd_verify(args: argparse.Namespace) -> ExitCode:
@@ -260,3 +226,16 @@ def cmd_verify(args: argparse.Namespace) -> ExitCode:
         )
         print("Összegzés: " + ("minden ellenőrzés sikeres" if report.ok else "INTEGRITÁSI HIBA"))
     return ExitCode.SUCCESS if report.ok else ExitCode.INPUT_OR_INTEGRITY_ERROR
+
+
+def cmd_worker(args: argparse.Namespace) -> ExitCode:
+    """``worker``: IPC kiszolgálás a grafikus felület számára (M7).
+
+    A stdout kizárólag az IPC üzeneteké (JSON Lines); emberi kimenet nincs.
+
+    Returns:
+        0 rendes leállás; 3 protokollverzió-ütközés.
+    """
+    from fct_engine.ipc.worker import run_worker
+
+    return ExitCode(run_worker(args.case_dir, resolve_examiner(args.examiner), args.heartbeat))

@@ -1,0 +1,45 @@
+<!--
+  FCT – világos téma (docs/BRANDING.md, B5).
+  A jóváhagyott paletta elemei kiemelésre és vezérlőkre; a háttér és a szöveg
+  a palettából képzett világos változat (#F2F7FC háttér, #031426 szöveg),
+  hogy a világos téma is a jóváhagyott színekre épüljön.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Fct.Brush.Background" Color="#F2F7FC" />
+    <SolidColorBrush x:Key="Fct.Brush.Panel" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Fct.Brush.Accent" Color="#0078D4" />
+    <SolidColorBrush x:Key="Fct.Brush.Highlight" Color="#0078D4" />
+    <SolidColorBrush x:Key="Fct.Brush.Secondary" Color="#082B4D" />
+    <SolidColorBrush x:Key="Fct.Brush.Text" Color="#031426" />
+    <SolidColorBrush x:Key="Fct.Brush.TextMuted" Color="#3B5470" />
+    <SolidColorBrush x:Key="Fct.Brush.Input" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Fct.Brush.Border" Color="#B8E8FF" />
+    <SolidColorBrush x:Key="Fct.Brush.LogoPanel" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Fct.Brush.BubbleIn" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Fct.Brush.BubbleOut" Color="#DDF1FF" />
+    <SolidColorBrush x:Key="Fct.Brush.Status.Verified" Color="#22C55E" />
+    <SolidColorBrush x:Key="Fct.Brush.Status.NeedsReview" Color="#F59E0B" />
+    <SolidColorBrush x:Key="Fct.Brush.Status.Error" Color="#EF4444" />
+    <SolidColorBrush x:Key="Fct.Brush.Overlay" Color="#0078D4" />
+    <!--
+      Olvashatósági színek (a felhasználói visszajelzés alapján, M7):
+      - ControlText: a Windows saját világos vezérlőin (legördülő lista, menü,
+        fül, buboréksúgó) mindig sötét szöveg – különben a téma világos
+        szövegszíne világos alapon olvashatatlan lenne;
+      - BadgeText: sötét szöveg a státuszszínű jelvényeken (fehér betű sárga/zöld
+        alapon gyenge kontrasztú);
+      - WarnText / ErrorText / AccentText: a témához igazított, olvasható
+        figyelmeztető / hiba / kiemelő szövegszín;
+      - Selected*/Hover*: a listaelemek kijelölése.
+      Minden szöveg–háttér párt a ContrastTests ellenőriz (WCAG AA, legalább 4,5:1).
+    -->
+    <SolidColorBrush x:Key="Fct.Brush.ControlText" Color="#031426" />
+    <SolidColorBrush x:Key="Fct.Brush.BadgeText" Color="#031426" />
+    <SolidColorBrush x:Key="Fct.Brush.WarnText" Color="#92400E" />
+    <SolidColorBrush x:Key="Fct.Brush.ErrorText" Color="#B91C1C" />
+    <SolidColorBrush x:Key="Fct.Brush.AccentText" Color="#082B4D" />
+    <SolidColorBrush x:Key="Fct.Brush.SelectedBackground" Color="#0078D4" />
+    <SolidColorBrush x:Key="Fct.Brush.SelectedText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Fct.Brush.HoverBackground" Color="#DDF1FF" />
+</ResourceDictionary>

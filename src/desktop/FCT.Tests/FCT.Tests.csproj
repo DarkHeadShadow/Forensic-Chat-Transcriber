@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    FCT.Tests – a desktop réteg tesztjei, saját futtatóval (NuGet csomag nélkül;
+    lásd NuGet.config). Futtatás: dotnet run project FCT.Tests, vagy a lefordított
+    FCT.Tests.exe. Kilépési kód: 0 = minden sikeres; 1 = van hibás teszt.
+    Tartalom: IPC protokoll és valódi worker (verzióhiba, összeomlás, megszakítás,
+    review revízió), nézetmodellek (hamis workerrel), HU/EN szótárak, arculat,
+    valódi Windows smoke teszt UI Automationnel (FCT.exe).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FCT.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FCT.Core\FCT.Core.csproj" />
+    <ProjectReference Include="..\FCT.UI\FCT.UI.csproj" />
+  </ItemGroup>
+</Project>

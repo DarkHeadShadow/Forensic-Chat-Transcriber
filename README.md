@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** M6 – a teljes CLI-lánc működik, szintetikus adaton validálva: feldolgozás, kézi javítás, keresés, export manifesttel (lásd [STATUS.md](STATUS.md)). Grafikus felület (M7) és valódi felvételen végzett validáció (M8) még nincs, ezért a program éles ügyadat feldolgozására nem alkalmas.
+> **Állapot:** M7 – CLI és Windows grafikus felület (`FCT.exe`). A feldolgozás, a kézi javítás, a keresés és az export manifesttel szintetikus adaton validálva (lásd [STATUS.md](STATUS.md)). Valódi felvételen végzett validáció és telepítőcsomag (M8) még nincs, ezért a program éles ügyadat feldolgozására nem alkalmas.
 
 ## Dokumentáció
 
@@ -16,6 +16,7 @@ Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból
 - OCR: [docs/OCR.md](docs/OCR.md), benchmark: [benchmark/reports/](benchmark/reports/)
 - Rekonstrukció: [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md)
 - Kézi javítás és keresés: [docs/REVIEW.md](docs/REVIEW.md); export és manifest: [docs/EXPORT.md](docs/EXPORT.md)
+- Grafikus felület és IPC: [docs/DESKTOP.md](docs/DESKTOP.md)
 - Döntések: [docs/adr/](docs/adr/)
 
 ## Gyors kezdés
@@ -46,7 +47,15 @@ $env:FCT_TESSDATA = "$PWD\models\tessdata"     # eng + hun + osd nyelvi adatok
 
 Minden parancs elfogad `--json` (gépi kimenet) és `--examiner <azonosító>` (audit) kapcsolót. Kilépési kódok: 0 siker, 2 hibás paraméter, 3 bemeneti/integritási hiba, 4 feldolgozási hiba, 5 részleges eredmény, 130 megszakítás.
 
-Teljes minőségkapu (pytest, ruff, mypy; a kihagyott lépéseket külön kiírja): `.\scripts\test.ps1`
+Grafikus felület (fejlesztői elrendezésben):
+
+```powershell
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+dotnet build src\desktop\FCT.sln
+.\src\desktop\FCT.UI\bin\Debug\net10.0-windows\FCT.exe --case D:\FCT-Cases\Demo
+```
+
+Teljes minőségkapu (pytest, ruff, mypy, .NET fordítás és desktop tesztek; a kihagyott lépéseket külön kiírja): `.\scripts\test.ps1`
 
 Külső programok helye környezeti változóval is megadható: `FCT_FFMPEG`, `FCT_FFPROBE`, `FCT_TESSERACT`, valamint a nyelvi adatoké: `FCT_TESSDATA`.
 

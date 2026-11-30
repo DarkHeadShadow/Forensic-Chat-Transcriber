@@ -34,7 +34,9 @@ dist/
 installer/Output/
 
 # --- Modellek (OCR/AI): csak hash-sel dokumentálva, nem verziókezelve -------
-models/
+# Csak a gyökérben levő modellmappa (Windows alatt a git kis-nagybetű-független,
+# így egy általános „models/” szabály a C# FCT.Core/Models forráskódot is kizárná).
+/models/
 *.traineddata
 *.onnx
 *.pdmodel

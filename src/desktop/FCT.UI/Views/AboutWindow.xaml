@@ -1,0 +1,23 @@
+<!--
+  FCT – Névjegy ablak (docs/BRANDING.md B3): a jóváhagyott logó arányosan
+  (Stretch="Uniform"), világos logópanelen (B4), verzióval és a jogi jellegű
+  figyelmeztetéssel.
+-->
+<Window x:Class="FCT.UI.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource Fct.Window}" Title="{DynamicResource Str.About.Title}"
+        Width="560" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        AutomationProperties.AutomationId="AboutWindow">
+    <StackPanel Margin="16">
+        <Border Background="{DynamicResource Fct.Brush.LogoPanel}" CornerRadius="8" Padding="16">
+            <Image x:Name="AboutLogoImage" Source="pack://application:,,,/FCT;component/Assets/FCT-logo-600.png" Stretch="Uniform" MaxHeight="180"
+                   RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.AutomationId="AboutLogo" />
+        </Border>
+        <TextBlock Text="{DynamicResource Str.AppName}" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,0" />
+        <TextBlock x:Name="VersionText" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+        <TextBlock Text="{DynamicResource Str.About.Text}" TextWrapping="Wrap" Margin="0,8" />
+        <Button Content="{DynamicResource Str.Close}" HorizontalAlignment="Right" IsDefault="True" IsCancel="True"
+                Click="OnClose" />
+    </StackPanel>
+</Window>

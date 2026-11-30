@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M6 – elkészült, jóváhagyásra (és commitra) vár**
+Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M7 – elkészült, jóváhagyásra (és commitra) vár**
 
 ## Mérföldkő-checklist
 
@@ -10,11 +10,75 @@ Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M6 – elkészült,
 - [x] **M3 – Signal layout** (commit `cf8ab90`; valódi Signal-felvételen nem validált, lásd lent)
 - [x] **M4 – OCR** (commit `72efc15`, PaddleOCR-összevetés: `3923607`)
 - [x] **M5 – Rekonstrukció** (commit `7311fcd`)
-- [x] **M6 – CLI, keresés, export, review API** (benne arculati B7; még nincs commitolva)
-- [ ] M7 – C# GUI és IPC (benne arculati integráció B1–B6, lásd docs/BRANDING.md)
+- [x] **M6 – CLI, keresés, export, review API** (commit `0fad426`)
+- [x] **M7 – C# GUI és IPC** (arculat B1–B5 kész, B6 részben; még nincs commitolva)
 - [ ] M8 – Benchmark és alpha csomag
 - [ ] M9 – Viber/WhatsApp
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+
+## M7 eredmények
+
+Részletek: [docs/DESKTOP.md](docs/DESKTOP.md) (felület, IPC, tesztek), [docs/adr/0001-ipc.md](docs/adr/0001-ipc.md), arculat: [docs/BRANDING.md](docs/BRANDING.md).
+
+- **IPC worker** (`fct_engine/ipc/`):
+  - `python -m fct_engine worker`: JSON Lines a stdin/stdout-on, szigorú boríték;
+  - verzióütközésnél leáll (3-as kód);
+  - parancsok: ügy, lista, részletek, képkockák, keresés, export, ingest és feldolgozás háttérfeladatként, a 9 review művelet;
+  - a háttérfeladat progress-szel fut és megszakítható; a worker heartbeatet küld;
+  - a stderr-re chat szöveg nem kerül.
+  - A feldolgozási lánc közös a CLI-vel (`fct_engine/process.py`).
+- **C# megoldás** (`src/desktop/FCT.sln`):
+  - NuGet csomag nélkül, hálózat nélkül fordul, figyelmeztetés = hiba, XML-dokumentáció kötelező.
+  - `FCT.Core`: IPC kliens (shell nélküli indítás; kérés–válasz párosítás; összeomlás, lefagyás és verzióhiba felismerése), modellek, nézetmodellek.
+  - `FCT.UI`: `FCT.exe` WPF, MVVM.
+  - `FCT.Tests`: saját futtató.
+- **Felület:**
+  - bal oldalt ügy, bizonyítékok, feldolgozás és megszakítás, export;
+  - középen a pontos képkocka a forrás-befoglalóval (görget a befoglalóhoz, szöveges forráscímkét is mutat), előző/következő képkocka, nagyítás, valamint a videó PTS szerinti (közelítő) pozicionálással;
+  - jobb oldalt a szűrők (státusz, irány, szöveg ékezet nélkül is, dátum), a számlálók, előző/következő ellenőrizendő üzenet és az üzenetbuborékok.
+- **Review szerkesztő:**
+  - a nyers OCR mellett a szerkeszthető munkaváltozat;
+  - feladó, idő és irány javítható, ismeretlennek jelölhető;
+  - a mentés és a jóváhagyás külön lépés;
+  - kizárás, az eredeti visszaállítása, előzmény;
+  - kötegelt jóváhagyás előnézettel;
+  - összevonás, szétválasztás, átsorolás, valamint hiányzó üzenet felvétele a képkockán húzott téglalappal.
+- **Biztonsági és használhatósági viselkedés:**
+  - mentetlen módosításnál megerősítés üzenetváltáskor és kilépéskor;
+  - elavult revíziónál a friss állapot töltődik be, a saját szerkesztés megmarad;
+  - a worker összeomlásakor hibasáv jelenik meg, a motor újraindítható.
+- **Nyelv és téma:** HU (alapértelmezett) és EN, sötét és világos téma, futás közben váltható; induláskor az utolsó ügy újranyílik.
+- **Arculat:** B1–B5 kész; B6 PerMonitorV2 manifesttel és rendertesztekkel, a valódi monitor-méretezés kézi ellenőrzése M8.
+
+Elfogadási feltételek (plan.md M7):
+
+| Feltétel | Eredmény |
+| --- | --- |
+| MVVM, subprocess, progress/cancel, videó, crop és review | Kész. |
+| Teszt: IPC verzióhiba | ✔ mindkét irányban (worker → 3-as kód; kliens → leállítás) |
+| Teszt: worker crash | ✔ a függő kérés hibával zárul, a Crashed esemény jelez, a felületen hibasáv |
+| Teszt: megszakítás | ✔ valódi workeren futó feldolgozás, `cancelled` (130), utána a worker használható |
+| Teszt: HU/EN | ✔ azonos kulcsok, teljes lefedés (XAML és nézetmodell), futás közbeni váltás a felületen is |
+| Teszt: review revízió | ✔ valódi workeren és a nézetmodellben (a saját szerkesztés megmarad) |
+| Elfogadás: valódi Windows smoke test, forrásra ugrás és újranyitás | ✔ UI Automation a valódi `FCT.exe`-vel és workerrel, feldolgozott szintetikus ügyön (lépései: docs/DESKTOP.md 5.); újranyitás után a javítás megmaradt; audit lánc ép |
+
+### Fejlesztés közben talált és javított hibák
+
+1. **Indítókép.** A linkelt `SplashScreen` build-elem nem találta az erőforrást, és az FCT.exe induláskor összeomlott. Ezt a smoke teszt mutatta ki. Javítás: az indítókép kódból, a beágyazott logóból jelenik meg.
+2. **Olvashatóság (felhasználói visszajelzés).** Sötét témában a legördülő listák, menük és fülek világos alapján világos betű volt, a státuszjelvényeken pedig fehér betű sárga alapon.
+   - Gyökérok: egy implicit szövegstílus, és az, hogy a rendszertéma a fül tartalmát feketére állítja.
+   - Javítás: külön szövegszínek, saját kijelölésszín, WCAG AA kontrasztteszt mindkét témára, élő WPF-ellenőrzés.
+3. **Rossz pack-URI.** A logóra mutató hivatkozás assembly nélküli volt, ezért más folyamatból (teszt) nem oldódott fel. Javítás: `FCT;component` forma.
+4. **`.gitignore`.** Az általános `models/` szabály Windows alatt a `FCT.Core/Models` forráskódot is kizárta volna. Javítás: csak a gyökér `/models/` mappa kizárt.
+5. **Smoke teszt.** A párbeszédablak-figyelő a teljes asztali UIA-fát bejárta, ezért túl lassú volt. Hiba esetén pedig nyitva hagyta az alkalmazást. Javítás: csak a folyamat saját ablakait figyeli, és mindig leállítja az alkalmazást.
+6. **IPC boríték.** A spontán üzenetek (heartbeat, olvashatatlan sorra adott hiba) üres `request_id`-ját a parser elutasította. A szabály most explicit.
+
+### Korlátok
+
+- A worker helye fejlesztői elrendezésben (`.venv`) vagy `FCT_PYTHON`/`FCT_ENGINE_ROOT` alapján található meg; a telepítőcsomag az M8 feladata.
+- A videó pozicionálása közelítő; a pontos forrás a PNG.
+- A valódi Windows DPI-méretezés és a monitorváltás kézi ellenőrzése: M8.
+- A felületet valódi vizsgálói munkafolyamaton még nem próbálták ki; a teljes, végponttól végpontig tartó validáció az M8 feladata.
 
 ## M6 eredmények
 
@@ -198,15 +262,17 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **270 sikeres, 1 kihagyva** (271 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
+| pytest | **275 sikeres, 1 kihagyva** (276 teszt), 15 subteszt – FFmpeg-gel, Tesseracttal és PaddleOCR-ral együtt futtatva |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi) |
+| ↳ M7 (Python) | `test_ipc_worker.py` (5): verzióhiba, hibás üzenet, lekérdezések és review IPC-n, háttérfeladat és megszakítás, heartbeat |
 | ↳ M6 | `test_review.py` (12), `test_export.py` (10), `test_m6_end_to_end.py` (teljes CLI-lánc) |
 | ↳ M5 | `test_reconstruction_align.py` (12 eset), `test_m5_reconstruction.py` (teljes lánc arany mintán), `test_layout_signal.py::test_narrow_bubble_footer_separated` (8 eset) |
 | ↳ M4 egységtesztek | `test_ocr_units.py`, `test_paddle_units.py`: CER/WER, NFC, kategóriák, előfeldolgozás, profil-pin, Paddle modellfájl-hash és hibás/hiányzó fájl |
 | ↳ M4 integráció | Tesseract valódi motoros tesztek; `test_m4_paddle.py` valódi PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 környezetben, helyi modellekkel |
 | ruff (D, S, BLE) | hibátlan (src, tests, benchmark) |
-| mypy (strict) | hibátlan, 61 forrásfájl |
-| dotnet | kihagyva (nincs `FCT.sln` – M7) |
+| mypy (strict) | hibátlan, 64 forrásfájl |
+| dotnet build | hibátlan, figyelmeztetés nélkül (`-warnaserror`), hálózat nélkül |
+| desktop tesztek | **23 / 23 sikeres**: IPC 6, nézetmodell 8, erőforrás 5, kontraszt 2, DPI 1, UI Automation smoke 1 |
 | OCR-benchmark | Tesseract: 1800 × 5 változat; PaddleOCR: 1800 × `gray_norm` (1793 s); 120 mintás közvetlen részhalmaz is. |
 
 Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migrációk kommentezve; a profilok leírva (`profiles/*/README.md`); `docs/OCR.md`, `docs/RECONSTRUCTION.md` (példák és határesetek), `docs/REVIEW.md`, `docs/EXPORT.md`; a JSON-szerződések `$comment` leírással (`contracts/`).
@@ -223,5 +289,5 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Az M6 jóváhagyása és commitja (jóváhagyással).
-2. M7 – C# WPF GUI és IPC (benne arculati B1–B6) – külön jóváhagyással indul. Előfeltétel: .NET SDK telepítése (jóváhagyandó függőség).
+1. Az M7 jóváhagyása és commitja (jóváhagyással).
+2. M8 – Benchmark és alpha csomag. Tartalma: végponttól végpontig validáció, valódi DPI-ellenőrzés, telepítőcsomag és B9 (csak jóváhagyott csomagolásnál). Külön jóváhagyással indul. Előfeltétel: legálisan anonimizált vagy erre a célra készített valódi Signal-minták.

@@ -28,6 +28,7 @@ Korlátozások:
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import cast
 
@@ -172,3 +173,19 @@ def reindex_message(conn: sqlite3.Connection, message_id: str) -> None:
         for table in FTS_TABLES:
             conn.execute(f"INSERT INTO {table} (message_id, source, body) "  # noqa: S608
                          "VALUES (?, ?, ?)", (message_id, source, body))
+
+
+def job_inputs(conn: sqlite3.Connection, recon_job_id: str) -> dict[str, str]:
+    """Egy rekonstrukció bemeneti feladatai (képkocka, layout, OCR).
+
+    A ``process_start`` audit esemény rögzíti őket (a feladattábla nem
+    hivatkozik egymásra).
+
+    Returns:
+        ``frames_job_id``, ``layout_job_id``, ``ocr_job_id`` (ami ismert).
+    """
+    row = conn.execute("SELECT details_json FROM audit_events WHERE action = 'process_start' "
+                       "AND object_id = ? ORDER BY seq LIMIT 1", (recon_job_id,)).fetchone()
+    details = json.loads(row[0]) if row is not None else {}
+    return {k: str(details[k]) for k in ("frames_job_id", "layout_job_id", "ocr_job_id")
+            if details.get(k)}
