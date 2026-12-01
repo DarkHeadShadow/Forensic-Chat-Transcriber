@@ -40,7 +40,7 @@
 3. Futtassa: `FCT-check.cmd`. Minden sor `[OK]` kell legyen.
 4. Indítsa: `FCT.cmd`.
 
-**Offline telepítési teszt (plan.md M8) – NYITOTT, kézi lépés.**
+**Offline telepítési teszt (plan.md M8) – RÉSZBEN KÉSZ.** Windows Sandboxban (tiszta Windows 11) hálózat nélkül és hálózattal lefutott; lásd docs/COMPONENTS.md. Nyitott: a Tesseract és a .NET Desktop Runtime valódi telepítése a tiszta gépen, és a próba teljesen új VM-ben.
 - Hálózat nélküli Windows VM-ben (hálózati adapter letiltva) végzendő el a fenti 1–4. lépés, és a 6. pont ellenőrzőlistája.
 - A VM létrehozásához rendszergazdai jog és felhasználói döntés kell, ezért a fejlesztési munkamenetben nem készült el.
 - Helyben, tiszta környezetben az önellenőrzés minden ponton `[OK]` (2026-11-30): a `.venv` és a repository nélkül, ékezetes telepítési útvonalon, a futás közbeni hálózati hozzáférés a Python folyamaton belül tiltva. A csomagolt FCT.exe betölti az ügyet. A teszt közben javítva: az ékezetes útvonal a Tesseractnál (STATUS.md).

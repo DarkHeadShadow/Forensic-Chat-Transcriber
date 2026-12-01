@@ -25,5 +25,9 @@ Próbatelepítés (rendszergazdai jog nélkül, ideiglenes mappába, szűkített
 - **Szándékosan rossz lenyomattal:** a letöltés után a telepítő „File hash is incorrect” hibával megáll, a komponenst nem telepíti, az FCT települ.
 - **Eltávolítás:** a program és a letöltött komponensek teljesen törlődnek (a próba az `[UninstallDelete]` hiánya miatt eleinte 312 fájlt hagyott hátra, ezt javítottuk).
 
-**Nem bizonyítja:** a próba a fejlesztői gépen futott (ott van a Python, a .NET SDK, a Tesseract), nem tiszta Windowson. A grafikus felület (`FCT.exe`) indítását és a teljesen offline telepítést nem próbáltuk. A Tesseract továbbra is külső előfeltétel, a telepítő nem tölti le. A szkript URL-jeit és lenyomatait egységteszt hasonlítja össze a `components.json`-nal.
+**Windows Sandbox próba (tiszta Windows 11, 2026-12-01):** a sandboxban nincs Python, ffmpeg, ffprobe, Tesseract és .NET.
+- **Hálózat nélkül** (`pypi.org` nem érhető el): a telepítő komponensek nélkül települ. Az önellenőrzés az ffprobe hiányát jelzi. Az `FCT.exe` a „You must install .NET Desktop Runtime” üzenetet adja, és nem indul. Az eltávolítás 0 fájlt hagy hátra.
+- **Hálózattal:** a telepítő letölti és ellenőrzi a PyAV-ot és az ffmpeg-et. A Tesseract és a .NET Desktop Runtime a gépről, csak olvashatóan csatolva volt elérhető (nem a sandbox hozta). Ezzel az önellenőrzés teljes lánca sikeres (8 üzenet, export, manifest, audit lánc), a grafikus felület elindul (FCT-logó, menü, AI menü látható), az eltávolítás után 0 fájl marad.
+
+**Következmény a felhasználónak:** tiszta Windowson az FCT működéséhez a **.NET 10 Desktop Runtime** és a **Tesseract** külön telepítendő (a telepítő egyiket sem hozza). Ezt a README-nek és a telepítőnek jeleznie kell. A Tesseract és a .NET sandboxbeli telepítését és a teljesen offline eset valódi (nem csatolt) függőségekkel nem próbáltuk. A szkript URL-jeit és lenyomatait egységteszt hasonlítja össze a `components.json`-nal.
 - A választott ffmpeg-build (gyan.dev „essentials”) GPL-es. A telepítő csak kérésre tölti le, ezt nem az FCT terjeszti. LGPL-es build választása esetén a `components.json` és a `.iss` együtt frissítendő.
