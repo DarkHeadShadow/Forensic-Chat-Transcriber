@@ -1,6 +1,6 @@
 ; =============================================================================
-; FCT – Inno Setup telepítő (ADR 0005). Lefordítva (2026-12-01), de a telepítés és
-; a letöltési lépés NINCS kipróbálva (VM-es teszt, kézi lépés). Szükséges: Inno Setup 6.1 vagy újabb (beépített letöltőoldal).
+; FCT – Inno Setup telepítő (ADR 0005). Lefordítva és a fejlesztői gépen kipróbálva
+; (2026-12-01); tiszta VM-ben és offline NINCS kipróbálva (kézi lépés). Szükséges: Inno Setup 6.1 vagy újabb (beépített letöltőoldal).
 ;
 ; Amit a telepítő tesz:
 ;   - a dist\FCT-<verzió> csomag másolása (rendszergazdai jog nélkül, felhasználói
@@ -44,6 +44,16 @@ Source: "..\dist\FCT-{#AppVersion}\*"; DestDir: "{app}"; Flags: recursesubdirs c
 
 [Icons]
 Name: "{group}\FCT"; Filename: "{app}\FCT.cmd"; IconFilename: "{app}\assets\icons\FCT.ico"
+
+[UninstallDelete]
+; A letöltött komponenseket és a futás közben keletkezett (gyorsítótár) fájlokat
+; nem a telepítő másolta, ezért az eltávolító nem ismeri őket; itt kifejezetten töröljük.
+; Csak a program mappái: az ügyadat a felhasználó által választott helyen van,
+; ide soha nem kerül.
+Type: filesandordirs; Name: "{app}\engine"
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\site"
+Type: filesandordirs; Name: "{app}\tools"
 
 [Tasks]
 ; Alapból kikapcsolt: a letöltés csak kifejezett kérésre történik.

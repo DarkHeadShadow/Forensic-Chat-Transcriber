@@ -17,5 +17,13 @@ Az FCT csomag szándékosan **nem tartalmaz GPL-es kódot**, ezért az FCT sajá
 ## Állapot
 
 - A `components.json` lenyomatai rögzítve vannak (2026-12-01): a PyAV-é a PyPI metaadatából, az ffmpeg-é a build gazdájának `.sha256` fájljából. A binárisokat nem töltöttük le. A lenyomat és a fájl azonos forrásból jön: az átviteli sérülést és a cserét észleli, a forrás kompromittálását nem. Kiadás előtt érdemes független úton is ellenőrizni.
-- A telepítő forgatókönyve elkészült: [installer/FCT.iss](../installer/FCT.iss). **Lefordítva** (Inno Setup 6, 2026-12-01; a felhasználó jóváhagyta): `dist/FCT-0.1.0a1-setup.exe`, SHA-256 `56ed4483…1a8f`. **A telepítést és a letöltési lépést még nem próbáltuk ki**: ez a VM-es telepítési teszt, kézi lépés. A szkript URL-jeit és lenyomatait egységteszt hasonlítja össze a `components.json`-nal.
+- A telepítő forgatókönyve elkészült: [installer/FCT.iss](../installer/FCT.iss). **Lefordítva** és a fejlesztői gépen kipróbálva (Inno Setup 6, 2026-12-01): `dist/FCT-0.1.0a1-setup.exe`.
+
+Próbatelepítés (rendszergazdai jog nélkül, ideiglenes mappába, szűkített PATH-szal):
+- **Komponensek nélkül:** települ; az önellenőrzés helyesen jelzi az ffprobe hiányát.
+- **Letöltéssel:** a PyAV és az ffmpeg letöltése és SHA-256 ellenőrzése sikeres; az önellenőrzés teljes lánca (ingest, feldolgozás, export, manifest, audit lánc) sikeres.
+- **Szándékosan rossz lenyomattal:** a letöltés után a telepítő „File hash is incorrect” hibával megáll, a komponenst nem telepíti, az FCT települ.
+- **Eltávolítás:** a program és a letöltött komponensek teljesen törlődnek (a próba az `[UninstallDelete]` hiánya miatt eleinte 312 fájlt hagyott hátra, ezt javítottuk).
+
+**Nem bizonyítja:** a próba a fejlesztői gépen futott (ott van a Python, a .NET SDK, a Tesseract), nem tiszta Windowson. A grafikus felület (`FCT.exe`) indítását és a teljesen offline telepítést nem próbáltuk. A Tesseract továbbra is külső előfeltétel, a telepítő nem tölti le. A szkript URL-jeit és lenyomatait egységteszt hasonlítja össze a `components.json`-nal.
 - A választott ffmpeg-build (gyan.dev „essentials”) GPL-es. A telepítő csak kérésre tölti le, ezt nem az FCT terjeszti. LGPL-es build választása esetén a `components.json` és a `.iss` együtt frissítendő.
