@@ -39,3 +39,32 @@ def test_decode_reports_missing_pyav(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         pipeline._decode_and_select(tmp_path / "x.mp4", tmp_path, "job", SelectionConfig(),
                                     None, None, None)
     assert info.value.code == "pyav_missing"
+
+
+def test_installer_matches_component_manifest() -> None:
+    """Az Inno Setup szkript URL-jei és SHA-256 lenyomatai megegyeznek a components.json-nal.
+
+    A telepítő nincs lefordítva (külön jóváhagyás kell), de a rögzített
+    lenyomatok eltérése (elírás, részleges frissítés) így is kiderül.
+    """
+    import json  # noqa: PLC0415
+    import re  # noqa: PLC0415
+
+    root = Path(__file__).resolve().parents[2]
+    components = {c["name"]: c for c in
+                  json.loads((root / "components.json").read_text(encoding="utf-8"))["components"]}
+    script = (root / "installer" / "FCT.iss").read_text(encoding="utf-8")
+
+    def define(name: str) -> str:
+        """Egy ``#define`` értéke a szkriptből."""
+        match = re.search(rf'^#define {name} "([^"]+)"$', script, re.MULTILINE)
+        assert match is not None, name
+        return match.group(1)
+
+    assert define("PyavUrl") == components["av"]["url"]
+    assert define("PyavSha256") == components["av"]["sha256"]
+    assert define("FfmpegUrl") == components["ffmpeg"]["url"]
+    assert define("FfmpegSha256") == components["ffmpeg"]["sha256"]
+    for component in components.values():
+        assert re.fullmatch(r"[0-9a-f]{64}", component["sha256"])
+        assert component["url"].startswith("https://")

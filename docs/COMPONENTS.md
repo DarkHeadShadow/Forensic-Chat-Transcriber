@@ -16,4 +16,6 @@ Az FCT csomag szándékosan **nem tartalmaz GPL-es kódot**, ezért az FCT sajá
 
 ## Állapot
 
-A telepítő még nem készült el (Inno Setup, külön jóváhagyás). A `components.json` lenyomatai **még üresek**: a rögzítésük a kiadás előtti karbantartói lépés (a letöltést és a hash-számítást külön jóváhagyás után kell elvégezni).
+- A `components.json` lenyomatai rögzítve vannak (2026-12-01): a PyAV-é a PyPI metaadatából, az ffmpeg-é a build gazdájának `.sha256` fájljából. A binárisokat nem töltöttük le. A lenyomat és a fájl azonos forrásból jön: az átviteli sérülést és a cserét észleli, a forrás kompromittálását nem. Kiadás előtt érdemes független úton is ellenőrizni.
+- A telepítő forgatókönyve elkészült: [installer/FCT.iss](../installer/FCT.iss). **Nincs lefordítva és kipróbálva**, mert az Inno Setup használata külön jóváhagyás, és a VM-es telepítési teszt kézi lépés. A szkript URL-jeit és lenyomatait egységteszt hasonlítja össze a `components.json`-nal.
+- A választott ffmpeg-build (gyan.dev „essentials”) GPL-es. A telepítő csak kérésre tölti le, ezt nem az FCT terjeszti. LGPL-es build választása esetén a `components.json` és a `.iss` együtt frissítendő.

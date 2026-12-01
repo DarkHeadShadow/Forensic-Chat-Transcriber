@@ -1,21 +1,29 @@
 {
-  "$comment": "A külön telepítendő komponensek (docs/COMPONENTS.md, ADR 0005). A sha256 mezők kiadás előtt rögzítendők; üres lenyomattal a telepítő nem tölt le és nem telepít.",
+  "$comment": "A külön telepítendő komponensek (docs/COMPONENTS.md, ADR 0005). A lenyomatok a PyPI metaadatából, illetve a build gazdájának .sha256 fájljából származnak (2026-12-01); a binárisokat nem töltöttük le. Eltérő lenyomatnál a telepítő nem telepít. Megjegyzés: a lenyomat és a fájl azonos forrásból jön, így az átviteli sérülést és a cserét észleli, a forrás kompromittálását nem; kiadás előtt a lenyomatot érdemes független úton is ellenőrizni.",
   "components": [
     {
       "name": "av",
       "kind": "python-wheel",
       "version": "19.0.2",
-      "license": "BSD-3-Clause (a kerék FFmpeg-könyvtárai LGPL/GPL)",
+      "filename": "av-19.0.2-cp312-abi3-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/32/5a/743a83666ded197df8b9957e2800bef9a39d52b23be2ca211bbd14b5fb22/av-19.0.2-cp312-abi3-win_amd64.whl",
+      "size_bytes": 28150949,
+      "license": "BSD-3-Clause (a kerék FFmpeg-könyvtárai LGPL/GPL, benne x264/x265)",
       "project_page": "https://pypi.org/project/av/",
-      "sha256": null
+      "sha256": "3ce5a1d7b916d13c16ac58f1756f0fee4af2d53f02bc1403e18550b50d375a22",
+      "install_to": "site"
     },
     {
       "name": "ffmpeg",
-      "kind": "program",
+      "kind": "program-zip",
       "version": "9.0.2",
-      "license": "LGPL vagy GPL (a build szerint)",
-      "project_page": "https://ffmpeg.org/",
-      "sha256": null
+      "filename": "ffmpeg-9.0.2-essentials_build.zip",
+      "url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.2-essentials_build.zip",
+      "size_bytes": 114768076,
+      "license": "GPL-3.0 (gyan.dev „essentials” build)",
+      "project_page": "https://www.gyan.dev/ffmpeg/builds/",
+      "sha256": "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba",
+      "install_to": "tools/ffmpeg"
     }
   ]
 }

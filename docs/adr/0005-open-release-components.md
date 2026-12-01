@@ -1,6 +1,6 @@
 # ADR 0005 – Szabad (nyílt) kiadás: Apache-2.0 és külön telepített FFmpeg/PyAV
 
-- **Állapot:** Javasolt (a felhasználó 2026-12-01-én a „B” utat választotta; a telepítő és a lenyomatok még hiányoznak)
+- **Állapot:** Elfogadva (a felhasználó 2026-12-01-én a „B” utat választotta); a lenyomatok rögzítve, a telepítő forgatókönyve megírva, de nincs lefordítva
 - **Dátum:** 2026-12-01
 - **Forrás:** docs/DEPENDENCIES.md, docs/RELEASE.md (FFmpeg/PyAV licenckérdés); felhasználói döntés
 

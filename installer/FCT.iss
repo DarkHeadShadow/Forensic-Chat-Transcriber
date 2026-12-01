@@ -1,0 +1,126 @@
+; =============================================================================
+; FCT – Inno Setup telepítő (ADR 0005). NEM FORDÍTOTT ÉS NEM TESZTELT:
+; az Inno Setup használata és a telepítő építése külön jóváhagyáshoz kötött
+; (plan.md). Szükséges: Inno Setup 6.1 vagy újabb (beépített letöltőoldal).
+;
+; Amit a telepítő tesz:
+;   - a dist\FCT-<verzió> csomag másolása (rendszergazdai jog nélkül, felhasználói
+;     mappába), a LICENSE megjelenítése;
+;   - OPCIONÁLISAN (alapból kikapcsolt feladat), a felhasználó kifejezett
+;     kérésére: a külön telepítendő komponensek (PyAV, ffmpeg/ffprobe)
+;     letöltése a components.json-ban rögzített forrásból, a rögzített SHA-256
+;     lenyomat ellenőrzésével. Eltérő lenyomatnál a letöltés hibát ad, és a
+;     komponens NEM kerül telepítésre. Más hálózati forgalom nincs.
+;   - offline út: a komponensek kihagyhatók; a felhasználó saját ffmpeg-et és
+;     PyAV-ot is megadhat (docs/COMPONENTS.md).
+;
+; A lenyomatok és URL-ek egyezését a tests/unit/test_components.py ellenőrzi a
+; components.json-nal; változtatásukhoz mindkettőt frissíteni kell.
+; =============================================================================
+
+#define AppVersion "0.1.0a1"
+
+#define PyavUrl "https://files.pythonhosted.org/packages/32/5a/743a83666ded197df8b9957e2800bef9a39d52b23be2ca211bbd14b5fb22/av-19.0.2-cp312-abi3-win_amd64.whl"
+#define PyavSha256 "3ce5a1d7b916d13c16ac58f1756f0fee4af2d53f02bc1403e18550b50d375a22"
+#define FfmpegUrl "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.0.2-essentials_build.zip"
+#define FfmpegSha256 "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba"
+
+[Setup]
+AppName=FCT – Forensic Chat Transcriber
+AppVersion={#AppVersion}
+DefaultDirName={autopf}\FCT
+DefaultGroupName=FCT
+; Rendszergazdai jog nélkül, a felhasználó saját mappájába telepít.
+PrivilegesRequired=lowest
+LicenseFile=..\LICENSE
+SetupIconFile=..\assets\icons\FCT.ico
+OutputDir=..\dist
+OutputBaseFilename=FCT-{#AppVersion}-setup
+Compression=lzma2
+SolidCompression=yes
+ArchitecturesInstallIn64BitMode=x64compatible
+
+[Files]
+Source: "..\dist\FCT-{#AppVersion}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+
+[Icons]
+Name: "{group}\FCT"; Filename: "{app}\FCT.cmd"; IconFilename: "{app}\assets\icons\FCT.ico"
+
+[Tasks]
+; Alapból kikapcsolt: a letöltés csak kifejezett kérésre történik.
+Name: "components"; Description: "Videófeldolgozási komponensek letöltése (PyAV, ffmpeg; kb. 140 MB, a components.json szerinti SHA-256 ellenőrzéssel; GPL-es részeket tartalmaznak, lásd NOTICE)"; Flags: unchecked
+
+[Code]
+var
+  DownloadPage: TDownloadWizardPage;
+
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  { A letöltés megszakítható; a lenyomat-ellenőrzés a letöltőoldalé. }
+  Result := True;
+end;
+
+procedure InitializeWizard;
+begin
+  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing),
+    SetupMessage(msgPreparingDesc), @OnDownloadProgress);
+end;
+
+{ PowerShell Expand-Archive rögzített argumentumokkal (shell nélkül, felhasználói jog). }
+function Unzip(const Zip, Dest: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec('powershell.exe',
+    '-NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath ''' + Zip +
+    ''' -DestinationPath ''' + Dest + ''' -Force"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+procedure InstallComponents;
+var
+  Wheel, Bundle, Extracted: String;
+  CopyCode: Integer;
+begin
+  DownloadPage.Clear;
+  { A harmadik paraméter a kötelező SHA-256: eltérésnél a letöltés hibával áll le. }
+  DownloadPage.Add('{#PyavUrl}', 'av.zip', '{#PyavSha256}');
+  DownloadPage.Add('{#FfmpegUrl}', 'ffmpeg.zip', '{#FfmpegSha256}');
+  DownloadPage.Show;
+  try
+    try
+      DownloadPage.Download;
+    except
+      SuppressibleMsgBox('A komponensek letöltése vagy ellenőrzése nem sikerült, ezért nem kerültek telepítésre. '
+        + 'Az FCT komponensek nélkül is használható (új videó feldolgozásához kellenek); lásd docs/COMPONENTS.md. '
+        + 'Hiba: ' + GetExceptionMessage, mbError, MB_OK, IDOK);
+      Exit;
+    end;
+  finally
+    DownloadPage.Hide;
+  end;
+  { A PyAV kerékcsomag zip: a site mappába kicsomagolva a PYTHONPATH része. }
+  Wheel := ExpandConstant('{tmp}\av.zip');
+  if not Unzip(Wheel, ExpandConstant('{app}\site')) then
+    SuppressibleMsgBox('A PyAV kicsomagolása nem sikerült.', mbError, MB_OK, IDOK);
+  Bundle := ExpandConstant('{tmp}\ffmpeg.zip');
+  Extracted := ExpandConstant('{tmp}\ffmpeg-extracted');
+  if Unzip(Bundle, Extracted) then
+  begin
+    ForceDirectories(ExpandConstant('{app}\tools\ffmpeg'));
+    { A zip egy verziózott almappát tartalmaz; a bin mappából csak az ffmpeg és az ffprobe kell. }
+    Exec('powershell.exe',
+      '-NoProfile -NonInteractive -Command "Get-ChildItem -LiteralPath ''' + Extracted +
+      ''' -Recurse -Include ffmpeg.exe,ffprobe.exe | Copy-Item -Destination ''' +
+      ExpandConstant('{app}\tools\ffmpeg') + ''' -Force"',
+      '', SW_HIDE, ewWaitUntilTerminated, CopyCode);
+  end
+  else
+    SuppressibleMsgBox('Az ffmpeg kicsomagolása nem sikerült.', mbError, MB_OK, IDOK);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('components') then
+    InstallComponents;
+end;
