@@ -10,7 +10,7 @@ A felhasználó szabadon használhatóvá akarja tenni az FCT-t. A mostani alpha
 
 ## Döntés
 
-1. **Az FCT licence Apache-2.0** (`LICENSE`, `NOTICE`; jogtulajdonos-megjelölés: „The FCT authors”, a felhasználó módosíthatja).
+1. **Az FCT licence Apache-2.0** (`LICENSE`, `NOTICE`; jogtulajdonos: DarkHeadShadow, a felhasználó 2026-12-01-i közlése szerint).
 2. **A PyAV és az FFmpeg nem része az FCT csomagnak.**
    - A csomagépítő alapból kihagyja a PyAV-ot (`--dev-with-pyav` csak fejlesztői, nem terjeszthető csomaghoz).
    - Az FCT PyAV nélkül is betölt; a videófeldolgozás `pyav_missing` hibát ad, a review, keresés, export és ellenőrzés működik.

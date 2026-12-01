@@ -40,6 +40,8 @@ A felhasználó 2026-12-01-én engedélyezte (az M9 lezárása után). Részlete
 - Üres kivágásra mind a 12 esetben szöveget talált ki; ezt a gyanújelzés mind a 12-ben jelezte.
 - Ajánlás: a nem magyarított modell magyar chatre nem ajánlott, az AI alapból kikapcsolt marad.
 
+**Szabad kiadás (ADR 0005, 2026-12-01):** Apache-2.0; a PyAV és az ffmpeg külön, opcionálisan letöltendő komponens (rögzített SHA-256). Telepítő lefordítva (`dist/FCT-0.1.0a1-setup.exe`), új PyAV-mentes csomag megépítve. Nyitott kézi lépések: VM-es telepítési teszt, DPI-ellenőrzés, TMview/WIPO/SZTNH névkeresés. Licencjogász bevonása nélkül (a felhasználó döntése).
+
 **Döntés (ADR 0004, a felhasználó 2026-12-01-én elfogadta):**
 - A helyi futtatót a kliens loopback HTTP-n éri el. Ez az egyetlen kivétel az ADR 0003 hálózati importtilalma alól.
 - A hagyományos lánc az AI-modult nem tölti be; ezt teszt igazolja.

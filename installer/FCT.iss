@@ -1,7 +1,6 @@
 ; =============================================================================
-; FCT – Inno Setup telepítő (ADR 0005). NEM FORDÍTOTT ÉS NEM TESZTELT:
-; az Inno Setup használata és a telepítő építése külön jóváhagyáshoz kötött
-; (plan.md). Szükséges: Inno Setup 6.1 vagy újabb (beépített letöltőoldal).
+; FCT – Inno Setup telepítő (ADR 0005). Lefordítva (2026-12-01), de a telepítés és
+; a letöltési lépés NINCS kipróbálva (VM-es teszt, kézi lépés). Szükséges: Inno Setup 6.1 vagy újabb (beépített letöltőoldal).
 ;
 ; Amit a telepítő tesz:
 ;   - a dist\FCT-<verzió> csomag másolása (rendszergazdai jog nélkül, felhasználói

@@ -13,7 +13,7 @@ Forrás: [FCT-arculati-integracio.md](../FCT-arculati-integracio.md) (a plan.md 
 | Fordított képkeresés | Dátum | Eredmény | Végezte |
 | --- | --- | --- | --- |
 | Google Lens | 2026-12-01 | Azonos találat nincs (a felhasználó közlése) | a felhasználó |
-| TinEye | – | **Még nem történt meg** | – |
+| TinEye | 2026-12-01 | Azonos találat nincs (a felhasználó közlése) | a felhasználó |
 
 ## M0 állapot (2026-11-29)
 

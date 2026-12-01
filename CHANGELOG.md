@@ -6,6 +6,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ### Hozzáadva – szabad kiadás előkészítése (2026-12-01)
 
+- Az Inno Setup telepítő lefordítva (`installer/FCT.iss`); a PyAV nélküli alpha csomag újraépítve. A telepítés és a komponens-letöltés kipróbálása (VM) kézi lépés. Jogtulajdonos: DarkHeadShadow (NOTICE).
+
 - `LICENSE` (Apache-2.0) és `NOTICE`; ADR 0005: a PyAV és az FFmpeg nem része a csomagnak, külön, opcionálisan a telepítő által ellenőrzötten telepíthető (`components.json`, docs/COMPONENTS.md; a lenyomatok még üresek).
 - A motor PyAV nélkül is betölt; a videófeldolgozás `pyav_missing` hibát ad. A csomagépítő alapból kihagyja a PyAV-ot; az alpha önellenőrzés ilyenkor „részleges” összegzést ad.
 
