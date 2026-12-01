@@ -14,7 +14,10 @@
 //             - mentetlen módosításnál figyelmeztetés (üzenetváltás, kilépés);
 //             - elavult revíziónál a friss állapot betöltése, a saját
 //               (még nem mentett) szerkesztés megtartásával;
-//             - a worker összeomlásának jelzése és újraindítás.
+//             - a worker összeomlásának jelzése és újraindítás;
+//             - M10: opcionális AI-javaslatok (alapból kikapcsolva). A javaslat
+//               elkülönítve jelenik meg; átvétele vizsgálói döntés, indokkal,
+//               a látott revízióval (review „update”), elutasítása is naplózott.
 // Korlát:     Minden adatmódosítás a workeren keresztül, IPC-vel történik.
 // =============================================================================
 
@@ -63,6 +66,8 @@ public sealed class MainViewModel : ObservableObject
     private string _language = "hu";
     private string _theme = "dark";
     private bool _suppressSelection;
+    private bool _aiEnabled;
+    private AiSuggestion? _selectedAiSuggestion;
 
     /// <summary>Létrehozza a nézetmodellt.</summary>
     /// <param name="ui">Felületi szolgáltatások.</param>
@@ -107,6 +112,13 @@ public sealed class MainViewModel : ObservableObject
         MoveDownCommand = new AsyncCommand(_ => MoveAsync(+1), OnError, HasEditor);
         AddMessageCommand = new AsyncCommand(_ => AddMessageAsync(), OnError,
             _ => HasEditor(null) && _draftBbox is not null && CurrentFrame is not null);
+        // M10: az AI-parancsok csak bekapcsolt AI mellett aktívak.
+        AiSuggestCommand = new AsyncCommand(_ => AiSuggestAsync(), OnError,
+            _ => _aiEnabled && HasEditor(null) && Idle(null));
+        AiAcceptCommand = new AsyncCommand(_ => AiAcceptAsync(), OnError,
+            _ => _aiEnabled && HasEditor(null) && _selectedAiSuggestion is { IsUsable: true });
+        AiRejectCommand = new AsyncCommand(_ => AiRejectAsync(), OnError,
+            _ => _aiEnabled && HasEditor(null) && _selectedAiSuggestion is { IsPending: true });
         SetLanguageCommand = new RelayCommand(p => Language = p as string ?? "hu");
         SetThemeCommand = new RelayCommand(p => Theme = p as string ?? "dark");
     }
@@ -268,6 +280,7 @@ public sealed class MainViewModel : ObservableObject
         get => _editor;
         private set
         {
+            var otherMessage = _editor?.MessageId != value?.MessageId;
             if (_editor is not null)
             {
                 _editor.PropertyChanged -= OnEditorChanged;
@@ -276,6 +289,13 @@ public sealed class MainViewModel : ObservableObject
             if (_editor is not null)
             {
                 _editor.PropertyChanged += OnEditorChanged;
+            }
+            if (otherMessage)
+            {
+                // Másik üzenetnél (vagy üzenet nélkül) a korábbi üzenet javaslatai
+                // nem maradhatnak kijelölhetők: rossz üzenetre vehetnék át őket.
+                AiSuggestions.Clear();
+                SelectedAiSuggestion = null;
             }
             RaiseAll();
         }
@@ -405,6 +425,57 @@ public sealed class MainViewModel : ObservableObject
         get => _profile;
         set => Set(ref _profile, value);
     }
+
+    /// <summary>
+    /// Az opcionális AI-javaslatok engedélyezése (M10; alapból kikapcsolva). Kikapcsolt
+    /// állapotban a GUI semmilyen AI-kérést nem küld, a program teljes funkcionalitású.
+    /// </summary>
+    public bool AiEnabled
+    {
+        get => _aiEnabled;
+        set
+        {
+            if (Set(ref _aiEnabled, value))
+            {
+                if (!value)
+                {
+                    AiSuggestions.Clear();
+                    SelectedAiSuggestion = null;
+                }
+                else if (_editor is not null && _worker is not null)
+                {
+                    _ = LoadAiSuggestionsSafeAsync();
+                }
+                RaiseAll();
+            }
+        }
+    }
+
+    /// <summary>A kijelölt üzenet AI-javaslatai (a legújabb elöl).</summary>
+    public ObservableCollection<AiSuggestion> AiSuggestions { get; } = [];
+
+    /// <summary>A kijelölt AI-javaslat.</summary>
+    public AiSuggestion? SelectedAiSuggestion
+    {
+        get => _selectedAiSuggestion;
+        set
+        {
+            if (Set(ref _selectedAiSuggestion, value))
+            {
+                AiAcceptCommand.RaiseCanExecuteChanged();
+                AiRejectCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>AI-javaslat kérése a kijelölt üzenethez (háttérfeladat).</summary>
+    public AsyncCommand AiSuggestCommand { get; }
+
+    /// <summary>A kijelölt javaslat átvétele a munkaváltozatba (mentés, nem jóváhagyás).</summary>
+    public AsyncCommand AiAcceptCommand { get; }
+
+    /// <summary>A kijelölt javaslat elutasítása.</summary>
+    public AsyncCommand AiRejectCommand { get; }
 
     /// <summary>Választható profilok (M9: WhatsApp és Viber Android is).</summary>
     public IReadOnlyList<string> Profiles { get; } = ["signal-android", "whatsapp-android", "viber-android", "generic"];
@@ -815,6 +886,7 @@ public sealed class MainViewModel : ObservableObject
         });
         Editor = new MessageEditorViewModel(detail);
         JumpToSource(Editor.SelectedSource);
+        await LoadAiSuggestionsAsync();
     }
 
     private void MoveReview(int step)
@@ -1070,6 +1142,112 @@ public sealed class MainViewModel : ObservableObject
         Editor = editor;
         UpdateOverlay();
         OnPropertyChanged(nameof(CountersText));
+        await LoadAiSuggestionsAsync();
+    }
+
+    // --- AI-javaslatok (M10) ------------------------------------------------------
+
+    private async Task LoadAiSuggestionsSafeAsync()
+    {
+        try
+        {
+            await LoadAiSuggestionsAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+        }
+    }
+
+    /// <summary>A kijelölt üzenet javaslatainak betöltése (kikapcsolt AI mellett nincs kérés).</summary>
+    private async Task LoadAiSuggestionsAsync()
+    {
+        AiSuggestions.Clear();
+        SelectedAiSuggestion = null;
+        if (!_aiEnabled || _editor is null || _worker is null)
+        {
+            return;
+        }
+        var list = await Worker.RequestAsync("start", new JsonObject
+        {
+            ["command"] = "ai_list", ["message_id"] = _editor.MessageId,
+        });
+        foreach (var item in list.Arr("suggestions").Select(AiSuggestion.From))
+        {
+            AiSuggestions.Add(item);
+        }
+        SelectedAiSuggestion = AiSuggestions.FirstOrDefault(s => s.IsPending);
+    }
+
+    private async Task AiSuggestAsync()
+    {
+        var messageId = _editor!.MessageId;
+        await RunJobAsync("ai_suggest", new JsonObject { ["message_ids"] = new JsonArray(messageId) });
+        if (_editor?.MessageId == messageId)
+        {
+            await LoadAiSuggestionsAsync();
+        }
+    }
+
+    private async Task AiAcceptAsync()
+    {
+        var editor = _editor!;
+        var suggestion = _selectedAiSuggestion!;
+        if (suggestion.MessageId != editor.MessageId)
+        {
+            // Védőkorlát: a javaslat csak a saját üzenetébe vehető át.
+            await LoadAiSuggestionsAsync();
+            return;
+        }
+        if (editor.IsDirty)
+        {
+            // A saját mentetlen szerkesztés nem íródhat felül csendben.
+            _ui.ShowError(_ui.T("Str.Ai.Accept"), _ui.T("Str.SaveFirst"));
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(editor.Reason))
+        {
+            _ui.ShowError(_ui.T("Str.Ai.Accept"), _ui.T("Str.ReasonRequired"));
+            return;
+        }
+        // A megerősítés emlékeztet: a gépi olvasat nem bizonyíték, a kivágással
+        // kell összevetni (plan.md M10: az AI-szöveg csak javaslat).
+        if (!_ui.Confirm(_ui.T("Str.Ai.Accept"), _ui.T("Str.Ai.AcceptConfirm")))
+        {
+            return;
+        }
+        try
+        {
+            await Worker.RequestAsync("start", new JsonObject
+            {
+                ["command"] = "ai_accept", ["suggestion_id"] = suggestion.SuggestionId,
+                ["expected_revision"] = editor.Revision, ["reason"] = editor.Reason,
+            });
+            StatusText = _ui.T("Str.Ai.Accepted");
+            await RefreshMessageAsync(editor.MessageId);
+        }
+        catch (IpcErrorException ex) when (ex.Code == "stale_revision")
+        {
+            _ui.ShowError(_ui.T("Str.Conflict.Title"), _ui.T("Str.Conflict.Text"));
+            await RefreshMessageAsync(editor.MessageId);
+        }
+    }
+
+    private async Task AiRejectAsync()
+    {
+        var editor = _editor!;
+        if (string.IsNullOrWhiteSpace(editor.Reason))
+        {
+            _ui.ShowError(_ui.T("Str.Ai.Reject"), _ui.T("Str.ReasonRequired"));
+            return;
+        }
+        await Worker.RequestAsync("start", new JsonObject
+        {
+            ["command"] = "ai_reject", ["suggestion_id"] = _selectedAiSuggestion!.SuggestionId,
+            ["reason"] = editor.Reason,
+        });
+        StatusText = _ui.T("Str.Ai.Rejected");
+        await LoadAiSuggestionsAsync();
     }
 
     // --- feladatok ----------------------------------------------------------------
@@ -1338,6 +1516,7 @@ public sealed class MainViewModel : ObservableObject
                      AddEvidenceCommand, ProcessCommand, CancelJobCommand, RefreshCommand, SaveCommand,
                      ApproveCommand, ExcludeCommand, RevertCommand, BatchApproveCommand, ExportCommand,
                      MergeCommand, SplitCommand, MoveUpCommand, MoveDownCommand, AddMessageCommand,
+                     AiSuggestCommand, AiAcceptCommand, AiRejectCommand,
                  })
         {
             command.RaiseCanExecuteChanged();

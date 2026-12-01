@@ -150,4 +150,16 @@
     <sys:String x:Key="Str.NewMessageText">New message text</sys:String>
     <sys:String x:Key="Str.AddMessageButton">Add after selected</sys:String>
     <sys:String x:Key="Str.OverlayLabel">Source on frame: {0},{1} · {2}×{3} px</sys:String>
+    <!-- M10: optional AI suggestions -->
+    <sys:String x:Key="Str.Ai.Menu">AI</sys:String>
+    <sys:String x:Key="Str.Ai.Enable">Enable AI suggestions (local model)</sys:String>
+    <sys:String x:Key="Str.Ai.Title">AI suggestions (machine reading, not evidence)</sys:String>
+    <sys:String x:Key="Str.Ai.Disclaimer">Produced by a generative model: it can be wrong and can invent text. Accept only after comparing with the crop; the raw OCR stays unchanged.</sys:String>
+    <sys:String x:Key="Str.Ai.Suggest">Request suggestion</sys:String>
+    <sys:String x:Key="Str.Ai.Accept">Accept</sys:String>
+    <sys:String x:Key="Str.Ai.Reject">Reject</sys:String>
+    <sys:String x:Key="Str.Ai.AcceptConfirm">Accept the AI suggestion into the working text? This is a save, not an approval; the AI origin is logged. Did you compare it with the crop?</sys:String>
+    <sys:String x:Key="Str.Ai.Accepted">AI suggestion accepted (to be reviewed).</sys:String>
+    <sys:String x:Key="Str.Ai.Rejected">AI suggestion rejected.</sys:String>
+    <sys:String x:Key="Str.Job.ai_suggest">AI suggestion: {0} / {1}</sys:String>
 </ResourceDictionary>

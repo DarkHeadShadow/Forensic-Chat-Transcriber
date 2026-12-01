@@ -144,6 +144,12 @@ def main() -> int:
          "csak összehasonlító motor; nem része az alpha csomagnak"),
         ("FCT arculati csomag (assets/)", "jóváhagyott", "a megrendelő tulajdona",
          "változatlan, SHA256SUMS szerint ellenőrzött"),
+        # M10: opcionális AI – külső, a felhasználó által telepített futtató és
+        # modell; egyik sem része a csomagnak, az FCT nem tölti le (ADR 0004).
+        ("Ollama (opcionális, külső program; M10)", "0.40.17", "MIT",
+         "nem része a csomagnak; csak loopback címen érjük el (ADR 0004)"),
+        ("MiniCPM-OCR 1.0 GGUF modell (opcionális; M10)", "Q4_K_M, lenyomat `1e5957df…`",
+         "Apache-2.0 (OpenBMB)", "nem része a csomagnak; az FCT nem tölti le"),
     ]
     for name, version, licence, note in tools:
         components.append({"type": "application", "name": name, "version": version,

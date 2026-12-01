@@ -48,7 +48,7 @@ Külső program: ffprobe (ingest). A PyAV wheel saját, beépített FFmpeg-et ta
 | Tesseract 5.5.3 (LSTM, `tessdata_fast` hun+eng) | **Használatban** (baseline). Helyi, hálózat nélküli; a modell-lenyomatok a profilban rögzítve. |
 | Windows OCR | **Kizárva:** a gépen csak `en-US` felismerő nyelv érhető el (lekérdezve 2026-11-29); a magyar támogatás nem igazolható (plan.md 14.). |
 | PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 | M4-ben telepítve és valódi modellen próbálva, külön `.venv-paddle` környezetben. A PP-OCRv6 medium detektáló és felismerő modellek kizárólag helyi mappából tölthetők be; a forrásellenőrzés tiltva, a hálózat elérhetetlen proxyval korlátozva. |
-| MiniCPM-OCR-HUN | **Tilos** az M10 AI kapuig (plan.md 14.). A meglévő `E:\Projectek\MINICPM_OCR_HUN` projekthez nem nyúltunk. |
+| MiniCPM-OCR (GGUF, Q4_K_M) a helyi Ollamán | **M10, opcionális AI** (docs/AI.md, ADR 0004). Nem része az FCT csomagnak, és az FCT nem tölti le. A modell (`hf.co/openbmb/MiniCPM-OCR-1.0-gguf:latest`, lenyomat `1e5957df…`) és az Ollama 0.40.17 már telepítve volt. Az FCT csak loopback címen éri el. A `E:\Projectek\MINICPM_OCR_HUN` projektet csak olvasva vizsgáltuk, nem módosítottuk. |
 
 A Windows rendszerbetűket (Segoe UI, Arial, Calibri, Tahoma, Verdana, Segoe UI Emoji) csak a tesztek használják, helyben, szintetikus képek rajzolásához; nem kerülnek terjesztésre.
 

@@ -243,4 +243,55 @@ public static class ViewModelTests
         Assert.Equal("m1", add["after_message_id"]!.GetValue<string>());
         Assert.True(vm.DraftBbox is null && vm.NewMessageText.Length == 0, "felvétel után a kijelölés törlődik");
     }
+
+    /// <summary>
+    /// M10 AI-javaslatok: kikapcsolva nincs AI-kérés; bekapcsolva a javaslat elkülönítve
+    /// jelenik meg, átvétele indokkal, megerősítéssel és a látott revízióval történik.
+    /// </summary>
+    [Test]
+    public static async Task AiSuggestionsAreOptInAndReviewed()
+    {
+        var (vm, worker, ui) = await Create();
+        var inner = worker.Handler;
+        worker.Handler = (type, payload) => payload["command"]?.GetValue<string>() switch
+        {
+            "ai_list" => "{\"suggestions\":[{\"suggestion_id\":\"s1\",\"message_id\":\"m1\"," +
+                         "\"observation_id\":\"o1\",\"model\":\"minicpm\",\"model_digest\":\"abcdef0123456789\"," +
+                         "\"text\":\"Szia, holnap találkozunk?\",\"comparison\":\"different\",\"flags\":[]," +
+                         "\"status\":\"ok\",\"decision\":\"pending\",\"created_utc\":\"2026-12-01T10:00:00Z\"}]}",
+            "ai_accept" => "{\"revision\":2}",
+            _ => inner(type, payload),
+        };
+
+        // Alapból kikapcsolva: üzenetválasztáskor semmilyen AI-kérés nem megy ki.
+        Assert.True(!vm.AiEnabled, "az AI alapból kikapcsolt");
+        vm.SelectedMessage = vm.Messages[0];
+        Assert.True(!worker.Requests.Any(r => r.Payload["command"]?.GetValue<string>()?.StartsWith("ai_") == true),
+            "kikapcsolt AI mellett nincs AI-kérés");
+        Assert.True(!vm.AiSuggestCommand.CanExecute(null), "kikapcsolva a kérés gomb tiltott");
+
+        // Bekapcsolva: a kijelölt üzenet javaslatai betöltődnek.
+        vm.AiEnabled = true;
+        await Task.Delay(50);
+        Assert.Equal(1, vm.AiSuggestions.Count);
+        Assert.Equal("s1", vm.SelectedAiSuggestion!.SuggestionId);
+
+        // Átvétel indok nélkül: hiba, kérés nélkül.
+        await vm.AiAcceptCommand.ExecuteAsync(null);
+        Assert.True(ui.Errors.Contains("hu:Str.ReasonRequired"), "indok nélkül nincs átvétel");
+        Assert.True(!worker.Requests.Any(r => r.Payload["command"]?.GetValue<string>() == "ai_accept"), "nem ment ki");
+
+        // Átvétel indokkal és megerősítéssel: a látott revízióval.
+        vm.Editor!.Reason = "a kivágáson ékezetes";
+        await vm.AiAcceptCommand.ExecuteAsync(null);
+        var accept = worker.Requests.Single(r => r.Payload["command"]?.GetValue<string>() == "ai_accept").Payload;
+        Assert.Equal("s1", accept["suggestion_id"]!.GetValue<string>());
+        Assert.Equal(1, accept["expected_revision"]!.GetValue<int>());
+        Assert.Equal("a kivágáson ékezetes", accept["reason"]!.GetValue<string>());
+        Assert.True(ui.Confirms.Count >= 1, "az átvétel megerősítést kér");
+
+        // Kikapcsoláskor a javaslatok eltűnnek.
+        vm.AiEnabled = false;
+        Assert.Equal(0, vm.AiSuggestions.Count);
+    }
 }

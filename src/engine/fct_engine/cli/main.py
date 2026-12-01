@@ -14,7 +14,8 @@ Korlátozások:
     Implementált parancsok: ``doctor`` (M0), ``case init``, ``ingest``,
     ``verify`` (M1), ``process`` (M2 képkocka + M3 layout + M4 OCR +
     M5 rekonstrukció), ``review …``, ``search``, ``export``,
-    ``verify-export`` (M6), ``worker`` (M7, a GUI IPC háttérfolyamata).
+    ``verify-export`` (M6), ``worker`` (M7, a GUI IPC háttérfolyamata),
+    ``ai …`` (M10, opcionális, csak kifejezett hívásra).
     A hibákat itt, a CLI határán fordítjuk kilépési kóddá; csak ismert,
     konkrét kivételtípusokat kezelünk (nincs vak ``except Exception``).
 """
@@ -27,6 +28,7 @@ import sys
 from collections.abc import Callable, Sequence
 
 from fct_engine import __version__
+from fct_engine.ai import DEFAULT_ENDPOINT, DEFAULT_MODEL
 from fct_engine.cli import commands, doctor, review_commands
 from fct_engine.cli.exit_codes import ExitCode
 from fct_engine.errors import FctError, ProcessingError
@@ -126,6 +128,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     _add_review(sub)
     _add_search_export(sub)
+    _add_ai(sub)
 
     # M7: a GUI háttérfolyamata (JSON Lines a stdin/stdout-on; ADR 0001).
     p_worker = sub.add_parser("worker", help="IPC worker a grafikus felülethez (JSON Lines).")
@@ -219,6 +222,71 @@ def _add_review(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> Non
                        default="unknown", help="Irány (alapértelmezés: unknown).")
     p_add.add_argument("--sender-label", help="Látható feladócímke.")
     p_add.add_argument("--timestamp-raw", help="Látható idő/dátum, ahogy megjelent.")
+
+
+def _add_ai(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Az ``ai`` alparancsai (M10: opcionális AI OCR, elkülönített javaslatokkal).
+
+    Args:
+        sub: A főparancsok alparser-gyűjteménye.
+    """
+    p_ai = sub.add_parser("ai", help="Opcionális AI OCR javaslatok (helyi modell, M10).")
+    ops = p_ai.add_subparsers(dest="ai_command", required=True, metavar="MŰVELET")
+
+    def runtime(parser: argparse.ArgumentParser) -> None:
+        """A helyi futtató kapcsolói (csak loopback cím fogadható el)."""
+        parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT,
+                            help=f"Helyi AI-futtató címe (alapértelmezés: {DEFAULT_ENDPOINT}).")
+        parser.add_argument("--model", default=DEFAULT_MODEL, help="A futtatón lévő modell.")
+        parser.add_argument("--timeout", type=float, default=120.0,
+                            help="Kivágásonkénti időkorlát másodpercben.")
+        parser.add_argument("--max-tokens", type=int, default=384,
+                            help="A kimenet tokenkorlátja.")
+
+    p_status = ops.add_parser("status", help="A helyi futtató és a modell ellenőrzése.")
+    _add_common(p_status, case_dir=False)
+    runtime(p_status)
+
+    p_suggest = ops.add_parser("suggest", help="Javaslatok készítése (az üzenetek nem változnak).")
+    _add_common(p_suggest)
+    runtime(p_suggest)
+    p_suggest.add_argument("--evidence-id", help="Szűrés bizonyítékra.")
+    p_suggest.add_argument("--message-id", action="append", help="Szűrés üzenetre (ismételhető).")
+
+    p_list = ops.add_parser("list", help="A javaslatok és döntési állapotuk.")
+    _add_common(p_list)
+    p_list.add_argument("--evidence-id", help="Szűrés bizonyítékra.")
+    p_list.add_argument("--message-id", help="Szűrés üzenetre.")
+    p_list.add_argument("--status", choices=["pending", "accepted", "rejected"],
+                        help="Szűrés döntési állapotra.")
+
+    p_accept = ops.add_parser("accept", help="Javaslat átvétele a javított szövegbe (mentés).")
+    _add_common(p_accept)
+    p_accept.add_argument("--suggestion-id", required=True, help="A javaslat azonosítója.")
+    p_accept.add_argument("--expected-revision", type=int, required=True,
+                          help="Az üzenet látott revíziója.")
+    p_accept.add_argument("--reason", help="Indoklás (kötelező).")
+    p_accept.add_argument("--text", help="Szerkesztett szöveg (hiányában a javaslat szövege).")
+    p_accept.add_argument("--text-file", help="Szerkesztett szöveg UTF-8 fájlból.")
+
+    p_reject = ops.add_parser("reject", help="Javaslat elutasítása.")
+    _add_common(p_reject)
+    p_reject.add_argument("--suggestion-id", required=True, help="A javaslat azonosítója.")
+    p_reject.add_argument("--reason", help="Indoklás (kötelező).")
+
+    for parser in (p_status, p_suggest, p_list, p_accept, p_reject):
+        parser.set_defaults(handler=_cmd_ai)
+
+
+def _cmd_ai(args: argparse.Namespace) -> ExitCode:
+    """Az ``ai`` parancsok lusta betöltéssel (ADR 0004).
+
+    Az AI-modul (és vele a helyi futtató HTTP-kliense) csak AI-parancsnál
+    töltődik be; a hagyományos parancsok folyamatában hálózati modul nincs.
+    """
+    from fct_engine.cli import ai_commands  # noqa: PLC0415 - szándékos lusta import
+
+    return ai_commands.cmd_ai(args)
 
 
 def _add_search_export(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

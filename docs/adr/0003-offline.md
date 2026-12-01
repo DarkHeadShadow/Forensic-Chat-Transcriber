@@ -15,7 +15,7 @@ A feldolgozott anyag bizonyíték és személyes adat. Bármilyen kimenő adatfo
 3. Az FFmpeg csak fájl bemenetet kaphat; hálózati protokollok (http, rtmp stb.) tiltottak (`-protocol_whitelist file` jellegű korlátozás, M2).
 4. Az OCR-motorok (Tesseract, később PaddleOCR) helyben futnak; a nyelvi/modelladatok hash-e az auditba kerül.
 5. A grafikus erőforrások (ikon, logó) a programba ágyazva, internet nélkül érhetők el.
-6. Generatív AI (MiniCPM, Ollama, Whisper) az M10 AI kapuig nem használható, és utána is csak opcionális, helyi, hálózat nélküli adapterként.
+6. Generatív AI (MiniCPM, Ollama, Whisper) az M10 AI kapuig nem használható, és utána is csak opcionális, helyi adapterként. A helyi futtató loopback elérését az ADR 0004 szabályozza: csak `127.0.0.1` / `::1`, kifelé nincs adatforgalom.
 
 ## Következmények
 

@@ -367,34 +367,65 @@ def review_update(case: CaseHandle, message_id: str, *, field_name: str, value: 
         raise InputError("source_required",
                          "A normalizált idő csak forrás-observation megadásával javítható.",
                          {"field": field_name})
+    with db.transaction(case.conn):
+        revision, event_id = update_in_transaction(
+            case.conn, message_id, field_name=field_name, new_value=new_value,
+            expected_revision=expected_revision, reason=reason, examiner=examiner,
+            source_observation_id=source_observation_id)
+    return ReviewResult("update", {message_id: revision}, [event_id])
+
+
+def update_in_transaction(conn: sqlite3.Connection, message_id: str, *, field_name: str,
+                          new_value: object, expected_revision: int, reason: str,
+                          examiner: str, source_observation_id: str | None = None,
+                          audit_extra: dict[str, object] | None = None) -> tuple[int, str]:
+    """A ``review_update`` lényegi része egy MÁR MEGNYITOTT tranzakción belül.
+
+    Külön függvény, mert az M10 AI-javaslat elfogadása ugyanebben a
+    tranzakcióban rögzíti a döntését: a javítás és a döntés vagy együtt
+    jön létre, vagy egyik sem.
+
+    Args:
+        conn: Az ügy kapcsolata, nyitott írási tranzakcióban.
+        message_id: Az üzenet.
+        field_name: A mező (``UPDATABLE_FIELDS`` kulcsa).
+        new_value: A már érvényesített, típusra alakított érték.
+        expected_revision: A vizsgáló által látott revízió.
+        reason: Az (érvényesített) indoklás.
+        examiner: Vizsgálóazonosító.
+        source_observation_id: A javítás forrása (opcionális).
+        audit_extra: Az audit esemény további (chat tartalom nélküli) mezői.
+
+    Returns:
+        Az új revízió és a review esemény azonosítója.
+    """
     column = UPDATABLE_FIELDS[field_name]
     now = utc_now_iso()
-    with db.transaction(case.conn):
-        row = load_current_message(case.conn, message_id)
-        _check_revision(row, expected_revision)
-        _not_excluded(row)
-        if source_observation_id is not None:
-            _require_source_of_evidence(case.conn, source_observation_id, row["evidence_id"])
-        changes: dict[str, object] = {column: new_value}
-        if field_name == "text" and new_value == row["text_candidate"] \
-                and row["text_verified"] is None:
-            raise InputError("no_change", "Az új szöveg megegyezik az OCR-szöveggel.",
-                             {"field": field_name})
-        if row[column] == new_value:
-            raise InputError("no_change", "Az érték nem változott.", {"field": field_name})
-        if field_name != "status":
-            # Mentett javítás: ellenőrizendő, amíg jóvá nem hagyják.
-            changes["review_status"] = "needs_review"
-        old = {col: row[col] for col in changes}
-        revision = _apply(case.conn, row, changes, now)
-        event_id = _event(case.conn, message_id=message_id, event_type="update",
-                          field_name=field_name, old=old, new=changes, reason=reason,
-                          examiner=examiner, now=now, revision_before=int(row["revision"]),
-                          source_observation_id=source_observation_id)
-        reindex_message(case.conn, message_id)
-        _audit(case.conn, examiner, "update", message_id, [event_id], {message_id: revision},
-               {"field": field_name})
-    return ReviewResult("update", {message_id: revision}, [event_id])
+    row = load_current_message(conn, message_id)
+    _check_revision(row, expected_revision)
+    _not_excluded(row)
+    if source_observation_id is not None:
+        _require_source_of_evidence(conn, source_observation_id, row["evidence_id"])
+    changes: dict[str, object] = {column: new_value}
+    if field_name == "text" and new_value == row["text_candidate"] \
+            and row["text_verified"] is None:
+        raise InputError("no_change", "Az új szöveg megegyezik az OCR-szöveggel.",
+                         {"field": field_name})
+    if row[column] == new_value:
+        raise InputError("no_change", "Az érték nem változott.", {"field": field_name})
+    if field_name != "status":
+        # Mentett javítás: ellenőrizendő, amíg jóvá nem hagyják.
+        changes["review_status"] = "needs_review"
+    old = {col: row[col] for col in changes}
+    revision = _apply(conn, row, changes, now)
+    event_id = _event(conn, message_id=message_id, event_type="update",
+                      field_name=field_name, old=old, new=changes, reason=reason,
+                      examiner=examiner, now=now, revision_before=int(row["revision"]),
+                      source_observation_id=source_observation_id)
+    reindex_message(conn, message_id)
+    _audit(conn, examiner, "update", message_id, [event_id], {message_id: revision},
+           {"field": field_name, **(audit_extra or {})})
+    return revision, event_id
 
 
 def review_approve(case: CaseHandle, message_id: str, *, expected_revision: int,
@@ -994,4 +1025,5 @@ __all__ = [
     "review_revert",
     "review_split",
     "review_update",
+    "update_in_transaction",
 ]

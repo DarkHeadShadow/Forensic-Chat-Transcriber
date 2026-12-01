@@ -2,7 +2,11 @@
 
 Ellenőrzött követelmények:
     - a motor forráskódja nem importál hálózati modult (socket, ssl, urllib,
-      http, requests, …) – futásidőben nincs külső adatforgalom;
+      http, requests, …) – futásidőben nincs külső adatforgalom. Egyetlen,
+      dokumentált kivétel (ADR 0004, M10): az opcionális AI helyi futtatójának
+      kliense (``ai/local_endpoint.py``), amely csak loopback címre csatlakozik,
+      és csak AI-parancsnál töltődik be (a hagyományos lánc folyamatában a
+      hálózati modul be sem töltődik – külön teszt);
     - a teljes munkafolyamat (ingest → feldolgozás → review → keresés →
       export → manifest-ellenőrzés → verify) lefut úgy, hogy a Python
       folyamatban minden hálózati kapcsolat (socket létrehozás, névfeloldás)
@@ -27,6 +31,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -57,10 +62,16 @@ class NetworkBlocked(AssertionError):
     """Hálózati hozzáférési kísérlet a tiltott szakaszban."""
 
 
+#: Az egyetlen engedélyezett kivétel (ADR 0004): az opcionális AI loopback-kliense.
+NETWORK_ALLOWED = {"ai/local_endpoint.py"}
+
+
 def test_engine_imports_no_network_modules() -> None:
-    """A motor egyetlen modulja sem importál hálózati könyvtárat."""
+    """A motor modulja nem importál hálózati könyvtárat (kivéve az ADR 0004 szerinti AI-klienst)."""
     offenders = []
     for path in ENGINE.rglob("*.py"):
+        if path.relative_to(ENGINE).as_posix() in NETWORK_ALLOWED:
+            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             names: list[str] = []
@@ -71,6 +82,23 @@ def test_engine_imports_no_network_modules() -> None:
             offenders += [f"{path.name}: {n}" for n in names if n.split(".")[0] in NETWORK_MODULES]
     assert offenders == []
 
+
+def test_traditional_pipeline_loads_no_network_module() -> None:
+    """A hagyományos lánc betöltésekor az AI HTTP-kliense nem töltődik be (ADR 0004).
+
+    A CLI, az IPC worker, a feldolgozás, a review és az export modulja után a
+    ``urllib.request`` és a ``http.client`` nem lehet a betöltött modulok
+    között: ezeket csak az AI-parancs tölti be (lusta import).
+    """
+    code = "\n".join([
+        "import sys",
+        "import fct_engine.cli.main, fct_engine.ipc.worker, fct_engine.process",
+        "import fct_engine.export.service, fct_engine.review.service",
+        "print(','.join(m for m in ('urllib.request', 'http.client') if m in sys.modules))",
+    ])
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                          check=True, env={**os.environ, "PYTHONPATH": str(ENGINE.parent)})
+    assert done.stdout.strip() == ""
 
 @pytest.fixture
 def no_network(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[str]]:

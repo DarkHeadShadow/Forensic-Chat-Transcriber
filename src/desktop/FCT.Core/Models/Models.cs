@@ -182,3 +182,44 @@ public sealed record FrameInfo(string FrameId, int DecodeIndex, long? VideoPosit
     public static FrameInfo From(JsonElement e) => new(
         e.Str("frame_id") ?? "", (int)(e.Long("decode_index") ?? 0), e.Long("video_position_us"), e.Str("frame_path"));
 }
+
+/// <summary>Egy AI-javaslat (M10): elkülönített, vizsgálói döntésre váró gépi olvasat.</summary>
+/// <param name="SuggestionId">Azonosító.</param>
+/// <param name="MessageId">Az üzenet.</param>
+/// <param name="ObservationId">A forrásnézet, amelyet a modell látott.</param>
+/// <param name="Model">A modell neve.</param>
+/// <param name="ModelDigest">A modell lenyomata (SHA-256).</param>
+/// <param name="Text">A modell nyers kimenete (hibánál null).</param>
+/// <param name="Comparison">same / different / error (a munkaváltozathoz képest).</param>
+/// <param name="Flags">Gyanújelzések (pl. repetition, text_where_ocr_empty).</param>
+/// <param name="Status">ok / empty / error.</param>
+/// <param name="Decision">pending / accepted / rejected.</param>
+/// <param name="CreatedUtc">Létrehozás ideje (UTC).</param>
+public sealed record AiSuggestion(string SuggestionId, string MessageId, string ObservationId, string Model,
+    string ModelDigest, string? Text, string Comparison, IReadOnlyList<string> Flags, string Status, string Decision,
+    string CreatedUtc)
+{
+    /// <summary>Létrehozás az <c>ai_list</c> válasz egy eleméből.</summary>
+    /// <param name="e">A JSON elem.</param>
+    /// <returns>A modell.</returns>
+    public static AiSuggestion From(JsonElement e) => new(
+        e.Str("suggestion_id") ?? "", e.Str("message_id") ?? "", e.Str("observation_id") ?? "",
+        e.Str("model") ?? "", e.Str("model_digest") ?? "", e.Str("text"), e.Str("comparison") ?? "",
+        e.Arr("flags").Select(f => f.GetString() ?? "").ToList(), e.Str("status") ?? "",
+        e.Str("decision") ?? "pending", e.Str("created_utc") ?? "");
+
+    /// <summary>Átvehető-e (még nem döntöttek róla, és van használható szövege).</summary>
+    public bool IsUsable => Decision == "pending" && Status == "ok" && !string.IsNullOrEmpty(Text);
+
+    /// <summary>Elbírálható-e még (elfogadás vagy elutasítás).</summary>
+    public bool IsPending => Decision == "pending";
+
+    /// <summary>Van-e gyanújelzés (a felület figyelmeztető színnel mutatja).</summary>
+    public bool HasFlags => Flags.Count > 0;
+
+    /// <summary>A jelzések vesszővel (üres, ha nincs).</summary>
+    public string FlagsText => string.Join(", ", Flags);
+
+    /// <summary>A lenyomat rövid alakja megjelenítéshez.</summary>
+    public string ShortDigest => ModelDigest.Length > 12 ? ModelDigest[..12] : ModelDigest;
+}

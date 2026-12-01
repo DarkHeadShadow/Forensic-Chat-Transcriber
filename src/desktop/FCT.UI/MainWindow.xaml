@@ -43,6 +43,11 @@
                 <MenuItem Header="{DynamicResource Str.Theme.dark}" Command="{Binding SetThemeCommand}" CommandParameter="dark" />
                 <MenuItem Header="{DynamicResource Str.Theme.light}" Command="{Binding SetThemeCommand}" CommandParameter="light" />
             </MenuItem>
+            <!-- M10: az opcionális AI-javaslatok kapcsolója (alapból kikapcsolva). -->
+            <MenuItem Header="{DynamicResource Str.Ai.Menu}" AutomationProperties.AutomationId="AiMenu">
+                <MenuItem Header="{DynamicResource Str.Ai.Enable}" IsCheckable="True" IsChecked="{Binding AiEnabled}"
+                          AutomationProperties.AutomationId="AiEnableMenu" />
+            </MenuItem>
             <MenuItem Header="{DynamicResource Str.About}" Click="OnAbout" AutomationProperties.AutomationId="AboutMenu" />
         </Menu>
 
@@ -401,6 +406,41 @@
                             <Button Content="{DynamicResource Str.Exclude}" Command="{Binding DataContext.ExcludeCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                             <Button Content="{DynamicResource Str.Revert}" Command="{Binding DataContext.RevertCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                         </WrapPanel>
+                        <!-- M10: AI-javaslatok. Elkülönítve a munkaváltozattól; csak bekapcsolt AI
+                             mellett látható. Az átvétel a fenti indoklással, mentésként történik. -->
+                        <GroupBox Header="{DynamicResource Str.Ai.Title}" AutomationProperties.AutomationId="AiPanel"
+                                  Visibility="{Binding DataContext.AiEnabled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Ai.Disclaimer}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource Fct.Brush.ErrorText}" />
+                                <ListBox ItemsSource="{Binding DataContext.AiSuggestions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                         SelectedItem="{Binding DataContext.SelectedAiSuggestion, RelativeSource={RelativeSource AncestorType=Window}}"
+                                         MaxHeight="160" Margin="0,4,0,0" AutomationProperties.AutomationId="AiSuggestionList">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,1">
+                                                <TextBlock FontSize="11">
+                                                    <Run Text="{Binding Decision, Mode=OneWay}" FontWeight="SemiBold" />
+                                                    <Run Text="{Binding Comparison, Mode=OneWay}" />
+                                                    <Run Text="{Binding Model, Mode=OneWay}" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                                    <Run Text="{Binding ShortDigest, Mode=OneWay}" Foreground="{DynamicResource Fct.Brush.TextMuted}" />
+                                                    <Run Text="{Binding FlagsText, Mode=OneWay}" Foreground="{DynamicResource Fct.Brush.ErrorText}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Text, Mode=OneWay}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <WrapPanel Margin="0,4">
+                                    <Button Content="{DynamicResource Str.Ai.Suggest}" AutomationProperties.AutomationId="AiSuggestButton"
+                                            Command="{Binding DataContext.AiSuggestCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    <Button Content="{DynamicResource Str.Ai.Accept}" AutomationProperties.AutomationId="AiAcceptButton"
+                                            Command="{Binding DataContext.AiAcceptCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    <Button Content="{DynamicResource Str.Ai.Reject}" AutomationProperties.AutomationId="AiRejectButton"
+                                            Command="{Binding DataContext.AiRejectCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </GroupBox>
                         <GroupBox Header="{DynamicResource Str.Sources}">
                             <StackPanel>
                                 <ListBox ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" MaxHeight="110"

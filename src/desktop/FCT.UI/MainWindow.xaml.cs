@@ -153,6 +153,7 @@ public partial class MainWindow : Window
         _settings.LastCase = _viewModel.CaseDir ?? _settings.LastCase;
         _settings.Language = _viewModel.Language;
         _settings.Theme = _viewModel.Theme;
+        _settings.AiEnabled = _viewModel.AiEnabled;
         _settings.Save();
         Video.Close();
         await _viewModel.ShutdownAsync();

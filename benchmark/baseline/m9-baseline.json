@@ -1,0 +1,27 @@
+{
+ "$comment": "Az M9 lezárásakor befagyasztott hagyományos (AI nélküli) pipeline. Az M10 AI-mérései ehhez viszonyítanak; a baseline kódja a megjelölt commit, a mérései az itt felsorolt (hash-elt) jelentések. A baseline nem módosul: az AI csak elkülönített javaslatot ad.",
+ "frozen_utc": "2026-12-01",
+ "commit": "2fc66b5",
+ "engine_version": "0.1.0a1",
+ "ocr": {
+  "engine": "tesseract",
+  "languages": "hun+eng",
+  "variant": "gray_norm",
+  "psm_body": 6,
+  "oem": 1,
+  "OCR_PIPELINE_VERSION": 3
+ },
+ "RECON_VERSION": 4,
+ "profiles": [
+  "signal-android",
+  "whatsapp-android",
+  "viber-android"
+ ],
+ "reports": {
+  "e2e-2026-11-30.md": "ed606f0391ab64401d1c57c53d8ddcf24a7504133161d90b0f08c0ed4d48d308",
+  "e2e-2026-12-01.md": "b154f132291941274d763e70573c8b359fb2fd760439002d6ee91f0176607958",
+  "e2e-whatsapp-v3-2026-12-01.md": "99076ecd9b231174b871b14b613f51017e1a358474fd47116c3a72546d0d8461",
+  "e2e-viber-v3-2026-12-01.md": "12b250aee883523553954187db48f9003dab879e3dc6df84d1bb196664f56c6e",
+  "ocr-2026-11-29.md": "771b2ee97bba89fff7fe018e93bcb5bba47dd0995ca4d2e28ccb6512d4ea8e10"
+ }
+}

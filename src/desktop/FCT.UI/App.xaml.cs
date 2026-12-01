@@ -40,6 +40,8 @@ public partial class App : Application
             await WorkerClient.StartAsync(WorkerLocator.CreateOptions(Environment.UserName, dir)));
         viewModel.Language = ui.Language;
         viewModel.Theme = ui.Theme;
+        // M10: az AI csak a felhasználó kifejezett bekapcsolása után működik.
+        viewModel.AiEnabled = settings.AiEnabled ?? false;
         var window = new MainWindow(viewModel, settings);
         ui.Owner = window;
         MainWindow = window;

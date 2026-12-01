@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M9 lezárva dokumentált korláttal (2026-12-01, felhasználói döntés). Következik: M10 (külön jóváhagyással engedélyezve).**
+Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M10 lezárva (2026-12-01, felhasználói döntés). A mért modell a vak készleten nem ad hozzáadott értéket; az AI alapból kikapcsolt. Minden tervezett mérföldkő (M0–M10) kész.**
 
 ## Mérföldkő-checklist
 
@@ -14,7 +14,35 @@ Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M9 lezárva dokumen
 - [x] **M7 – C# GUI és IPC** (commit `f451e45`)
 - [x] **M8 – Benchmark és alpha csomag** (commit `2281480`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
 - [x] **M9 – Viber/WhatsApp** (commit `ae463cd`, második kör `b5a100c`, harmadik kör: lásd git log; **lezárva dokumentált korláttal**. Független v3 mérés: Viber 98,0%, WhatsApp 96,3% recall, 0 téves összevonás)
-- [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+- [x] **M10 – Opcionális AI OCR** (2026-12-01, lezárva; commit: lásd git log. MiniCPM-OCR adapter, elkülönített javaslatok, mérés: docs/AI.md)
+
+## M10 – opcionális AI OCR (2026-12-01)
+
+A felhasználó 2026-12-01-én engedélyezte (az M9 lezárása után). Részletek: [docs/AI.md](docs/AI.md), [ADR 0004](docs/adr/0004-ai-local-runtime.md).
+
+| Elem | Hol |
+| --- | --- |
+| MiniCPM-OCR adapter a helyi Ollamán (csak loopback, nincs letöltés, determinisztikus, verziózott prompt) | `ai/local_endpoint.py`, `ai/minicpm.py` |
+| Gyanújelzések (ismétlés, prompt-visszhang, üres OCR melletti szöveg, túl hosszú, csonkolt) | `ai/guards.py` |
+| Elkülönített javaslatok, átvétel csak vizsgálói döntéssel (review „update” + döntés egy tranzakcióban) | `ai/suggestions.py`, `0007_ai_suggestions.sql` |
+| CLI / IPC / GUI | `ai …`, `ai_*`, AI menü (alapból ki) + panel |
+| Befagyasztott baseline, mérés | `benchmark/baseline/m9-baseline.json`, `benchmark/run_ai_benchmark.py` |
+
+**Eredmény (vak e2e készletek, 393 üzenet):**
+
+| | MiniCPM-OCR | Baseline |
+| --- | --- | --- |
+| CER | 2,47% | 0,11% |
+| AI jobb / rosszabb / azonos | 0 / 177 / 216 | – |
+| Kitalált szó | 11,3% | 0,3% |
+
+- A modell rendszeresen elrontja a magyar ő/ű ékezetet.
+- Üres kivágásra mind a 12 esetben szöveget talált ki; ezt a gyanújelzés mind a 12-ben jelezte.
+- Ajánlás: a nem magyarított modell magyar chatre nem ajánlott, az AI alapból kikapcsolt marad.
+
+**Döntés (ADR 0004, a felhasználó 2026-12-01-én elfogadta):**
+- A helyi futtatót a kliens loopback HTTP-n éri el. Ez az egyetlen kivétel az ADR 0003 hálózati importtilalma alól.
+- A hagyományos lánc az AI-modult nem tölti be; ezt teszt igazolja.
 
 ## M9 harmadik kör (2026-12-01)
 
@@ -448,7 +476,8 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **389 sikeres, 4 kihagyva** (393 teszt, 2026-12-01), 15 subteszt – FFmpeg-gel és Tesseracttal futtatva |
+| pytest | **426 sikeres, 4 kihagyva** (430 teszt, 2026-12-01, M10 után), 15 subteszt – FFmpeg-gel, Tesseracttal és a helyi MiniCPM-OCR modellel futtatva |
+| ↳ M10 | `test_ai_m10.py` (33: loopback-szabály, proxy, átirányítás, méret- és időkorlát, gyanújelzések, adapter, javaslatok, átvétel/elutasítás, append-only, CLI, IPC); `test_m10_minicpm.py` (valódi modell: lenyomat, determinizmus, üres kivágás); `test_m8_offline.py` (ADR 0004 kivétel, a hagyományos lánc nem tölt be HTTP-klienst); desktop `AiSuggestionsAreOptInAndReviewed` |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi); `test_m4_paddle` (a PaddleOCR helyi környezete ebben a futásban nincs beállítva; M4-ben valódi környezetben sikeres); `test_viber_source_crop_contains_time[whatsapp]` (csak Viberre értelmes); `test_foreign_ui_is_unsupported[tapetas_chat-whatsapp]` (chatfelület mintás háttérrel, indoklás a tesztben) |
 | ↳ M9 | `test_layout_m9.py` (58: 2×48 képernyős mátrix, soron belüli / külső lábléc, dátum-pirula, rövid buborék, idegen felület, profilok); `test_m9_units.py` (42: kisimítás, dátum, idő, illesztés, maszkolás); `test_m9_messengers.py` (teljes lánc WhatsApp- és Viber-felvételen); e2e benchmark 2×30 videó + Signal-regresszió |
 | ↳ M8 | `test_m8_offline.py` (2), `test_m8_unicode_paths.py` (2), regressziós tesztek a benchmark hibáira (layout 4, illesztés 3, tárolás 1); e2e benchmark 30 videó; release gate |
@@ -460,7 +489,7 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 | ruff (D, S, BLE) | hibátlan (src, tests, benchmark) |
 | mypy (strict) | hibátlan, 66 forrásfájl |
 | dotnet build | hibátlan, figyelmeztetés nélkül (`-warnaserror`), hálózat nélkül |
-| desktop tesztek | **23 / 23 sikeres**: IPC 6, nézetmodell 8, erőforrás 5, kontraszt 2, DPI 1, UI Automation smoke 1 |
+| desktop tesztek | **24 / 24 sikeres**: IPC 6, nézetmodell 8, erőforrás 5, kontraszt 2, DPI 1, UI Automation smoke 1 |
 | OCR-benchmark | Tesseract: 1800 × 5 változat; PaddleOCR: 1800 × `gray_norm` (1793 s); 120 mintás közvetlen részhalmaz is. |
 
 Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály/teszt magyar docstringgel; az SQL migrációk kommentezve; a profilok leírva (`profiles/*/README.md`); `docs/OCR.md`, `docs/RECONSTRUCTION.md` (példák és határesetek), `docs/REVIEW.md`, `docs/EXPORT.md`; a JSON-szerződések `$comment` leírással (`contracts/`).
@@ -477,7 +506,7 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. M10 – opcionális AI OCR (a felhasználó 2026-12-01-én engedélyezte az M9 lezárása után). A baseline befagyasztása, a MiniCPM-adapter előkészítése; modellt nem töltünk le.
+1. Magyar finomhangolt modell (MiniCPM-OCR-HUN) elkészülte után az AI-mérés megismétlése ugyanezzel a szkripttel (`benchmark/run_ai_benchmark.py`).
 2. Az M9 dokumentált korlátja: a WhatsApp független recallja 96,3% (cél: 98%), minden hiba szegmenstörés. A szintetikus készleten további hangolás nem általánosít, a következő érdemi mérés valódi felvételen lehetséges.
 3. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
    - offline telepítési teszt hálózat nélküli VM-ben;

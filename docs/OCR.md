@@ -122,7 +122,7 @@ Magyar, TrueType-betűs, csoportos, szintetikus Signal-szerű felvétel (1080 ×
 | Tesseract | Használatban (baseline). |
 | PaddleOCR | M4-ben integrálva és valódi modellen próbálva, külön `.venv-paddle` környezetben (3.7.0 / 3.3.1). A det/rec modellek helyiek, hash-ellenőrzöttek, futáskor automatikus letöltés nincs. Az 1800 mintás teljes készleten összevetve (lásd fent). |
 | Windows OCR | Kizárva: a gépen csak `en-US` felismerő van, a magyar támogatás nem igazolható. |
-| MiniCPM-OCR-HUN | Tilos az M10 AI kapuig. |
+| MiniCPM-OCR | M10: csak elkülönített AI-javaslat, nem OCR-motor a feldolgozásban (docs/AI.md). |
 
 ## 4. Elfogadási feltételek (plan.md M4)
 

@@ -150,4 +150,16 @@
     <sys:String x:Key="Str.NewMessageText">Új üzenet szövege</sys:String>
     <sys:String x:Key="Str.AddMessageButton">Felvétel a kijelölt után</sys:String>
     <sys:String x:Key="Str.OverlayLabel">Forrás a képkockán: {0},{1} · {2}×{3} px</sys:String>
+    <!-- M10: opcionális AI-javaslatok -->
+    <sys:String x:Key="Str.Ai.Menu">AI</sys:String>
+    <sys:String x:Key="Str.Ai.Enable">AI-javaslatok engedélyezése (helyi modell)</sys:String>
+    <sys:String x:Key="Str.Ai.Title">AI-javaslatok (gépi olvasat, nem bizonyíték)</sys:String>
+    <sys:String x:Key="Str.Ai.Disclaimer">A javaslatot generatív modell adta: tévedhet és szöveget is kitalálhat. Csak a kivágással összevetve vegye át; a nyers OCR változatlan marad.</sys:String>
+    <sys:String x:Key="Str.Ai.Suggest">Javaslat kérése</sys:String>
+    <sys:String x:Key="Str.Ai.Accept">Átvétel</sys:String>
+    <sys:String x:Key="Str.Ai.Reject">Elutasítás</sys:String>
+    <sys:String x:Key="Str.Ai.AcceptConfirm">Átveszi az AI-javaslatot a munkaváltozatba? Ez mentés, nem jóváhagyás; az AI-eredet a naplóban rögzül. Összevetette a kivágással?</sys:String>
+    <sys:String x:Key="Str.Ai.Accepted">AI-javaslat átvéve (ellenőrizendő).</sys:String>
+    <sys:String x:Key="Str.Ai.Rejected">AI-javaslat elutasítva.</sys:String>
+    <sys:String x:Key="Str.Job.ai_suggest">AI-javaslat: {0} / {1}</sys:String>
 </ResourceDictionary>

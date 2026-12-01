@@ -21,11 +21,11 @@ A boríték: `schema_version` (1), `request_id`, `job_id`, `type`, `payload` –
 
 | Irány | Típus | Tartalom |
 | --- | --- | --- |
-| GUI → worker | `start` | `payload.command`: `hello`, `case_create`, `case_open`, `case_info`, `list_messages`, `message_detail`, `frames`, `search`, `export`, `verify_export`, `ingest`*, `process`*, `shutdown` |
+| GUI → worker | `start` | `payload.command`: `hello`, `case_create`, `case_open`, `case_info`, `list_messages`, `message_detail`, `frames`, `search`, `export`, `verify_export`, `ingest`*, `process`*, `shutdown`; M10 (opcionális AI): `ai_status`, `ai_list`, `ai_accept`, `ai_reject`, `ai_suggest`* |
 | GUI → worker | `review_update` … `review_history` | a review művelet paraméterei (docs/REVIEW.md) |
 | GUI → worker | `cancel` | `job_id` (vagy `payload.target_request_id`) |
 | worker → GUI | `result` / `error` | a kérés `request_id`-jával; hiba: `code`, `message`, `details`, `exit_code` |
-| worker → GUI | `progress` | `stage` (`frames`/`layout`/`ocr`/`reconstruct`), `done`, `secondary` |
+| worker → GUI | `progress` | `stage` (`frames`/`layout`/`ocr`/`reconstruct`/`ai_suggest`), `done`, `secondary` |
 | worker → GUI | `heartbeat` | rendszeres életjel (`state`, futó `jobs`), üres `request_id` |
 
 \* **Háttérfeladat.** Három lépésben válaszol:

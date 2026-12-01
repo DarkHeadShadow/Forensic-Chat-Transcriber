@@ -20,7 +20,8 @@
 | Log nem tartalmaz chat szöveget | Az audit/hiba részletek csak fájlnevet, útvonalat, hash-t, hibakódot tartalmaznak |
 | Ügyadat ACL-lel védett mappában | **Nyitott:** automatikus ACL-szűkítés még nincs. Addig az ügymappát a felhasználónak kell védett helyre tennie. Javasolt megvalósítás: M7 (GUI ügy-létrehozás) vagy külön jóváhagyott lépés. |
 | HTML export escape-elve, külső JS/font/CDN nélkül; CSV formula injection védelem | **Kész (M6)**: escape, CSP `default-src 'none'`, beágyazott logó; CSV `'` előtag. Lásd docs/EXPORT.md |
-| OCR szöveg soha nem futtatható adat; LLM-nél untrusted data | M4: az OCR-szöveg csak tárolt adat (paraméterezett SQL, JSON); semmilyen értelmezés vagy végrehajtás nem történik. LLM: M10. |
+| OCR szöveg soha nem futtatható adat; LLM-nél untrusted data | M4: az OCR-szöveg csak tárolt adat (paraméterezett SQL, JSON); semmilyen értelmezés vagy végrehajtás nem történik. M10: a modell kimenete is csak tárolt javaslat. Nincs eszközhívás, a prompt rögzített, a kimenet nem kerül vissza a modellbe, és semmit nem módosít automatikusan. |
+| AI-futtató elérése (M10) | Csak loopback cím, proxy és átirányítás tiltva, méret- és időkorlát; modell-letöltés nincs; a modell lenyomata minden javaslatnál rögzül (ADR 0004). |
 | OCR-motor biztonságos hívása | M4: Tesseract shell nélkül, argumentumlistával, 60 s időkorláttal; a kép a stdin-en érkezik (nincs fájlnév-értelmezés); a nyelvkód szigorú mintával ellenőrzött (parancssorba kerül); egy szálon fut (`OMP_THREAD_LIMIT=1`), a párhuzamosítás korlátos. |
 | Modell-integritás | M4: a használt nyelvi modellek SHA-256 lenyomata minden kísérlethez rögzül; a profil rögzítheti (pin) – eltérésnél a feladat el sem indul. A sérült modellfájl miatti **csendes nyelvkiesést** (a Tesseract 0-s kóddal, a nyelv nélkül fut tovább) a hibakimenet figyelése strukturált hibává alakítja. |
 | Függőségi licenc/SBOM, modellhash, offline csomag ellenőrzés | M8 (FFmpeg GPL build-ről lásd DEPENDENCIES.md) |

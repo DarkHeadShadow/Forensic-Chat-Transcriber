@@ -80,6 +80,28 @@ A jobb oldalon az üzenetek buborékként jelennek meg. Minden üzenet mellett s
 
 Minden módosítás előzménye a **Előzmény** részben látható: ki, mikor, mit és miért változtatott.
 
+## 3a. AI-javaslatok (opcionális, M10)
+
+Az **AI** menüben bekapcsolható. Alapból kikapcsolt; kikapcsolva a program semmilyen AI-kérést nem küld.
+
+Feltétel: a gépen fut az Ollama a MiniCPM-OCR modellel (`127.0.0.1:11434`). Az FCT modellt nem tölt le, és csak a helyi gépre csatlakozik.
+
+- **Javaslat kérése:** a kijelölt üzenet forráskivágását a modell felolvassa. A javaslat külön listában jelenik meg; a nyers OCR és a munkaváltozat nem változik.
+- **Gyanújelzések** (pirossal):
+  - `repetition`: ismétlődő szöveg;
+  - `prompt_echo`: a kérés szövegét írta vissza;
+  - `text_where_ocr_empty`: az OCR üres, a modell mégis írt valamit;
+  - `much_longer_than_ocr`: jóval hosszabb, mint az OCR-szöveg;
+  - `truncated`: a kimenet a korlátnál megszakadt.
+
+  A jelzés nélküli javaslat is lehet hibás.
+- **Átvétel:** csak a kivágással összevetve, indoklással. Az átvétel **mentés, nem jóváhagyás** (az üzenet „ellenőrizendő” lesz); az előzményben az AI-eredet és a modell látszik.
+- **Elutasítás:** indoklással; az üzenet nem változik.
+
+**Figyelem:** a mérés szerint a modell a magyar ő/ű betűt gyakran ó/ö, ü betűre cseréli, és üres kivágásra szöveget talál ki (docs/AI.md). Ékezetes szövegnél a hagyományos OCR a megbízhatóbb.
+
+CLI: `python -m fct_engine ai status|suggest|list|accept|reject` (lásd `--help`).
+
 ## 4. Export
 
 1. Válassza ki a formátumot (HTML, JSON, CSV, TXT) és a változatot:

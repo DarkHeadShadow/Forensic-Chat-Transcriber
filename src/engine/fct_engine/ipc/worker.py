@@ -11,6 +11,10 @@ Parancsok (``start`` típus, ``payload.command``):
     ``list_messages``, ``message_detail``, ``frames``, ``search``,
     ``export``, ``verify_export``, ``ingest`` és ``process`` (háttérfeladat,
     ``progress`` üzenetekkel, ``cancel``-lel megszakítható), ``shutdown``.
+    M10 (opcionális AI, csak kifejezett kérésre): ``ai_status``, ``ai_list``,
+    ``ai_accept``, ``ai_reject`` és ``ai_suggest`` (háttérfeladat). Az AI
+    kimenete elkülönített javaslat; elfogadása review esemény (lásd
+    :mod:`fct_engine.ai.suggestions`).
     A review műveletek saját típusúak (``review_update`` … ``review_history``),
     a payload kulcsai a :mod:`fct_engine.review.service` paraméterei.
 
@@ -44,7 +48,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 from fct_engine import __version__
 from fct_engine.cli.exit_codes import ExitCode
@@ -59,6 +63,10 @@ from fct_engine.review import service
 from fct_engine.review.search import search_messages
 from fct_engine.review.working_set import active_job, job_inputs, message_source_ids
 from fct_engine.storage.case import CaseHandle, init_case, open_case
+
+if TYPE_CHECKING:
+    # Csak típusellenőrzéshez; futásidőben lusta import (ADR 0004).
+    from fct_engine.ai.minicpm import MiniCpmOcrEngine
 
 #: A heartbeat alapértelmezett gyakorisága (másodperc).
 DEFAULT_HEARTBEAT_S = 5.0
@@ -147,6 +155,8 @@ class Worker:
             "list_messages": self._list_messages, "message_detail": self._message_detail,
             "frames": self._frames, "search": self._search, "export": self._export,
             "verify_export": self._verify_export,
+            "ai_status": self._ai_status, "ai_list": self._ai_list,
+            "ai_accept": self._ai_accept, "ai_reject": self._ai_reject,
         }
 
     # --- életciklus ------------------------------------------------------------
@@ -231,7 +241,7 @@ class Worker:
             if command == "shutdown":
                 self._writer.send(env.request_id, "result", {"shutdown": True})
                 return False
-            if command in ("process", "ingest"):
+            if command in ("process", "ingest", "ai_suggest"):
                 self._start_job(env, command)
                 return True
             handler = self._commands.get(command)
@@ -426,6 +436,43 @@ class Worker:
         """Export ellenőrzése a manifest alapján (a nyitott ügy naplójával)."""
         return verify_export(Path(str(_require(payload, "manifest"))), self._case)
 
+    # --- AI-javaslatok (M10) -----------------------------------------------------
+
+    def _ai_status(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """A helyi AI-futtató és a modell ellenőrzése (modell-letöltés nincs)."""
+        from fct_engine.ai.minicpm import PROMPT_VERSION  # noqa: PLC0415 - lusta (ADR 0004)
+
+        engine = _ai_engine(payload)
+        info = engine.info()
+        return {"engine": info.engine, "runtime": info.version, "model": engine.settings.model,
+                "model_digest": info.models[engine.settings.model],
+                "prompt_version": PROMPT_VERSION}
+
+    def _ai_list(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Javaslatok (szűrhető üzenetre, bizonyítékra, döntési állapotra)."""
+        from fct_engine.ai import suggestions  # noqa: PLC0415 - lusta (ADR 0004)
+
+        return {"suggestions": suggestions.list_suggestions(
+            self._need_case(), message_id=payload.get("message_id"),
+            evidence_id=payload.get("evidence_id"), status=payload.get("status"))}
+
+    def _ai_accept(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Javaslat átvétele (review „update” + döntés egy tranzakcióban)."""
+        from fct_engine.ai import suggestions  # noqa: PLC0415 - lusta (ADR 0004)
+
+        return suggestions.accept_suggestion(
+            self._need_case(), str(_require(payload, "suggestion_id")),
+            expected_revision=int(_require(payload, "expected_revision")),
+            reason=payload.get("reason"), examiner=self._examiner, text=payload.get("text"))
+
+    def _ai_reject(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Javaslat elutasítása."""
+        from fct_engine.ai import suggestions  # noqa: PLC0415 - lusta (ADR 0004)
+
+        return suggestions.reject_suggestion(
+            self._need_case(), str(_require(payload, "suggestion_id")),
+            reason=payload.get("reason"), examiner=self._examiner)
+
     # --- review -----------------------------------------------------------------
 
     def _review(self, env: Envelope) -> dict[str, Any]:
@@ -527,8 +574,19 @@ class Worker:
 
         try:
             with open_case(root, examiner=self._examiner) as case:
-                if command == "ingest":
-                    result: dict[str, Any] = ingest_file(
+                if command == "ai_suggest":
+                    from fct_engine.ai import suggestions  # noqa: PLC0415 - lusta (ADR 0004)
+
+                    run = suggestions.generate_suggestions(
+                        case, _ai_engine(payload), examiner=self._examiner,
+                        evidence_id=payload.get("evidence_id"),
+                        message_ids=payload.get("message_ids"),
+                        progress=lambda done, total: progress("ai_suggest", done, total),
+                        cancelled=job.cancel.is_set)
+                    result: dict[str, Any] = {**run.to_dict(),
+                                              "cancelled": job.cancel.is_set()}
+                elif command == "ingest":
+                    result = ingest_file(
                         case, Path(str(_require(payload, "path"))), examiner=self._examiner,
                         prober=default_prober(), with_sha512=bool(payload.get("sha512"))
                     ).to_dict()
@@ -550,6 +608,18 @@ class Worker:
         finally:
             with self._jobs_lock:
                 self._jobs.pop(job.job_id, None)
+
+
+def _ai_engine(payload: dict[str, Any]) -> MiniCpmOcrEngine:
+    """Az AI-adapter a kérés (opcionális) beállításaiból; alapból a helyi Ollama."""
+    from fct_engine.ai.minicpm import AiSettings, MiniCpmOcrEngine  # noqa: PLC0415
+
+    defaults = AiSettings()
+    return MiniCpmOcrEngine(AiSettings(
+        endpoint=str(payload.get("endpoint") or defaults.endpoint),
+        model=str(payload.get("model") or defaults.model),
+        timeout_s=float(payload.get("timeout_s") or defaults.timeout_s),
+        max_tokens=int(payload.get("max_tokens") or defaults.max_tokens)))
 
 
 def run_worker(case_dir: str | None, examiner: str, heartbeat: float) -> int:

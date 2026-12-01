@@ -4,6 +4,25 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – M10: opcionális AI OCR (2026-12-01)
+
+- MiniCPM-OCR adapter a helyi Ollamán (`fct_engine/ai/`):
+  - csak loopback végpont, proxy és átirányítás tiltva, méret- és időkorlát;
+  - modell-letöltés nincs;
+  - determinisztikus mintavétel, rögzített és verziózott prompt (ADR 0004).
+- AI-javaslatok elkülönítve (`0007_ai_suggestions.sql`, append-only):
+  - javaslatonként forrás, bemeneti lenyomat, modell-lenyomat, prompt-lenyomat, paraméterek és gyanújelzések;
+  - átvétel csak vizsgálói döntéssel, indokkal: review „update”, egy tranzakcióban a döntéssel.
+- Gyanújelzések a hallucináció mintáira: ismétlés, prompt-visszhang, üres OCR melletti szöveg, túl hosszú kimenet, csonkolás.
+- CLI `ai status|suggest|list|accept|reject`; IPC `ai_*` parancsok; GUI: AI menü (alapból kikapcsolt) és „AI-javaslatok” panel.
+- Befagyasztott baseline (`benchmark/baseline/m9-baseline.json`) és AI-mérés (`benchmark/run_ai_benchmark.py`).
+- Eredmény a vak e2e készleten (393 üzenet): AI CER 2,47%, baseline 0,11%; az AI 0 üzenetnél jobb, 177-nél rosszabb (ő/ű ékezetvesztés). Üres kivágásra mind a 12 esetben kitalált szöveget adott, ezt a jelzések mind jelölték. Az AI alapból kikapcsolt (docs/AI.md).
+
+### Módosítva – M10
+
+- `review_update` lényegi része tranzakción belül is hívható (`update_in_transaction`); a viselkedés változatlan.
+- ADR 0003 kiegészítve: a helyi AI-futtató loopback elérése az egyetlen engedélyezett hálózati import (ADR 0004). A hagyományos lánc az AI-modult nem tölti be (teszt).
+
 ### Javítva – M9 harmadik kör (2026-12-01)
 
 - Layout:

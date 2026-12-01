@@ -2,7 +2,7 @@
 // FCT.UI – felhasználói beállítások (%APPDATA%\FCT\settings.json).
 //
 // Tartalom:   az utoljára megnyitott ügy mappája (újranyitás), nyelv, téma,
-//             ablakméret. Chat tartalom és ügyadat NEM kerül ide.
+//             ablakméret, az AI-javaslatok kapcsolója (M10; alapból ki). Chat tartalom és ügyadat NEM kerül ide.
 // Hibatűrés:  sérült vagy hiányzó fájl esetén alapértékek (a program indul).
 // =============================================================================
 
@@ -22,6 +22,9 @@ public sealed class AppSettings
 
     /// <summary>Téma (dark / light).</summary>
     public string? Theme { get; set; }
+
+    /// <summary>Az opcionális AI-javaslatok (M10) bekapcsolva; hiányzó érték = kikapcsolva.</summary>
+    public bool? AiEnabled { get; set; }
 
     /// <summary>A beállításfájl útvonala (felülírható az FCT_SETTINGS_DIR változóval, pl. teszthez).</summary>
     public static string FilePath =>

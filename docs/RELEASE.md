@@ -10,7 +10,7 @@
   - export (HTML/JSON/CSV/TXT) SHA-256 manifesttel;
   - önellenőrzés.
 - **Offline működés.** Futásidőben nincs hálózati forgalom, telemetria, felhős OCR vagy modellletöltés. Teszt bizonyítja: a teljes lánc lefut letiltott hálózattal (`tests/integration/test_m8_offline.py`), és a motorban nincs hálózati modul.
-- **AI nincs.** A program AI nélkül teljes funkcionalitású (plan.md: AI csak M10-ben, külön jóváhagyással).
+- **AI csak opcionálisan.** A program AI nélkül teljes funkcionalitású. Az M10 AI-javaslat alapból kikapcsolt; helyi futtatót (Ollama) és modellt igényel, ezeket a csomag nem tartalmazza (docs/AI.md).
 
 ## 2. A csomag felépítése (`dist/FCT-0.1.0a1/`)
 
