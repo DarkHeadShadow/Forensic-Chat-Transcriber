@@ -16,7 +16,7 @@
  "baseline": {
   "$comment": "Az M9 lezárásakor befagyasztott hagyományos (AI nélküli) pipeline. Az M10 AI-mérései ehhez viszonyítanak; a baseline kódja a megjelölt commit, a mérései az itt felsorolt (hash-elt) jelentések. A baseline nem módosul: az AI csak elkülönített javaslatot ad.",
   "frozen_utc": "2026-12-01",
-  "commit": "2fc66b5",
+  "commit": "38bba30",
   "engine_version": "0.1.0a1",
   "ocr": {
    "engine": "tesseract",

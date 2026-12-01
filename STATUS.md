@@ -5,15 +5,15 @@ Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M10 lezárva (2026-
 ## Mérföldkő-checklist
 
 - [x] **M0 – Felmérés és scaffolding**
-- [x] **M1 – Evidence és storage** (commit `f6d199a`)
-- [x] **M2 – Frame pipeline** (commit `11456be`)
-- [x] **M3 – Signal layout** (commit `cf8ab90`; valódi Signal-felvételen nem validált, lásd lent)
-- [x] **M4 – OCR** (commit `72efc15`, PaddleOCR-összevetés: `3923607`)
-- [x] **M5 – Rekonstrukció** (commit `7311fcd`)
-- [x] **M6 – CLI, keresés, export, review API** (commit `0fad426`)
-- [x] **M7 – C# GUI és IPC** (commit `f451e45`)
-- [x] **M8 – Benchmark és alpha csomag** (commit `2281480`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
-- [x] **M9 – Viber/WhatsApp** (commit `ae463cd`, második kör `b5a100c`, harmadik kör: lásd git log; **lezárva dokumentált korláttal**. Független v3 mérés: Viber 98,0%, WhatsApp 96,3% recall, 0 téves összevonás)
+- [x] **M1 – Evidence és storage** (commit `316e6cf`)
+- [x] **M2 – Frame pipeline** (commit `5ece347`)
+- [x] **M3 – Signal layout** (commit `4f3662d`; valódi Signal-felvételen nem validált, lásd lent)
+- [x] **M4 – OCR** (commit `888e1ca`, PaddleOCR-összevetés: `6f7188e`)
+- [x] **M5 – Rekonstrukció** (commit `ce4be40`)
+- [x] **M6 – CLI, keresés, export, review API** (commit `9ebe3ba`)
+- [x] **M7 – C# GUI és IPC** (commit `6aec07c`)
+- [x] **M8 – Benchmark és alpha csomag** (commit `6cf7dee`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
+- [x] **M9 – Viber/WhatsApp** (commit `40ad2c9`, második kör `8426ddb`, harmadik kör: lásd git log; **lezárva dokumentált korláttal**. Független v3 mérés: Viber 98,0%, WhatsApp 96,3% recall, 0 téves összevonás)
 - [x] **M10 – Opcionális AI OCR** (2026-12-01, lezárva; commit: lásd git log. MiniCPM-OCR adapter, elkülönített javaslatok, mérés: docs/AI.md)
 
 ## M10 – opcionális AI OCR (2026-12-01)

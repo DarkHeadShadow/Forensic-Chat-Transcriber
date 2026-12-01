@@ -56,7 +56,7 @@ A jelzések heurisztikák: a jelzés nélküli javaslat is lehet hibás.
 ## 3. Befagyasztott baseline
 
 [benchmark/baseline/m9-baseline.json](../benchmark/baseline/m9-baseline.json) rögzíti a következőket:
-- az M9 lezárásának commitját (`2fc66b5`);
+- az M9 lezárásának commitját (`38bba30`);
 - az OCR-beállítást (Tesseract hun+eng, `gray_norm`, PSM 6, `OCR_PIPELINE_VERSION = 3`) és a `RECON_VERSION = 4` értéket;
 - a mérési jelentések SHA-256 lenyomatát.
 
