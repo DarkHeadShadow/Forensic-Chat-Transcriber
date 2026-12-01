@@ -6,6 +6,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ### Hozzáadva – szabad kiadás előkészítése (2026-12-01)
 
+- A telepítő figyelmeztet a hiányzó külső előfeltételekre (.NET 10 Desktop Runtime, Tesseract, ffprobe); nem blokkoló, csendes módban a naplóba kerül. README: Előfeltételek szakasz.
+
 - Az Inno Setup telepítő lefordítva (`installer/FCT.iss`); a PyAV nélküli alpha csomag újraépítve. A telepítő a fejlesztői gépen kipróbálva (telepítés, letöltés SHA-256-tal, rossz lenyomat elutasítása, teljes eltávolítás); Windows Sandboxban (tiszta Windows 11) is kipróbálva hálózat nélkül és hálózattal: a GUI elindul, a teljes önellenőrzés sikeres; a .NET Desktop Runtime és a Tesseract külső előfeltétel. Jogtulajdonos: DarkHeadShadow (NOTICE).
 
 - `LICENSE` (Apache-2.0) és `NOTICE`; ADR 0005: a PyAV és az FFmpeg nem része a csomagnak, külön, opcionálisan a telepítő által ellenőrzötten telepíthető (`components.json`, docs/COMPONENTS.md; a lenyomatok még üresek).

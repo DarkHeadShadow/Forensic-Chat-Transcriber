@@ -69,6 +69,68 @@ begin
   Result := True;
 end;
 
+{ ---- Külső előfeltételek ellenőrzése (nem blokkoló figyelmeztetés) ------------ }
+
+{ Igaz, ha található a .NET 10 Desktop Runtime (a szokásos helyen vagy a DOTNET_ROOT szerint). }
+function HasDesktopRuntime10: Boolean;
+var
+  Root: String;
+  Found: TFindRec;
+begin
+  Result := False;
+  Root := GetEnv('DOTNET_ROOT');
+  if Root = '' then
+    Root := ExpandConstant('{commonpf64}\dotnet');
+  if FindFirst(Root + '\shared\Microsoft.WindowsDesktop.App\10.*', Found) then
+  begin
+    Result := True;
+    FindClose(Found);
+  end;
+end;
+
+{ Igaz, ha a Tesseract elérhető (FCT_TESSERACT, a szokásos hely vagy a PATH). }
+function HasTesseract: Boolean;
+begin
+  Result := FileExists(GetEnv('FCT_TESSERACT'))
+    or FileExists(ExpandConstant('{commonpf64}\Tesseract-OCR\tesseract.exe'))
+    or (FileSearch('tesseract.exe', GetEnv('PATH')) <> '');
+end;
+
+{ Igaz, ha az ffprobe elérhető (FCT_FFPROBE vagy a PATH). }
+function HasFfprobe: Boolean;
+begin
+  Result := FileExists(GetEnv('FCT_FFPROBE')) or (FileSearch('ffprobe.exe', GetEnv('PATH')) <> '');
+end;
+
+{ A hiányzó előfeltételek szöveges listája (üres, ha mind megvan). A „components”
+  feladat az ffprobe-ot pótolja, ezért kiválasztva az ffprobe nem hiányzik. }
+function MissingPrerequisites: String;
+begin
+  Result := '';
+  if not HasDesktopRuntime10 then
+    Result := Result + #13#10 + '  - .NET 10 Desktop Runtime (grafikus felület): https://dotnet.microsoft.com/download/dotnet/10.0';
+  if not HasTesseract then
+    Result := Result + #13#10 + '  - Tesseract OCR, magyar és angol nyelvi adatokkal (szövegfelismerés): https://github.com/UB-Mannheim/tesseract/wiki';
+  if (not HasFfprobe) and (not WizardIsTaskSelected('components')) then
+    Result := Result + #13#10 + '  - ffprobe (az FFmpeg része; a komponens-letöltés is telepíti)';
+end;
+
+{ A telepítés megkezdése előtt figyelmeztet; a felhasználó dönthet a folytatásról. }
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Missing: String;
+begin
+  Result := True;
+  if CurPageID = wpReady then
+  begin
+    Missing := MissingPrerequisites;
+    if Missing <> '' then
+      Result := SuppressibleMsgBox('A következő előfeltételek nem találhatók ezen a gépen, ezek nélkül az FCT nem működik teljesen:'
+        + Missing + #13#10#13#10 + 'A telepítés folytatható, de az előfeltételeket pótolni kell az FCT használatához. Folytatja?',
+        mbConfirmation, MB_YESNO, IDYES) = IDYES;
+  end;
+end;
+
 procedure InitializeWizard;
 begin
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing),
@@ -130,6 +192,9 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  { Csendes telepítésnél nincs párbeszéd: a hiányzó előfeltételek a telepítési naplóba kerülnek. }
+  if (CurStep = ssInstall) and (MissingPrerequisites <> '') then
+    Log('Hiányzó előfeltételek:' + MissingPrerequisites);
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('components') then
     InstallComponents;
 end;

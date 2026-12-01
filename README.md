@@ -6,6 +6,16 @@ Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból
 
 > **Állapot:** M7 – CLI és Windows grafikus felület (`FCT.exe`). A feldolgozás, a kézi javítás, a keresés és az export manifesttel szintetikus adaton validálva (lásd [STATUS.md](STATUS.md)). Valódi felvételen végzett validáció és telepítőcsomag (M8) még nincs, ezért a program éles ügyadat feldolgozására nem alkalmas.
 
+## Előfeltételek (telepített programhoz)
+
+Az FCT Apache-2.0 licencű ([LICENSE](LICENSE)). A telepítő a következőket **nem** tartalmazza; hiányukra a telepítő figyelmeztet:
+
+| Előfeltétel | Mire kell | Honnan |
+| --- | --- | --- |
+| .NET 10 Desktop Runtime | a grafikus felület (`FCT.exe`) indulásához | https://dotnet.microsoft.com/download/dotnet/10.0 |
+| Tesseract OCR magyar és angol nyelvi adatokkal | szövegfelismerés | https://github.com/UB-Mannheim/tesseract/wiki |
+| PyAV és ffmpeg/ffprobe | videófeldolgozás | a telepítő kérésre letölti, SHA-256 ellenőrzéssel ([docs/COMPONENTS.md](docs/COMPONENTS.md)) |
+
 ## Dokumentáció
 
 - [plan.md](plan.md) – fejlesztési terv és kötelező követelmények
