@@ -1,0 +1,205 @@
+{
+ "dataset": "e2e-whatsapp-v3",
+ "video": 7,
+ "split": "tuning",
+ "spec": {
+  "index": 7,
+  "seed": 9207,
+  "split": "tuning",
+  "width": 1440,
+  "height": 3200,
+  "theme": "light",
+  "font_scale": 1.0,
+  "group": true,
+  "hungarian": true,
+  "features": true,
+  "count": 11,
+  "duplicate_ok": true,
+  "full_dates": true,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 0 kérlek\nÜzenet 0 jövő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    8
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "outgoing",
+   "time": "9:07",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 1 köszönöm köszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    9
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 2 hűtő óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    12
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "incoming",
+   "time": "9:21",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 3 rendben találkozó\nÜzenet 3 jövő óra",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    14
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "incoming",
+   "time": "9:28",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 4 köszönöm\nÜzenet 4 hűtő üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    24
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    25
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    28
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 5 jövő rendben óra\nÜzenet 5 ő holnap\nÜzenet 5 jövő üzenet köszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    41
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "outgoing",
+   "time": "10:42",
+   "date": "Nov 21",
+   "date_iso": null,
+   "text": "Üzenet 6 fűtés óra\nÜzenet 6 jövő rendben",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    44
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": "Nov 21",
+   "date_iso": null,
+   "text": "Üzenet 7 őszi\nÜzenet 7 hűtő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    13,
+    55
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": "Nov 21",
+   "date_iso": null,
+   "text": "Üzenet 8 hűtő\nÜzenet 8 hűtő tükörfúrógép",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    24,
+    59
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": "Nov 21",
+   "date_iso": null,
+   "text": "Üzenet 9 találkozó\nÜzenet 9 találkozó árvíztűrő jövő\nÜzenet 9 jövő óra perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    26,
+    62
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "incoming",
+   "time": "10:10",
+   "date": "Nov 21",
+   "date_iso": null,
+   "text": "Üzenet 10 ő üzenet hűtő\nÜzenet 10 rendben",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    29,
+    69
+   ]
+  }
+ ]
+}

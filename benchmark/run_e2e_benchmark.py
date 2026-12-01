@@ -10,13 +10,16 @@ Cél (plan.md 10. szakasz):
 Adatkészletek (``--messenger``, ``--dataset-version``; alapértelmezés a legújabb):
     - ``signal`` → ``e2e-v1`` (M8; mag: 8000 + sorszám), profil ``signal-android``;
     - ``whatsapp`` → ``e2e-whatsapp-v1`` (M9; mag: 9000 + sorszám) és
-      ``e2e-whatsapp-v2`` (M9 második kör; mag: 9100 + sorszám), profil
+      ``e2e-whatsapp-v2`` (M9 második kör; mag: 9100 + sorszám), valamint
+      ``e2e-whatsapp-v3`` (M9 harmadik kör; mag: 9200 + sorszám), profil
       ``whatsapp-android``;
     - ``viber`` → ``e2e-viber-v1`` (M9; mag: 9500 + sorszám) és
-      ``e2e-viber-v2`` (M9 második kör; mag: 9600 + sorszám), profil
+      ``e2e-viber-v2`` (M9 második kör; mag: 9600 + sorszám), valamint
+      ``e2e-viber-v3`` (M9 harmadik kör; mag: 9700 + sorszám), profil
       ``viber-android``.
-    A v1 vak részhalmaz hibáit diagnosztizáltuk; a javítások független
-    mérése ezért az új, korábban sosem futtatott v2 készleten történik.
+    A v1 vak részhalmaz hibáit diagnosztizáltuk, ezért a javítások független
+    mérése az új, korábban sosem futtatott v2 készleten történt. A harmadik
+    kör a v2 hangolási részén hangolt, a független mérés a v3 készleten volt.
     Adapterenként külön készlet (plan.md M9). Mindegyik 30 determinisztikus
     videó, a fejlesztés során használt magoktól elkülönítve. Videónként
     változik: felbontás (720 / 1080 / 1440 px széles), téma, betűméret,
@@ -101,8 +104,10 @@ DATASETS: dict[str, tuple[str, int, str]] = {
 #: Későbbi készletváltozatok messengerenként: verzió → (azonosító, magkezdet).
 VERSIONS: dict[str, dict[str, tuple[str, int]]] = {
     "signal": {"v1": ("e2e-v1", 8000)},
-    "whatsapp": {"v1": ("e2e-whatsapp-v1", 9000), "v2": ("e2e-whatsapp-v2", 9100)},
-    "viber": {"v1": ("e2e-viber-v1", 9500), "v2": ("e2e-viber-v2", 9600)},
+    "whatsapp": {"v1": ("e2e-whatsapp-v1", 9000), "v2": ("e2e-whatsapp-v2", 9100),
+                 "v3": ("e2e-whatsapp-v3", 9200)},
+    "viber": {"v1": ("e2e-viber-v1", 9500), "v2": ("e2e-viber-v2", 9600),
+              "v3": ("e2e-viber-v3", 9700)},
 }
 
 #: Az aktuális futás messengere (a ``--messenger`` kapcsoló állítja be).
@@ -698,7 +703,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--messenger", choices=sorted(DATASETS), default="signal",
                         help="A készlet és a profil (alapértelmezés: signal = e2e-v1).")
-    parser.add_argument("--dataset-version", choices=["v1", "v2"], default=None,
+    parser.add_argument("--dataset-version", choices=["v1", "v2", "v3"], default=None,
                         help="A készlet változata (alapértelmezés: a messenger legújabb készlete).")
     parser.add_argument("--videos", type=int, default=30)
     parser.add_argument("--one", type=int, help=argparse.SUPPRESS)

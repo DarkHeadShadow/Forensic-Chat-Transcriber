@@ -1,0 +1,247 @@
+{
+ "dataset": "e2e-viber-v3",
+ "video": 5,
+ "split": "blind",
+ "spec": {
+  "index": 5,
+  "seed": 9705,
+  "split": "blind",
+  "width": 720,
+  "height": 1600,
+  "theme": "light",
+  "font_scale": 1.0,
+  "group": false,
+  "hungarian": false,
+  "features": false,
+  "count": 16,
+  "duplicate_ok": false,
+  "full_dates": true,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 0 foto foto dolor\nUzenet 0 ora ora uzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    9
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "outgoing",
+   "time": "9:07",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 1 ok rendben\nUzenet 1 dolor\nUzenet 1 holnap uzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    11
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 2 uzenet rendben ipsum\nUzenet 2 rendben",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    14
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "incoming",
+   "time": "9:21",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 3 sit ora holnap\nUzenet 3 holnap talalkozo",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    23
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 4 sit ora uzenet\nUzenet 4 rendben koszi\nUzenet 4 amet uzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    26
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 5 holnap ok amet\nUzenet 5 rendben",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    28
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "incoming",
+   "time": "10:42",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 6 dolor rendben\nUzenet 6 ok ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    30
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": "28 November 2026",
+   "date_iso": "2026-11-28",
+   "text": "Uzenet 7 amet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    38
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 8 sit\nUzenet 8 lorem",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    42
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 9 amet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    8,
+    43
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "incoming",
+   "time": "10:10",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 10 uzenet lorem rendben\nUzenet 10 lorem koszi ipsum",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    10,
+    45
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "incoming",
+   "time": "10:17",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 11 uzenet rendben\nUzenet 11 sit ok lorem",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    12,
+    55
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "incoming",
+   "time": "11:24",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 12 amet ipsum\nUzenet 12 amet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    14,
+    57
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "incoming",
+   "time": "11:31",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 13 holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    23,
+    59
+   ]
+  },
+  {
+   "index": 14,
+   "direction": "incoming",
+   "time": "11:38",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 14 lorem\nUzenet 14 ipsum",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    24,
+    62
+   ]
+  },
+  {
+   "index": 15,
+   "direction": "outgoing",
+   "time": "11:45",
+   "date": "29 November 2026",
+   "date_iso": "2026-11-29",
+   "text": "Uzenet 15 uzenet dolor\nUzenet 15 dolor",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    26,
+    69
+   ]
+  }
+ ]
+}

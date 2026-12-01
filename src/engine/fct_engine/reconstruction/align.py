@@ -304,7 +304,11 @@ def compatibility(a: Item, b: Item, cfg: ReconConfig, px_per_dp: float) -> float
         if not a.lines or not b.lines:
             return 0.1
         sim = text_similarity(" ".join(a.lines), " ".join(b.lines))
-        return sim if sim >= 0.6 else None
+        # Eltérő dátumszöveg nem kemény ellentmondás, csak gyenge pár: a
+        # dátum-OCR a leggyengébb láncszem (kis, rövid szöveg), és egy hibás
+        # olvasat miatt szétbontani a beszélgetést aránytalan kár (M9 harmadik
+        # kör, Viber sötét téma: „Nov 21” → „Ger)”). A sorrendet a geometria dönti el.
+        return sim if sim >= 0.6 else 0.1
     if "unknown" not in (a.direction, b.direction) and a.direction != b.direction:
         return None
     if times_conflict(a.time, b.time):

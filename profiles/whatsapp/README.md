@@ -40,3 +40,4 @@ A `signal-android` profillal azonos. A törzsbe eső (soron belüli) lábléc te
 - Fényképes vagy erősen mintás egyedi tapéta: `unsupported`.
 - Nincs modellezve: rendszerüzenetek (titkosítási tájékoztató, „olvasatlan üzenetek” sáv), hangüzenet, matrica, szavazás, csoportos avatarok.
 - Alul csonkolt buboréknál a lábléc nem jelölt (konzervatív, mint Signalban); felül csonkolt buboréknál a feladócímke nem jelölt.
+- Szintetikus mérés (M9, független `e2e-whatsapp-v3`): üzenet-recall 96,3%, ez a 98%-os cél alatt van, téves összevonás 0. A hiba minden esetben szegmenstörés, üzenet nem vész el (docs/BENCHMARK.md 9. szakasz).

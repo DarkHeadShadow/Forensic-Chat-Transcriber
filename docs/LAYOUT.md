@@ -111,7 +111,10 @@ A két adapter (`whatsapp_android.py`, `viber_android.py`) a Signal-adapter mód
 
 A közös magban az M9-mérések nyomán további, csak tapétás profilban érvényes óvintézkedések vannak:
 - a 2,5 dp-nél keskenyebb „szövegsor” és lábléc-csoport nem számít (a buborék széléhez tapadó mintamaradék);
-- a komponens tetején és alján a legszélesebb sor 30%-ánál keskenyebb sorok levágódnak (két buborék közti résben ülő minta „hídcsonkja”).
+- a komponens tetején és alján a legszélesebb sor 30%-ánál keskenyebb sorok levágódnak (két buborék közti résben ülő minta „hídcsonkja”);
+- a lyukkitöltés a tapétaszűrés előtti maszk zárt lyukait is hozzáadja, ha azok egy buborékméretű komponensen belül vannak. A világos idézetdobozt csak a buborék keskeny kerete zárja körbe, és ezt a szűrés felnyithatja (M9 harmadik kör).
+
+Dátumbuborék (`date_pill`): az OCR-doboz a buborék belső része (vízszintesen fél magasság, függőlegesen negyed magasság beljebb), mert a lekerekített szél a Tesseractnál szemetet ad. Dátumbuboréknak csak legalább 0,6 kitöltési arányú felület számít; a középre eső, csak időt tartalmazó sor nem az.
 
 Általános szabály minden profilra: ha egy jelöltet csak azért fogadtunk el, mert a nézetablak széléhez ér (a teljes buborék legkisebb magasságánál alacsonyabb), akkor az csonkolt darab.
 

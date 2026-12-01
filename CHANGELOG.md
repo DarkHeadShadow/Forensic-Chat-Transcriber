@@ -4,6 +4,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Javítva – M9 harmadik kör (2026-12-01)
+
+- Layout:
+  - a dátumbuborék OCR-doboza a buborék belső része;
+  - dátumbuborék csak legalább 0,6 kitöltési arányú felület lehet;
+  - a világos idézetdoboz lyukait a tapétaszűrés előtti maszkon keressük (`_add_enclosed_holes`);
+  - a levágott utolsó sor se címke, se törzs.
+- Rekonstrukció: az eltérő dátum gyenge illesztési jel (0,1), nem tiltás.
+- Benchmark: független `e2e-whatsapp-v3` és `e2e-viber-v3` készlet.
+- Eredmény (v3): Viber 98,0%, WhatsApp 96,3% recall, 0 téves összevonás. A maradék hiba szegmenstörés. A Signal-regresszió változatlan.
+
 ### Javítva – M9 második kör (2026-12-01)
 
 - Rekonstrukció: illesztéshez tartalmi bizonyíték kell; az elveszett vezető számjegyű idő nem ellentmondás; ékezet nélküli szövegösszevetés; az üzenet ideje a nézetek többségi ideje. `RECON_VERSION = 4`.

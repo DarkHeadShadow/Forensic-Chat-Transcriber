@@ -315,6 +315,53 @@ def _fill_holes(mask: Mask) -> npt.NDArray[np.uint8]:
     return out
 
 
+def _add_enclosed_holes(solid: npt.NDArray[np.uint8], raw: Mask, min_h: int, min_w: int,
+                        min_hole_h: int, min_hole_w: int) -> npt.NDArray[np.uint8]:
+    """A szűretlen maszk lyukait hozzáadja, ha egy buborékméretű komponensen belül vannak (M9).
+
+    Világos WhatsApp-témában az idézetdoboz színe alig tér el a háttértől, így
+    csak a buborék keskeny (≈ 5 dp) kerete zárja körbe. A tapétaszűrő nyitás ezt
+    a keretet elvékonyíthatja, a lyuk „kinyílik”, és a buborék idézetes része
+    leválik (M9 harmadik kör). Ezért a lyukakat a szűrés ELŐTTI maszkon keressük,
+    ahol a keret ép. A tapéta zárt mintaalakzatai (kör, négyzet) is lyukat adnak,
+    ezért csak azt a lyukat vesszük hozzá, amely teljesen egy buborékméretű
+    (legalább ``min_h`` × ``min_w``) komponens befoglalóján belül van.
+
+    Args:
+        solid: A szűrt maszk lyukkitöltött alakja (0/1).
+        raw: A tapétaszűrés előtti „nem háttér” maszk.
+        min_h: A buborék legkisebb magassága pixelben.
+        min_w: A buborék legkisebb szélessége pixelben.
+        min_hole_h: A hozzáadható lyuk legkisebb magassága pixelben.
+        min_hole_w: A hozzáadható lyuk legkisebb szélessége pixelben.
+
+    Returns:
+        A kiegészített 0/1 maszk.
+    """
+    holes = (_fill_holes(raw) > 0) & ~raw
+    if not holes.any():
+        return solid
+    count, _labels, stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
+    big = [tuple(int(v) for v in stats[k][:4]) for k in range(1, count)
+           if stats[k][3] >= min_h and stats[k][2] >= min_w]
+    if not big:
+        return solid
+    out = solid.copy()
+    n, hole_labels, hole_stats, _ = cv2.connectedComponentsWithStats(
+        holes.astype(np.uint8), connectivity=4)
+    for k in range(1, n):
+        hx, hy, hw, hh, _area = (int(v) for v in hole_stats[k])
+        # Csak idézetnyi lyuk: a reakció-pirula keskeny gyűrűje is zárt lyuk, de
+        # azt hozzáadva a pirula a buborékhoz forrna (M9 mérés).
+        if hh < min_hole_h or hw < min_hole_w:
+            continue
+        for bx, by, bw, bh in big:
+            if bx <= hx and by <= hy and hx + hw <= bx + bw and hy + hh <= by + bh:
+                out[hole_labels == k] = 1
+                break
+    return out
+
+
 def _detach_protrusions(filled: npt.NDArray[np.uint8], size: int,
                         regrow: int) -> npt.NDArray[np.uint8]:
     """A nagy komponensekről leválasztja a keskeny, kiálló részeket (M9, tapéta).
@@ -490,6 +537,7 @@ class SignalAndroidAdapter:
         theme = _theme(bg)
         diff_bg = _color_diff(image, bg)
         nonbg: Mask = diff_bg > cfg.bg_delta
+        raw_nonbg = nonbg
         if cfg.wallpaper_open_dp > 0:
             # Mintás tapéta (M9, WhatsApp): a minta vékony vonalakból áll, a
             # buborék, a fejléc, a dátum-pirula és a reakció viszont tömör
@@ -553,6 +601,11 @@ class SignalAndroidAdapter:
             solid = _fill_holes(masked)
             for row in edges:
                 solid[row] = nonbg[row]
+            if cfg.wallpaper_open_dp > 0:
+                raw = raw_nonbg.copy()
+                raw[:header_bottom] = False
+                solid = _add_enclosed_holes(solid, raw, dp(cfg.min_bubble_h_dp),
+                                            dp(cfg.min_bubble_w_dp), dp(12), dp(24))
         else:
             solid = _fill_holes(nonbg)
         filled = cv2.morphologyEx(solid, cv2.MORPH_OPEN, _kernel(dp(cfg.open_dp)))
@@ -826,7 +879,12 @@ class SignalAndroidAdapter:
         # „Tag 2” ↔ „Ta sa” miatt szegmenshatár).
         first_cut = bool(lines) and partial_bottom and \
             lines[0][1] + lines[0][3] >= y + bh - to_px(cfg.partial_edge_tol_dp)
-        if first_cut:
+        # Tükörkép: felül csonkolt buboréknál, ha a legalsó sor is a levágott
+        # felső élig ér, az egyetlen látható sáv csonka (M9 harmadik kör, Viber:
+        # egy 16 dp-es szeletből „yu~rr” lett, és meghiúsította az illesztést).
+        last_cut = bool(lines) and partial_top and \
+            lines[-1][1] <= y + to_px(cfg.partial_edge_tol_dp)
+        if first_cut or last_cut:
             # Az egyetlen látható „sor” a levágott élig ér (több összefolyt,
             # csonka sor is lehet): sem címke, sem megbízható törzsszöveg. Szöveg
             # nélküli csonkolt darab marad, a geometria dönt (Signal-regresszió,
@@ -1141,8 +1199,22 @@ class SignalAndroidAdapter:
             # benchmark: 2×9 px-es szilánk „dátumként” szegmenstörést okozott).
             touches_edge = y <= 0 or y + h >= vh
             size_ok = h <= to_px(cfg.date_max_h_dp) and to_px(cfg.date_min_w_dp) <= w < width * 0.6
+            if cfg.date_pill and size_ok and float(mask[y:y + h, x:x + w].mean()) < 0.6:
+                # Pirulás profilban a dátum tömör pirula; a csupasz szöveg (pl. egy
+                # levágott buborék melletti idő) nem dátum (M9 harmadik kör, Viber:
+                # „10:17” hamis dátumként elcsúsztatta az illesztést).
+                continue
             if centred and not touches_edge and size_ok:
-                found.append((x, y + vy, w, h))
+                if cfg.date_pill and w > h:
+                    # Pirulánál a régió a pirula BELSEJE (M9 harmadik kör): a
+                    # kivágás különben a pirula szélét és a hátteret is tartalmazza,
+                    # amit az OCR „(” / „)” jelként olvasott („Nov 21” → „(Ge”).
+                    # A szöveg középen áll; vízszintesen a lekerekítés sugarával,
+                    # függőlegesen a pirula negyedével szűkítünk.
+                    dx, dy = h // 2, h // 4
+                    found.append((x + dx, y + vy + dy, w - 2 * dx, h - 2 * dy))
+                else:
+                    found.append((x, y + vy, w, h))
         return sorted(found, key=lambda b: b[1])
 
 

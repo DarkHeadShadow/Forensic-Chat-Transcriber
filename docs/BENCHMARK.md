@@ -134,3 +134,37 @@ Jelentések: [e2e-whatsapp-v2-2026-12-01.md](../benchmark/reports/e2e-whatsapp-v
 - A maradék hibák mind téves szétválasztások: a beszélgetés több szegmensre esik, minden üzenet megmarad, és a szegmensek összekapcsolása vizsgálói döntés.
 
 **Signal-regresszió:** a második kör első változata egy Signal-videót (27) két szegmensre bontott (lásd STATUS). A javítás után a teljes `e2e-v1` minden pontossági mérőszámban ismét azonos az M8-cal: [e2e-2026-12-01.md](../benchmark/reports/e2e-2026-12-01.md).
+
+## 9. M9 harmadik kör (2026-12-01)
+
+**Hangolás csak a v2 *hangolási* részén.** Javítások:
+- a Viber dátumbuborék belső dobozának olvasása, és a csak időt tartalmazó buborék kizárása a kitöltési arány alapján;
+- az eltérő dátum gyenge (0,1) illesztési jel, nem tiltás;
+- a világos WhatsApp-idézetdoboz lyukainak keresése a tapétaszűrés előtti maszkon (`_add_enclosed_holes`);
+- a levágott utolsó sor kezelése.
+
+A v2 hangolási rész eredménye mindkét messengeren 100%-os recall, 0 összevonás. A v2 vak rész nem változott: WhatsApp 96,5%, Viber 93,2%. Ez fejlesztési információ, a véglegesített v2-jelentések a második kör állapotát mutatják.
+
+**Független mérés:** új, sosem futtatott `e2e-whatsapp-v3` (magok 9200–9229) és `e2e-viber-v3` (9700–9729) készleten, egyetlen futással, `--dataset-version v3`. A v3 készleten nem történt hangolás, ezért mind a 30 videó független. A „hangolási/vak” felosztás itt csak a jelentés formátuma.
+
+| Mérőszám | WhatsApp v3 (30) | Viber v3 (30) | Cél |
+| --- | --- | --- | --- |
+| Üzenet-recall | **96,3% (387/402; CI 93,9–97,7%)** | **98,0% (394/402; CI 96,1–99,0%)** | >98% |
+| Téves összevonás | **0/417** | **0/410** | <0,1% |
+| Téves szétválasztás | 3,7% (15/402) | 2,0% (8/402) | – |
+| Irány / sorrend | 100% / 100% | 100% / 100% | >99% |
+| Idő (látható lábléc) | 99,0% | 98,0% | – |
+| Teljes dátum | 98,5% | 98,6% | – |
+| CER (teljesen látott) | 0,19% | 0,08% | <2% |
+| Forráslefedettség | 100% | 100% | 100% |
+
+Jelentések: [e2e-whatsapp-v3-2026-12-01.md](../benchmark/reports/e2e-whatsapp-v3-2026-12-01.md), [e2e-viber-v3-2026-12-01.md](../benchmark/reports/e2e-viber-v3-2026-12-01.md).
+
+**Értékelés:**
+- Téves összevonás három független készleten (v1 vak a második kör után, v2, v3) sem fordult elő.
+- A **Viber** független recallja 93,2%-ról 98,0%-ra javult, és eléri a célt. A CI alsó határa (96,1%) viszont a cél alatt van.
+- A **WhatsApp** független recallja 96,3%, nem javult (v2 vak: 96,5%), és a célt nem éri el.
+- Minden maradék hiba **szegmenstörés**. A WhatsAppnál 3 videó (2, 25, 29), a Vibernél 2 videó (15, 22) esik két szegmensre. A szegmenshatáron mindkét oldalon megjelenő üzenet kétszer szerepel, ezt méri a téves szétválasztás. Üzenet nem veszik el (kimaradt: 0), a szegmensek összekapcsolása vizsgálói döntés.
+- A v1→v2→v3 sorozat azt mutatja, hogy a hangolási részen elért javulás csak részben általánosít. A szintetikus generátorra tovább hangolni nem hatékony; a következő érdemi lépés a valódi felvételen végzett mérés.
+
+**Signal-regresszió:** a teljes `e2e-v1` minden pontossági mérőszámban azonos az M8-cal: recall 100%, 0 összevonás, CER 0,13%. A futás csak időadatokban tér el, ezért a véglegesített jelentés maradt.

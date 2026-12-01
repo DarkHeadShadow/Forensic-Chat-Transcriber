@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M9 második kör – jóváhagyásra (és commitra) vár; a független (v2) vak recall-cél nem teljesül (lásd lent)**
+Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M9 lezárva dokumentált korláttal (2026-12-01, felhasználói döntés). Következik: M10 (külön jóváhagyással engedélyezve).**
 
 ## Mérföldkő-checklist
 
@@ -13,8 +13,34 @@ Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M9 második kör �
 - [x] **M6 – CLI, keresés, export, review API** (commit `0fad426`)
 - [x] **M7 – C# GUI és IPC** (commit `f451e45`)
 - [x] **M8 – Benchmark és alpha csomag** (commit `2281480`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
-- [x] **M9 – Viber/WhatsApp** (commit `ae463cd`; második kör még nincs commitolva: 0 téves összevonás, de a v2 vak recall WhatsApp 96,5%, Viber 93,2% – a 98%-os cél nem teljesül)
+- [x] **M9 – Viber/WhatsApp** (commit `ae463cd`, második kör `b5a100c`, harmadik kör: lásd git log; **lezárva dokumentált korláttal**. Független v3 mérés: Viber 98,0%, WhatsApp 96,3% recall, 0 téves összevonás)
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+
+## M9 harmadik kör (2026-12-01)
+
+A hangolás csak a v2 *hangolási* részén történt, a független mérés új, sosem futtatott v3 készleten, egyetlen futással. Részletek: [docs/BENCHMARK.md](docs/BENCHMARK.md), 9. szakasz.
+
+| Javítás | Hol |
+| --- | --- |
+| Viber dátumbuborék: az OCR a buborék belső dobozát olvassa (a lekerekített szél nem ad szemetet); a dátumbuborék kitöltési aránya legalább 0,6, így a csak időt tartalmazó sor nem dátum | `layout/signal_android.py` (`_date_separators`) |
+| Az eltérő dátum gyenge illesztési jel (0,1), nem tiltás, mert az OCR dátumhibája ne bontsa szét a beszélgetést | `reconstruction/align.py` |
+| Világos WhatsApp-idézetdoboz: a lyukakat a tapétaszűrés előtti maszkon keressük, és csak buborékméretű komponensen belül adjuk hozzá | `layout/signal_android.py` (`_add_enclosed_holes`) |
+| A levágott utolsó sor se címke, se törzs (a `first_cut` párja) | `layout/signal_android.py` |
+| Benchmark: v3 készletek (magok 9200+, 9700+) | `benchmark/run_e2e_benchmark.py` |
+
+**Eredmény (független v3 készlet, 30 videó messengerenként):**
+
+| | WhatsApp v3 | Viber v3 | Cél |
+| --- | --- | --- | --- |
+| Recall | 96,3% (387/402; CI 93,9–97,7%) | **98,0%** (394/402; CI 96,1–99,0%) | >98% |
+| Téves összevonás | 0/417 | 0/410 | <0,1% |
+| Téves szétválasztás | 3,7% | 2,0% | – |
+| CER | 0,19% | 0,08% | <2% |
+
+- Minden maradék hiba szegmenstörés: a WhatsAppnál 3, a Vibernél 2 videó esik két szegmensre. Üzenet nem vész el.
+- A v2 hangolási részén mindkét messenger 100%-os, a v2 vak rész nem változott (WhatsApp 96,5%, Viber 93,2%). A WhatsApp-javítások tehát nem általánosítanak.
+- Signal-regresszió (`e2e-v1`, 30 videó): minden pontossági mérőszám azonos az M8-cal.
+- Minőségkapu (`scripts	est.ps1`): lásd „Tesztek”.
 
 ## M9 második kör (2026-12-01)
 
@@ -451,12 +477,11 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Az M9 második körének jóváhagyása és commitja (jóváhagyással).
-2. Döntés: a v2 *hangolási* részén (főleg Viber) további hangolás, majd ismét új vak készlet (v3) – vagy az M9 lezárása dokumentált korláttal.
+1. M10 – opcionális AI OCR (a felhasználó 2026-12-01-én engedélyezte az M9 lezárása után). A baseline befagyasztása, a MiniCPM-adapter előkészítése; modellt nem töltünk le.
+2. Az M9 dokumentált korlátja: a WhatsApp független recallja 96,3% (cél: 98%), minden hiba szegmenstörés. A szintetikus készleten további hangolás nem általánosít, a következő érdemi mérés valódi felvételen lehetséges.
 3. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
    - offline telepítési teszt hálózat nélküli VM-ben;
    - valódi DPI- és monitorváltás-ellenőrzés;
    - jogi döntés az FFmpeg-licencekről és az FCT saját licencéről;
    - névellenőrzés (docs/NAMING.md).
 4. Valódi, jogszerűen anonimizált (Signal, WhatsApp, Viber) minták esetén a benchmark megismétlése valódi felvételen.
-5. M10 – opcionális AI: csak az M9 lezárása után, külön felhasználói engedéllyel (plan.md).

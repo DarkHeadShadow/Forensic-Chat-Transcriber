@@ -30,3 +30,4 @@ A `signal-android` profillal azonos.
 
 - Nincs modellezve: reakció (a Viber jelölése valódi minta nélkül nem kalibrálható), egyedi háttérkép, matrica, hangüzenet, közösségi (Community) nézet.
 - Felül csonkolt buboréknál a feladócímke nem jelölt (konzervatív, mint Signalban).
+- Szintetikus mérés (M9, független `e2e-viber-v3`): üzenet-recall 98,0% (95% CI 96,1–99,0%), téves összevonás 0. Valódi Viber-felvételen nem validált (docs/BENCHMARK.md 9. szakasz).
