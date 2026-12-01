@@ -1,0 +1,275 @@
+{
+ "dataset": "e2e-whatsapp-v2",
+ "video": 26,
+ "split": "blind",
+ "spec": {
+  "index": 26,
+  "seed": 9126,
+  "split": "blind",
+  "width": 720,
+  "height": 1600,
+  "theme": "light",
+  "font_scale": 0.85,
+  "group": true,
+  "hungarian": true,
+  "features": false,
+  "count": 16,
+  "duplicate_ok": true,
+  "full_dates": true,
+  "pattern": "pauses"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 0 kérlek holnap üzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    7
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 1 rendben köszönöm",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    9
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "incoming",
+   "time": "9:14",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 2 ő\nÜzenet 2 árvíztűrő óra\nÜzenet 2 jövő fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    11
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "incoming",
+   "time": "9:21",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 3 jövő tükörfúrógép\nÜzenet 3 ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    13
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "incoming",
+   "time": "9:28",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 4 hűtő köszönöm óra\nÜzenet 4 üzenet üzenet\nÜzenet 4 hűtő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    23
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 5 köszönöm árvíztűrő köszönöm\nÜzenet 5 fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    24
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "incoming",
+   "time": "10:42",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 6 fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    26
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 7 tükörfúrógép ő\nÜzenet 7 holnap holnap\nÜzenet 7 üzenet őszi ő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    28
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": "2026. november 28.",
+   "date_iso": "2026-11-28",
+   "text": "Üzenet 8 óra\nÜzenet 8 találkozó\nÜzenet 8 perc kérlek",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    38
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    7,
+    40
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "outgoing",
+   "time": "10:56",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "OK",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    8,
+    41
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 9 óra\nÜzenet 9 rendben hűtő",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    9,
+    43
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "incoming",
+   "time": "10:10",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 10 tükörfúrógép",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    11,
+    44
+   ]
+  },
+  {
+   "index": 13,
+   "direction": "incoming",
+   "time": "10:17",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 11 perc\nÜzenet 11 holnap perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    13,
+    46
+   ]
+  },
+  {
+   "index": 14,
+   "direction": "incoming",
+   "time": "11:24",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 12 őszi fűtés\nÜzenet 12 hűtő hűtő\nÜzenet 12 köszönöm jövő perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    15,
+    56
+   ]
+  },
+  {
+   "index": 15,
+   "direction": "outgoing",
+   "time": "11:31",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 13 árvíztűrő kérlek árvíztűrő\nÜzenet 13 találkozó perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    24,
+    58
+   ]
+  },
+  {
+   "index": 16,
+   "direction": "incoming",
+   "time": "11:38",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 14 üzenet üzenet fűtés\nÜzenet 14 ő\nÜzenet 14 üzenet tükörfúrógép tükörfúrógép",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    26,
+    62
+   ]
+  },
+  {
+   "index": 17,
+   "direction": "incoming",
+   "time": "11:45",
+   "date": "2026. november 29.",
+   "date_iso": "2026-11-29",
+   "text": "Üzenet 15 fűtés",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    28,
+    69
+   ]
+  }
+ ]
+}

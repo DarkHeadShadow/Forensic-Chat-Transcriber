@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M9 – elkészült, jóváhagyásra (és commitra) vár; a vak benchmark célértékei nem teljesülnek (lásd lent)**
+Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M9 második kör – jóváhagyásra (és commitra) vár; a független (v2) vak recall-cél nem teljesül (lásd lent)**
 
 ## Mérföldkő-checklist
 
@@ -13,8 +13,33 @@ Utolsó frissítés: 2026-11-30 · Aktuális mérföldkő: **M9 – elkészült,
 - [x] **M6 – CLI, keresés, export, review API** (commit `0fad426`)
 - [x] **M7 – C# GUI és IPC** (commit `f451e45`)
 - [x] **M8 – Benchmark és alpha csomag** (commit `2281480`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
-- [x] **M9 – Viber/WhatsApp** (még nincs commitolva; a vak részhalmazon a recall- és összevonási cél nem teljesül – javítás új vak készlettel)
+- [x] **M9 – Viber/WhatsApp** (commit `ae463cd`; második kör még nincs commitolva: 0 téves összevonás, de a v2 vak recall WhatsApp 96,5%, Viber 93,2% – a 98%-os cél nem teljesül)
 - [ ] M10 – Opcionális AI (csak külön jóváhagyással, M9 után)
+
+## M9 második kör (2026-12-01)
+
+A v1 vak hibaosztályainak javítása, mérés új, független készleten (`e2e-whatsapp-v2`, `e2e-viber-v2`). Részletek: [docs/BENCHMARK.md](docs/BENCHMARK.md) 8. szakasz.
+
+| Javítás | Hol |
+| --- | --- |
+| Illesztéshez tartalmi bizonyíték kell (szövegegyezés vagy azonos idő); szöveg nélküli csonkolt darab egyedül nem igazol folytonosságot | `reconstruction/align.py` |
+| Az elveszett vezető számjegyű idő („1:31” ↔ „11:31”) nem kemény ellentmondás; az üzenet ideje a nézetek többségi ideje | `align.times_conflict`, `pipeline._entity_time` |
+| Ékezet nélküli szövegösszevetés (az OCR „Üzenet” ↔ „Uzenet”, „ő” ↔ „6” tévesztése) | `align.normalize_text` (csak összevetéshez) |
+| Viber: a külső idő keresésében a keskeny élmaradék nem csoport, az idő a legalsó sorsáv | `layout/signal_android.py` |
+| WhatsApp/Viber: feladócímke csak színes sor lehet (a szürke lábléc melletti fehér törzssor nem) | `layout/signal_android.py` |
+| A levágott alsó élig érő egyetlen sor se címke, se törzs (csonka, összefolyt sorok) | `layout/signal_android.py` |
+| Benchmark: `--dataset-version`, v2 készletek új magokkal | `benchmark/run_e2e_benchmark.py` |
+
+**Eredmény (független v2 készlet):**
+
+| | WhatsApp v2 vak | Viber v2 hangolási | Viber v2 vak |
+| --- | --- | --- | --- |
+| Recall (cél >98%) | 96,5% (v1: 91,4%) | 94,4% | 93,2% (v1: 87,5%) |
+| Téves összevonás (cél <0,1%) | 0 (v1: 3) | 0 | 0 |
+
+- A téves összevonás megszűnt; a maradék hiba szétválasztás (több szegmens, üzenet nem vész el).
+- A recall-cél nem teljesül. A Viber a v2 *hangolási* részén is gyenge: a Viber-modell a v1 készletre illeszkedett.
+- **Signal-regresszió:** a második kör első változata a Signal `e2e-v1` 27. videóját két szegmensre bontotta. Az ok: a levágott idézet csonka sora törzsszöveg lett. A javítás után minden pontossági mérőszám ismét azonos az M8-cal (100% recall, 0 összevonás, CER 0,13%).
 
 ## M9 eredmények
 
@@ -397,9 +422,9 @@ Tesztlista: több felbontás ✔ (720/1080/1440) · betűméret ✔ (0,85/1,0/1,
 
 | Ellenőrzés | Eredmény |
 | --- | --- |
-| pytest | **377 sikeres, 4 kihagyva** (381 teszt), 15 subteszt – FFmpeg-gel és Tesseracttal futtatva |
+| pytest | **389 sikeres, 4 kihagyva** (393 teszt, 2026-12-01), 15 subteszt – FFmpeg-gel és Tesseracttal futtatva |
 | ↳ kihagyva | `test_symlink_rejected` (fejlesztői mód nélkül nem hozható létre link; a junctiont a `test_junction_parent_rejected` lefedi); `test_m4_paddle` (a PaddleOCR helyi környezete ebben a futásban nincs beállítva; M4-ben valódi környezetben sikeres); `test_viber_source_crop_contains_time[whatsapp]` (csak Viberre értelmes); `test_foreign_ui_is_unsupported[tapetas_chat-whatsapp]` (chatfelület mintás háttérrel, indoklás a tesztben) |
-| ↳ M9 | `test_layout_m9.py` (58: 2×48 képernyős mátrix, soron belüli / külső lábléc, dátum-pirula, rövid buborék, idegen felület, profilok); `test_m9_units.py` (30: kisimítás, dátum, idő, illesztés, maszkolás); `test_m9_messengers.py` (teljes lánc WhatsApp- és Viber-felvételen); e2e benchmark 2×30 videó + Signal-regresszió |
+| ↳ M9 | `test_layout_m9.py` (58: 2×48 képernyős mátrix, soron belüli / külső lábléc, dátum-pirula, rövid buborék, idegen felület, profilok); `test_m9_units.py` (42: kisimítás, dátum, idő, illesztés, maszkolás); `test_m9_messengers.py` (teljes lánc WhatsApp- és Viber-felvételen); e2e benchmark 2×30 videó + Signal-regresszió |
 | ↳ M8 | `test_m8_offline.py` (2), `test_m8_unicode_paths.py` (2), regressziós tesztek a benchmark hibáira (layout 4, illesztés 3, tárolás 1); e2e benchmark 30 videó; release gate |
 | ↳ M7 (Python) | `test_ipc_worker.py` (5): verzióhiba, hibás üzenet, lekérdezések és review IPC-n, háttérfeladat és megszakítás, heartbeat |
 | ↳ M6 | `test_review.py` (12), `test_export.py` (10), `test_m6_end_to_end.py` (teljes CLI-lánc) |
@@ -426,8 +451,8 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Az M9 jóváhagyása és commitja (jóváhagyással).
-2. Javaslat: az M9 vak hibaosztályainak javítása (gyengén igazolt illesztés, idő-OCR hibatűrés, karaktercsere-tűrés), majd mérés **új** vak készleten (`e2e-whatsapp-v2`, `e2e-viber-v2`); a Signal-regresszió megismétlése.
+1. Az M9 második körének jóváhagyása és commitja (jóváhagyással).
+2. Döntés: a v2 *hangolási* részén (főleg Viber) további hangolás, majd ismét új vak készlet (v3) – vagy az M9 lezárása dokumentált korláttal.
 3. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
    - offline telepítési teszt hálózat nélküli VM-ben;
    - valódi DPI- és monitorváltás-ellenőrzés;

@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Javítva – M9 második kör (2026-12-01)
+
+- Rekonstrukció: illesztéshez tartalmi bizonyíték kell; az elveszett vezető számjegyű idő nem ellentmondás; ékezet nélküli szövegösszevetés; az üzenet ideje a nézetek többségi ideje. `RECON_VERSION = 4`.
+- Layout:
+  - a Viber külső idejének keresése robusztusabb;
+  - WhatsApp/Viber feladócímke csak színes sor lehet;
+  - a levágott élig érő egyetlen sor se címke, se törzs.
+- Benchmark: `--dataset-version`, független `e2e-whatsapp-v2` és `e2e-viber-v2` készlet.
+- Eredmény: 0 téves összevonás. A v2 vak recall WhatsAppnál 96,5%, Vibernél 93,2%, ez a 98%-os célt nem éri el. A Signal-regresszió változatlan.
+
 ### Hozzáadva – M9 (2026-11-30)
 
 - `whatsapp-android` és `viber-android` profil és layout-adapter (`profiles/whatsapp/`, `profiles/viber/`, `layout/whatsapp_android.py`, `layout/viber_android.py`).

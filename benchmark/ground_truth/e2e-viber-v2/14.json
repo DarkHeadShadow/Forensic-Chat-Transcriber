@@ -1,0 +1,205 @@
+{
+ "dataset": "e2e-viber-v2",
+ "video": 14,
+ "split": "blind",
+ "spec": {
+  "index": 14,
+  "seed": 9614,
+  "split": "blind",
+  "width": 1080,
+  "height": 2400,
+  "theme": "light",
+  "font_scale": 0.85,
+  "group": false,
+  "hungarian": false,
+  "features": false,
+  "count": 13,
+  "duplicate_ok": false,
+  "full_dates": false,
+  "pattern": "down"
+ },
+ "messages": [
+  {
+   "index": 0,
+   "direction": "outgoing",
+   "time": "9:00",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 0 rendben foto",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    10
+   ]
+  },
+  {
+   "index": 1,
+   "direction": "incoming",
+   "time": "9:07",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 1 ora talalkozo ok\nUzenet 1 lorem amet\nUzenet 1 lorem",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    14
+   ]
+  },
+  {
+   "index": 2,
+   "direction": "outgoing",
+   "time": "9:14",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 2 perc talalkozo talalkozo\nUzenet 2 rendben\nUzenet 2 amet ok",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    19
+   ]
+  },
+  {
+   "index": 3,
+   "direction": "outgoing",
+   "time": "9:21",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 3 lorem\nUzenet 3 holnap",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    23
+   ]
+  },
+  {
+   "index": 4,
+   "direction": "outgoing",
+   "time": "9:28",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 4 ora ipsum perc",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    25
+   ]
+  },
+  {
+   "index": 5,
+   "direction": "outgoing",
+   "time": "9:35",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 5 sit dolor dolor\nUzenet 5 perc\nUzenet 5 lorem",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    30
+   ]
+  },
+  {
+   "index": 6,
+   "direction": "outgoing",
+   "time": "10:42",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 6 ipsum ok foto",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    32
+   ]
+  },
+  {
+   "index": 7,
+   "direction": "incoming",
+   "time": "10:49",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 7 foto\nUzenet 7 ora talalkozo\nUzenet 7 uzenet amet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    37
+   ]
+  },
+  {
+   "index": 8,
+   "direction": "incoming",
+   "time": "10:56",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 8 sit amet koszi\nUzenet 8 ipsum sit",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    40
+   ]
+  },
+  {
+   "index": 9,
+   "direction": "incoming",
+   "time": "10:03",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 9 ora",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    43
+   ]
+  },
+  {
+   "index": 10,
+   "direction": "incoming",
+   "time": "10:10",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 10 talalkozo rendben amet\nUzenet 10 uzenet",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    0,
+    46
+   ]
+  },
+  {
+   "index": 11,
+   "direction": "outgoing",
+   "time": "10:17",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 11 ipsum\nUzenet 11 foto uzenet foto",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    9,
+    50
+   ]
+  },
+  {
+   "index": 12,
+   "direction": "incoming",
+   "time": "11:24",
+   "date": null,
+   "date_iso": null,
+   "text": "Uzenet 12 sit lorem amet\nUzenet 12 holnap\nUzenet 12 foto",
+   "fully_visible": true,
+   "footer_visible": true,
+   "frame_interval": [
+    13,
+    60
+   ]
+  }
+ ]
+}

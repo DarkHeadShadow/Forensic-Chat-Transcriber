@@ -16,8 +16,18 @@ import numpy as np
 import pytest
 
 from fct_engine.ocr.pipeline import _apply_masks, _intersects
-from fct_engine.reconstruction.align import Item, ReconConfig, compatibility
-from fct_engine.reconstruction.pipeline import _separatorless_time, parse_full_date
+from fct_engine.reconstruction.align import (
+    Entity,
+    FrameView,
+    Item,
+    ReconConfig,
+    compatibility,
+    normalize_text,
+    reconstruct,
+    text_similarity,
+    times_conflict,
+)
+from fct_engine.reconstruction.pipeline import _entity_time, _separatorless_time, parse_full_date
 from fct_engine.selection.config import SelectionConfig
 from fct_engine.selection.metrics import estimate_overlap, flatten_background
 
@@ -131,6 +141,51 @@ def test_partial_piece_matches_on_time_and_full_text() -> None:
     other = Item(key="c", kind="message", top=0, bottom=170, direction="outgoing",
                  partial_top=True, lines=("Uzenet 7 tükörfúrógép ő", "hűtő"), time="10:50")
     assert compatibility(other, whole, ReconConfig(), 3.0) is None
+
+
+@pytest.mark.parametrize(("a", "b", "conflict"), [
+    ("11:31", "11:31", False), ("1:31", "11:31", False), ("11:31", "1:31", False),
+    ("9:21", "19:21", False), (None, "10:00", False),
+    ("11:31", "11:32", True), ("1:31", "12:31", True), ("10:31", "11:31", True),
+    ("1:31", "21:32", True),
+])
+def test_times_conflict(a: str | None, b: str | None, conflict: bool) -> None:
+    """Az elveszett vezető számjegy nem ellentmondás, minden más eltérés igen."""
+    assert times_conflict(a, b) is conflict
+
+
+def test_normalize_ignores_accents() -> None:
+    """Összevetésnél az ékezet nem számít (OCR-tévesztés), a szóköz egységes."""
+    assert normalize_text("  Üzenet  12 ŐSZI ") == normalize_text("Uzenet 12 oszi")
+    assert text_similarity("Üzenet 12 ő", "Uzenet 12 6") >= 0.85
+
+
+def _frame(fid: str, items: list[Item]) -> FrameView:
+    """Egyszerű képkocka-nézet a teszthez."""
+    return FrameView(fid, None, 100, 1000, 3.0, tuple(items))
+
+
+def test_alignment_needs_content_evidence() -> None:
+    """Egy szöveg és idő nélküli csonkolt darab egyedül nem igazol folytonosságot."""
+    a = _frame("a", [Item("a1", "message", 600, 900, "incoming", lines=("Szia, mi újság?",),
+                          time="9:00"),
+                     Item("a2", "message", 950, 1000, "outgoing", partial_bottom=True)])
+    b = _frame("b", [Item("b1", "message", 100, 160, "outgoing", partial_top=True),
+                     Item("b2", "message", 200, 400, "incoming", lines=("Teljesen más",),
+                          time="9:05")])
+    segments = reconstruct([a, b])
+    assert len(segments) == 2
+
+
+def test_entity_time_prefers_longer_on_tie() -> None:
+    """Az üzenet ideje: többségi; egyenlőségnél a hosszabb (elveszett számjegy)."""
+    one = Item("x", "message", 0, 100, "outgoing", lines=("A",), time="1:31")
+    two = Item("y", "message", 0, 100, "outgoing", lines=("A",), time="11:31")
+    entity = Entity(kind="message", sources=[("f1", one), ("f2", two)])
+    assert _entity_time(entity) == "11:31"
+    three = Item("z", "message", 0, 100, "outgoing", lines=("A",), time="1:31")
+    entity.sources.append(("f3", three))
+    assert _entity_time(entity) == "1:31"
 
 
 def test_apply_masks_covers_footer_only() -> None:

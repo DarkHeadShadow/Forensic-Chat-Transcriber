@@ -7,12 +7,16 @@ Cél (plan.md 10. szakasz):
     és időpontosság, forráslefedettség, futásidő és csúcsmemória – mindenhol
     számlálóval/nevezővel és 95%-os Wilson-intervallummal.
 
-Adatkészletek (``--messenger``):
+Adatkészletek (``--messenger``, ``--dataset-version``; alapértelmezés a legújabb):
     - ``signal`` → ``e2e-v1`` (M8; mag: 8000 + sorszám), profil ``signal-android``;
-    - ``whatsapp`` → ``e2e-whatsapp-v1`` (M9; mag: 9000 + sorszám), profil
+    - ``whatsapp`` → ``e2e-whatsapp-v1`` (M9; mag: 9000 + sorszám) és
+      ``e2e-whatsapp-v2`` (M9 második kör; mag: 9100 + sorszám), profil
       ``whatsapp-android``;
-    - ``viber`` → ``e2e-viber-v1`` (M9; mag: 9500 + sorszám), profil
+    - ``viber`` → ``e2e-viber-v1`` (M9; mag: 9500 + sorszám) és
+      ``e2e-viber-v2`` (M9 második kör; mag: 9600 + sorszám), profil
       ``viber-android``.
+    A v1 vak részhalmaz hibáit diagnosztizáltuk; a javítások független
+    mérése ezért az új, korábban sosem futtatott v2 készleten történik.
     Adapterenként külön készlet (plan.md M9). Mindegyik 30 determinisztikus
     videó, a fejlesztés során használt magoktól elkülönítve. Videónként
     változik: felbontás (720 / 1080 / 1440 px széles), téma, betűméret,
@@ -94,9 +98,17 @@ DATASETS: dict[str, tuple[str, int, str]] = {
     "viber": ("e2e-viber-v1", 9500, "viber-android"),
 }
 
+#: Későbbi készletváltozatok messengerenként: verzió → (azonosító, magkezdet).
+VERSIONS: dict[str, dict[str, tuple[str, int]]] = {
+    "signal": {"v1": ("e2e-v1", 8000)},
+    "whatsapp": {"v1": ("e2e-whatsapp-v1", 9000), "v2": ("e2e-whatsapp-v2", 9100)},
+    "viber": {"v1": ("e2e-viber-v1", 9500), "v2": ("e2e-viber-v2", 9600)},
+}
+
 #: Az aktuális futás messengere (a ``--messenger`` kapcsoló állítja be).
 MESSENGER = "signal"
 DATASET, SEED_BASE, PROFILE = DATASETS[MESSENGER]
+VERSION = "v1"
 
 #: Munkamappa (videók, ügyek) – .gitignore alatt.
 WORK = ROOT / "benchmark" / ".work"
@@ -109,11 +121,13 @@ MONTHS_EN = ("January", "February", "March", "April", "May", "June", "July", "Au
              "September", "October", "November", "December")
 
 
-def select_messenger(name: str) -> None:
-    """A futás messengerének beállítása (készlet, magok, profil)."""
-    global MESSENGER, DATASET, SEED_BASE, PROFILE
+def select_messenger(name: str, version: str | None = None) -> None:
+    """A futás messengerének és készletváltozatának beállítása (``None``: a legújabb)."""
+    global MESSENGER, DATASET, SEED_BASE, PROFILE, VERSION
     MESSENGER = name
-    DATASET, SEED_BASE, PROFILE = DATASETS[name]
+    VERSION = version or max(VERSIONS[name])
+    DATASET, SEED_BASE = VERSIONS[name][VERSION]
+    PROFILE = DATASETS[name][2]
 
 
 def date_text(iso: str, hungarian: bool, messenger: str | None = None) -> str:
@@ -684,6 +698,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--messenger", choices=sorted(DATASETS), default="signal",
                         help="A készlet és a profil (alapértelmezés: signal = e2e-v1).")
+    parser.add_argument("--dataset-version", choices=["v1", "v2"], default=None,
+                        help="A készlet változata (alapértelmezés: a messenger legújabb készlete).")
     parser.add_argument("--videos", type=int, default=30)
     parser.add_argument("--one", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--make", type=int, help=argparse.SUPPRESS)
@@ -692,7 +708,9 @@ def main() -> int:
                         help="Csak ez a részhalmaz (a hangolás kizárólag a tuning részen "
                              "történhet; a vak rész a végén, egyszer fut).")
     args = parser.parse_args()
-    select_messenger(args.messenger)
+    if args.dataset_version and args.dataset_version not in VERSIONS[args.messenger]:
+        parser.error("ehhez a messengerhez nincs ilyen készletváltozat")
+    select_messenger(args.messenger, args.dataset_version)
     work = WORK / DATASET
     work.mkdir(parents=True, exist_ok=True)
     if args.make is not None:
@@ -711,14 +729,16 @@ def main() -> int:
     for index in indices:
         print(f"[{len(results) + 1}/{len(indices)}] videó {index} …", file=sys.stderr, flush=True)
         made = subprocess.run(  # noqa: S603 - saját szkript, argumentumlista
-            [sys.executable, __file__, "--messenger", MESSENGER, "--make", str(index)],
+            [sys.executable, __file__, "--messenger", MESSENGER, "--dataset-version", VERSION,
+             "--make", str(index)],
             capture_output=True, text=True,
             encoding="utf-8", check=False, cwd=ROOT)
         if made.returncode != 0:
             print(made.stderr[-2000:], file=sys.stderr)
             return 4
         completed = subprocess.run(  # noqa: S603 - saját szkript, argumentumlista
-            [sys.executable, __file__, "--messenger", MESSENGER, "--one", str(index)],
+            [sys.executable, __file__, "--messenger", MESSENGER, "--dataset-version", VERSION,
+             "--one", str(index)],
             capture_output=True, text=True,
             encoding="utf-8", check=False, cwd=ROOT)
         if completed.returncode != 0:
@@ -747,7 +767,10 @@ def main() -> int:
         "videos_detail": results,
     }
     suffix = "" if args.split == "all" else f"-{args.split}"
-    prefix = "e2e" if MESSENGER == "signal" else f"e2e-{MESSENGER}"
+    # A v1 jelentések neve (M9 első kör) változatlan; a későbbi változatoké a
+    # készlet azonosítója, hogy ne írják felül egymást.
+    prefix = "e2e" if MESSENGER == "signal" else (
+        f"e2e-{MESSENGER}" if VERSION == "v1" else DATASET)
     stem = ROOT / "benchmark" / "reports" / f"{prefix}-{report['date']}{suffix}"
     report["split_run"] = args.split
     stem.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n",

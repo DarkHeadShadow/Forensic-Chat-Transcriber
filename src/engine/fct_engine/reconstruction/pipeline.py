@@ -85,7 +85,10 @@ JOB_KIND = "reconstruct"
 #: legjobb nézet hiányzó idejét egy másik nézet pótolja; a csonkolt darab azonos
 #: idővel és erős teljes-szöveg egyezéssel is illeszthető; a 3 betűnél rövidebb
 #: OCR-sor nem „megbízható” sor; a kettőspont nélkül olvasott idő („935”) is idő.
-RECON_VERSION = 3
+#: 4 (M9, második kör): illesztéshez tartalmi bizonyíték kell; az elveszett vezető
+#: számjegyű idő nem kemény ellentmondás; ékezet nélküli szövegösszevetés; az üzenet
+#: ideje a nézetek többségi ideje.
+RECON_VERSION = 4
 
 #: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``). Az óra előtt nem állhat
 #: számjegy; a perc után viszont betű vagy számjegy is: az OCR a kézbesítési
@@ -354,6 +357,22 @@ def _separatorless_time(footer: str | None) -> re.Match[str] | None:
     return match
 
 
+def _entity_time(entity: Entity) -> str | None:
+    """Az üzenet ideje a nézetek alapján.
+
+    A leggyakrabban olvasott idő; egyenlőségnél a hosszabb (az OCR a vezető
+    számjegyet elhagyhatja, hozzá nem tesz – M9 vak benchmark: „1:31” ↔
+    „11:31”), majd a legjobb nézeté. Idő nélküli legjobb nézetnél egy másik
+    nézet ideje pótolja (az illesztés ellentmondó időket nem von össze).
+    """
+    times = [item.time for _, item in entity.sources if item.time]
+    if not times:
+        return None
+    counts = Counter(times)
+    best = entity.best.time
+    return max(counts, key=lambda t: (counts[t], len(t), t == best))
+
+
 def _entity_flags(entity: Entity, obs_info: dict[str, _ObsInfo]) -> tuple[list[str], str]:
     """Egy üzenet jelzései és szövege."""
     flags = set(entity.flags)
@@ -466,8 +485,7 @@ def _store(case: CaseHandle, evidence_id: str, job_id: str, segments: list[Segme
                 # másik nézeté. Ütközés nem lehet: az illesztés eltérő idejű
                 # nézeteket nem von össze (kemény feltétel) – M9 benchmark: a
                 # látható idő ~5%-a így veszett el.
-                time_text = entity.best.time or next(
-                    (item.time for _, item in entity.sources if item.time), None)
+                time_text = _entity_time(entity)
                 if time_text is not None:
                     hh, mm = (int(x) for x in time_text.split(":"))
                     minutes = hh * 60 + mm

@@ -821,13 +821,33 @@ class SignalAndroidAdapter:
         # vagy a buborékon kívül állhat (M9: WhatsApp, Viber), 2 sor is elég.
         needed = 1 if partial_bottom else (
             2 if cfg.footer_inline or cfg.footer_outside else 3)
-        if direction == "incoming" and len(lines) >= needed and not partial_top:
+        # A levágott alsó élhez érő első sor nem címke: csonka, az OCR-je
+        # megbízhatatlan, és hamis feladó-ellentmondást okozna (M9 benchmark:
+        # „Tag 2” ↔ „Ta sa” miatt szegmenshatár).
+        first_cut = bool(lines) and partial_bottom and \
+            lines[0][1] + lines[0][3] >= y + bh - to_px(cfg.partial_edge_tol_dp)
+        if first_cut:
+            # Az egyetlen látható „sor” a levágott élig ér (több összefolyt,
+            # csonka sor is lehet): sem címke, sem megbízható törzsszöveg. Szöveg
+            # nélküli csonkolt darab marad, a geometria dönt (Signal-regresszió,
+            # M9 második kör: a csonka idézet törzsszövegként hamis ütközést adott).
+            lines.clear()
+            colors.clear()
+        if direction == "incoming" and len(lines) >= needed and not partial_top \
+                and not first_cut:
             rest = colors[1:-1] if not partial_bottom and len(colors) > 2 else colors[1:]
             others = np.median(np.array(rest), axis=0) if rest else colors[0]
             first = colors[0]
             chroma = float(np.max(first) - np.min(first))
-            if (float(np.max(np.abs(first - others))) > cfg.sender_color_delta
-                    or (len(colors) == 1 and chroma > cfg.sender_color_delta)):
+            differs = (float(np.max(np.abs(first - others))) > cfg.sender_color_delta
+                       or (len(colors) == 1 and chroma > cfg.sender_color_delta))
+            if cfg.footer_inline or cfg.footer_outside:
+                # WhatsApp/Viber (M9): a címke színes, a törzs és a lábléc
+                # színtelen. A színeltérés önmagában nem elég: a saját sorba tört
+                # (szürke) idő mellett a fehér törzssor „eltérő színű” első sor
+                # lett, és címkének minősült (M9 vak benchmark).
+                differs = differs and chroma > cfg.sender_color_delta
+            if differs:
                 sender = lines.pop(0)
                 colors.pop(0)
 
@@ -1018,7 +1038,11 @@ class SignalAndroidAdapter:
                                _kernel(2 * dp(2) + 1)) > 0
         near = near_wide[:, x0 - ex0:x0 - ex0 + (x1 - x0)]
         window = nonbg[y0:y1, x0:x1] & ~near
-        clusters = _bands(window.any(axis=0), dp(cfg.footer_cluster_gap_dp))
+        # A 2 dp-nél keskenyebb csoport (a buborék élsimított szegélyének
+        # maradéka) nem idő (M9 vak benchmark: egy 1 px-es oszlop lett a
+        # „legközelebbi” csoport, és az idő hamis dátumelválasztóvá vált).
+        clusters = [c for c in _bands(window.any(axis=0), dp(cfg.footer_cluster_gap_dp))
+                    if c[1] - c[0] >= dp(2)]
         if not clusters:
             return bubble
         # A buborékhoz legközelebbi csoport: kimenőnél a jobb szélső, bejövőnél
@@ -1028,7 +1052,15 @@ class SignalAndroidAdapter:
         gap = ((x1 - x0) - cx1) if bubble.direction == "outgoing" else cx0
         if gap > dp(cfg.footer_outside_gap_dp):
             return bubble
-        box = _bbox_of(window[:, cx0:cx1], x0 + cx0, y0)
+        # Az idő a buborék aljához igazodik: a csoport legalsó sorsávja (M9 vak
+        # benchmark: a nézetablak tetején, az ablak felső szélén álló más tartalom
+        # a befoglalót a szélig nyújtotta, és az idő elveszett).
+        column = window[:, cx0:cx1]
+        row_bands = _bands(column.any(axis=1), dp(2))
+        if not row_bands:
+            return bubble
+        ry0, ry1 = row_bands[-1]
+        box = _bbox_of(column[ry0:ry1], x0 + cx0, y0 + ry0)
         if box is None:
             return bubble
         fx, fy, fw, fh = box

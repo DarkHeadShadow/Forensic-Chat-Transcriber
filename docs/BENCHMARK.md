@@ -110,3 +110,27 @@ Futtatás: `benchmark/run_e2e_benchmark.py --messenger whatsapp|viber`. A gener�
 **Módszertani megjegyzés:** a vak részhalmaz hibáit a diagnózis során megvizsgáltuk. Ha ezek alapján javítunk, a független méréshez **új vak készlet** kell (`e2e-*-v2`, új magokkal); a jelenlegi vak eredmény onnantól nem független.
 
 **Signal-regresszió** (plan.md M9: kötelező): az `e2e-v1` teljes készlet újrafuttatva a végső kóddal; minden pontossági mérőszám azonos az M8-jelentéssel (recall/precision 100%, 0 téves összevonás, CER 0,13%), csak a futásidő és a memória tér el ±1%-kal.
+
+## 8. M9 második kör (2026-12-01)
+
+A v1 vak hibaosztályainak javítása (lásd 7. szakasz): illesztéshez tartalmi bizonyíték kell; az elveszett vezető számjegyű idő nem ellentmondás; ékezet nélküli szövegösszevetés; az üzenet ideje a nézetek többségi ideje. Emellett három layout-javítás: a Viber külső idejének keresése, a WhatsApp-törzsszöveg téves feladócímke-minősítése, valamint a levágott első sor kezelése. A független méréshez új, sosem futtatott készletek készültek: `e2e-whatsapp-v2` (magok 9100–9129) és `e2e-viber-v2` (9600–9629), `--dataset-version v2`.
+
+| Mérőszám | WhatsApp v2 hangolási (20) | WhatsApp v2 **vak** (10) | Viber v2 hangolási (20) | Viber v2 **vak** (10) | Cél |
+| --- | --- | --- | --- | --- | --- |
+| Üzenet-recall | 99,3% (265/267) | **96,5% (137/142)** | **94,4% (254/269)** | **93,2% (123/132)** | >98% |
+| Téves összevonás | 0/269 | **0/145** | 0/293 | **0/141** | <0,1% |
+| Téves szétválasztás | 0,8% | 2,8% | 5,6% | 6,8% | – |
+| Irány / sorrend | 100% / 100% | 100% / 100% | 100% / 100% | 100% / 100% | >99% |
+| Idő (látható lábléc) | 98,9% | 98,5% | 96,5% | 99,2% | – |
+| CER (teljesen látott) | 0,13% | 0,64% | 0,27% | 0,21% | <2% |
+| Forráslefedettség | 100% | 100% | 100% | 100% | 100% |
+
+Jelentések: [e2e-whatsapp-v2-2026-12-01.md](../benchmark/reports/e2e-whatsapp-v2-2026-12-01.md), [e2e-viber-v2-2026-12-01.md](../benchmark/reports/e2e-viber-v2-2026-12-01.md).
+
+**Értékelés:**
+- A téves összevonás mindkét messengeren megszűnt; ez a legsúlyosabb hibafajta, mert két üzenetet egynek mutatna.
+- A **WhatsApp** független vak recallja 91,4%-ról 96,5%-ra javult, a 98%-os célt nem éri el.
+- A **Viber** az új készlet *hangolási* részén is csak 94,4%-os: a Viber-modell a v1 készletre illeszkedett. A v2 hangolási részén további hangolás lehetséges; ezt követően a független méréshez ismét új vak készlet (v3) kell.
+- A maradék hibák mind téves szétválasztások: a beszélgetés több szegmensre esik, minden üzenet megmarad, és a szegmensek összekapcsolása vizsgálói döntés.
+
+**Signal-regresszió:** a második kör első változata egy Signal-videót (27) két szegmensre bontott (lásd STATUS). A javítás után a teljes `e2e-v1` minden pontossági mérőszámban ismét azonos az M8-cal: [e2e-2026-12-01.md](../benchmark/reports/e2e-2026-12-01.md).

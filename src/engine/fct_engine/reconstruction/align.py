@@ -28,6 +28,19 @@ Egy eltolás akkor érvényes, ha:
     A 3. pont dönti el a csak szöveg alapján kétes eseteket (ismétlődő
     azonos üzenetek): nem a szöveg, hanem a geometria.
 
+    4. van legalább egy TARTALMI bizonyíték (M9): szövegegyezés legalább a
+       csonkolt darabok küszöbén, vagy azonos látható idő. Egy szöveg és idő
+       nélküli csonkolt darab egyedül nem igazolhatja a folytonosságot (M9 vak
+       benchmark: egy ilyen „illesztés” a már meglévő üzeneteket rossz helyre,
+       másodszor is felvette → téves összevonás).
+
+OCR-hibatűrés (M9):
+    - Az idő akkor kemény ellentmondás, ha az elveszett vezető számjegy sem
+      magyarázza (az OCR a „11:31”-ből „1:31”-et olvashat): :func:`times_conflict`.
+    - A szövegösszevetés ékezet nélkül történik (az OCR az ékezetes betűt
+      gyakran ékezet nélkül vagy hasonló jellel olvassa: „Üzenet” ↔ „Uzenet”,
+      „ő” ↔ „6”); a kimenő szöveg ettől nem változik.
+
 Eredmény:
     A legjobb pontszámú érvényes eltolás; ha a második legjobb közel azonos
     pontszámú és más hozzárendelést adna → ``ambiguous`` (review). Ha nincs
@@ -211,8 +224,36 @@ def _stitch(head: list[str], tail: list[str]) -> tuple[list[str], bool]:
 
 
 def normalize_text(text: str) -> str:
-    """Összevetéshez normalizált szöveg: NFC, kisbetű, egységes szóköz."""
-    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+    """Összevetéshez normalizált szöveg: kisbetű, ékezet nélkül, egységes szóköz.
+
+    Az ékezetek elhagyása (M9) az OCR leggyakoribb tévesztéseit semlegesíti
+    („Üzenet” ↔ „Uzenet”); csak az összevetéshez használjuk, a tárolt és
+    exportált szöveg érintetlen.
+    """
+    folded = "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
+                     if not unicodedata.combining(c))
+    return " ".join(folded.split())
+
+
+def times_conflict(a: str | None, b: str | None) -> bool:
+    """Két látható idő kemény ellentmondása (óra:perc alakban).
+
+    Nem ellentmondás, ha bármelyik hiányzik, ha azonosak, vagy ha az egyik az
+    elveszett vezető számjeggyel magyarázható („1:31” ↔ „11:31”, azonos perc,
+    az óra a másik óra végződése) – M9 vak benchmark: az OCR elhagyta az első
+    számjegyet, és ez hamis szegmenshatárt okozott.
+    """
+    if not a or not b:
+        return False
+    if normalize_text(a) == normalize_text(b):
+        return False
+    ha, _, ma = a.partition(":")
+    hb, _, mb = b.partition(":")
+    if ma and ma == mb and ha and hb and ha != hb:
+        short, long_ = sorted((ha, hb), key=len)
+        if len(long_) == len(short) + 1 and long_.endswith(short):
+            return False
+    return True
 
 
 def text_similarity(a: str, b: str) -> float:
@@ -266,7 +307,7 @@ def compatibility(a: Item, b: Item, cfg: ReconConfig, px_per_dp: float) -> float
         return sim if sim >= 0.6 else None
     if "unknown" not in (a.direction, b.direction) and a.direction != b.direction:
         return None
-    if a.time and b.time and normalize_text(a.time) != normalize_text(b.time):
+    if times_conflict(a.time, b.time):
         return None
     if a.sender and b.sender and text_similarity(a.sender, b.sender) < 0.8:
         return None
@@ -323,8 +364,7 @@ def entity_compatibility(entity: Entity, item: Item, cfg: ReconConfig,
             directions = {source.direction, item.direction}
             if "unknown" not in directions and len(directions) > 1:
                 return None
-            if source.time and item.time and \
-                    normalize_text(source.time) != normalize_text(item.time):
+            if times_conflict(source.time, item.time):
                 return None
             if source.sender and item.sender and \
                     text_similarity(source.sender, item.sender) < 0.8:
@@ -390,6 +430,7 @@ def align(sequence: list[Entity], prev: FrameView, prev_entities: list[Entity],
         ok = True
         touches_prev = False
         strong = False
+        evidence = False
         for j, item in enumerate(frame.items):
             g = offset + j
             if g < 0 or g >= len(sequence):
@@ -402,13 +443,20 @@ def align(sequence: list[Entity], prev: FrameView, prev_entities: list[Entity],
             mapping.append(g)
             score += sim
             strong = strong or sim >= cfg.text_match
+            # Tartalmi bizonyíték (4. feltétel): szövegegyezés, vagy azonos
+            # (nem hiányzó) idő egy üzenetpárban.
+            evidence = evidence or (item.kind == "message" and (
+                sim >= cfg.partial_containment
+                or (item.time is not None and any(
+                    src.time and not times_conflict(src.time, item.time)
+                    for _, src in sequence[g].sources))))
             if g in prev_item_of:
                 touches_prev = True
                 a = prev_item_of[g]
                 edge_a, edge_b = _ref_edge(a), _ref_edge(item)
                 if edge_a[0] == edge_b[0]:
                     shifts.append(edge_b[1] - edge_a[1])
-        if not ok or not touches_prev:
+        if not ok or not touches_prev or not evidence:
             continue
         if shifts:
             shifts.sort()
