@@ -1,0 +1,21 @@
+{
+  "$comment": "A külön telepítendő komponensek (docs/COMPONENTS.md, ADR 0005). A sha256 mezők kiadás előtt rögzítendők; üres lenyomattal a telepítő nem tölt le és nem telepít.",
+  "components": [
+    {
+      "name": "av",
+      "kind": "python-wheel",
+      "version": "19.0.2",
+      "license": "BSD-3-Clause (a kerék FFmpeg-könyvtárai LGPL/GPL)",
+      "project_page": "https://pypi.org/project/av/",
+      "sha256": null
+    },
+    {
+      "name": "ffmpeg",
+      "kind": "program",
+      "version": "9.0.2",
+      "license": "LGPL vagy GPL (a build szerint)",
+      "project_page": "https://ffmpeg.org/",
+      "sha256": null
+    }
+  ]
+}

@@ -28,7 +28,7 @@ A telepített `eng` mérete (4 113 088 bájt) a `tessdata_fast` változatnak fel
 
 | Csomag | Verzió | Licenc | Szerep |
 | --- | --- | --- | --- |
-| av (PyAV) | 19.0.2 | BSD-3-Clause | PTS-helyes dekódolás (M2) |
+| av (PyAV) | 19.0.2 | BSD-3-Clause | PTS-helyes dekódolás (M2). **Külön telepítendő, nem része a csomagnak** (ADR 0005, docs/COMPONENTS.md) |
 | numpy | 2.5.5 | BSD-3-Clause (+ beágyazott 0BSD/MIT/Zlib/CC0) | képtömbök |
 | opencv-python-headless | 5.1.0.95 | Apache-2.0 | képmetrikák, PNG kódolás |
 

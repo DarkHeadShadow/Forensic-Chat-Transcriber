@@ -1,0 +1,18 @@
+FCT – Forensic Chat Transcriber
+Copyright 2026 The FCT authors
+
+Az FCT az Apache License 2.0 feltételei szerint szabadon használható (LICENSE).
+
+Az FCT csomag NEM tartalmazza a következő komponenseket; ezeket a felhasználó
+telepíti (a telepítő felajánlhatja a letöltésüket; lásd docs/COMPONENTS.md):
+  - PyAV (BSD-3-Clause) a hozzá tartozó FFmpeg-könyvtárakkal (LGPL/GPL, a
+    kerékcsomag buildje GPL-es x264/x265 részeket is tartalmaz),
+  - ffmpeg / ffprobe programok (LGPL vagy GPL, a build szerint).
+Ezek saját licencük szerint használhatók és terjeszthetők; az FCT őket külön
+folyamatként, illetve külön telepített könyvtárként használja.
+
+A csomagban lévő további harmadik féltől származó komponensek és licenceik:
+docs/THIRD_PARTY.md, docs/sbom/.
+
+A jóváhagyott FCT-arculat (logó, ikonok) a megrendelő tulajdona; felhasználására
+az assets/ mappában rögzített feltételek érvényesek (docs/BRANDING.md).

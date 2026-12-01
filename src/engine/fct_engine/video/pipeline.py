@@ -40,6 +40,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from fct_engine.errors import InputError, IntegrityError
 from fct_engine.evidence.hashing import hash_file
@@ -50,8 +51,12 @@ from fct_engine.storage import audit, db
 from fct_engine.storage.case import CaseHandle
 from fct_engine.timestamps import utc_now_iso
 from fct_engine.video.continuity import INTEGRITY_GAP_REASONS, ContinuityMonitor, merge_gaps
-from fct_engine.video.decoder import DecodedFrame, VideoDecoder
 from fct_engine.video.frame_store import write_png
+
+if TYPE_CHECKING:
+    # Csak típusellenőrzéshez: a dekóder (PyAV) futásidőben lustán töltődik be,
+    # mert a PyAV opcionális, külön telepített komponens (docs/COMPONENTS.md).
+    from fct_engine.video.decoder import DecodedFrame
 
 #: A feladat fajtája a ``jobs`` táblában.
 JOB_KIND = "frames"
@@ -300,6 +305,16 @@ def _decode_and_select(
             return None
         return ",".join(i.kind for i in decoder.issues[seen:])
 
+    # A PyAV (FFmpeg-könyvtárak, GPL-es részekkel) nem része az FCT csomagnak;
+    # hiányában érthető hibát adunk, és a többi funkció (review, export,
+    # keresés, ellenőrzés) változatlanul működik.
+    try:
+        from fct_engine.video.decoder import VideoDecoder  # noqa: PLC0415
+    except ImportError as exc:
+        raise InputError(
+            "pyav_missing",
+            "A videódekódolóhoz szükséges PyAV komponens nincs telepítve (docs/COMPONENTS.md).",
+            {"component": "av"}) from exc
     with VideoDecoder(evidence_path, stream_index) as decoder:
         seen_issues = 0
         for frame in decoder.frames():

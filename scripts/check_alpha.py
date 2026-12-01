@@ -23,6 +23,7 @@ Korlátozás:
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import socket
@@ -96,11 +97,21 @@ def main() -> int:
     code, ingest = cli("ingest", "--case-dir", str(case_dir), "--input", str(sample))
     results.append(("ingest", code == 0, f"kód {code}"))
     evidence = str(ingest.get("evidence_id", ""))
-    code, processed = cli("process", "--case-dir", str(case_dir), "--evidence-id", evidence,
-                          "--profile", "signal-android")
-    messages = processed.get("reconstruct", {}).get("messages")  # type: ignore[union-attr]
-    results.append(("feldolgozás", code == 0 and bool(messages), f"kód {code}, üzenet: {messages}"))
-    for fmt in ("html", "json"):
+    # A PyAV nem része a csomagnak (docs/COMPONENTS.md, ADR 0005). Nélküle a
+    # feldolgozás és a rá épülő export nem ellenőrizhető; ezt kifejezetten
+    # jelezzük, és az összegzés „részleges”, nem teljes siker.
+    has_pyav = importlib.util.find_spec("av") is not None
+    messages = None
+    if has_pyav:
+        code, processed = cli("process", "--case-dir", str(case_dir), "--evidence-id", evidence,
+                              "--profile", "signal-android")
+        messages = processed.get("reconstruct", {}).get("messages")  # type: ignore[union-attr]
+        results.append(("feldolgozás", code == 0 and bool(messages),
+                        f"kód {code}, üzenet: {messages}"))
+    else:
+        results.append(("feldolgozás és export", True,
+                        "KIHAGYVA: a PyAV komponens nincs telepítve (docs/COMPONENTS.md)"))
+    for fmt in ("html", "json") if has_pyav else ():
         out = case_dir / "exports" / f"alpha-check.{fmt}"
         code, export = cli("export", "--case-dir", str(case_dir), "--format", fmt, "--output", str(out))  # noqa: E501
         results.append((f"export ({fmt})", code in (0, 5), f"kód {code}"))
@@ -112,7 +123,10 @@ def main() -> int:
     passed = all(ok for _, ok, _ in results)
     for label, ok, detail in results:
         print(f"[{'OK' if ok else 'HIBA'}] {label}: {detail}")
-    print("ÖSSZEGZÉS: " + ("minden ellenőrzés sikeres" if passed else "HIBA – lásd fent"))
+    summary = "HIBA – lásd fent" if not passed else (
+        "minden ellenőrzés sikeres" if has_pyav
+        else "RÉSZLEGES: a futtatott ellenőrzések sikeresek, a feldolgozás PyAV nélkül kimaradt")
+    print("ÖSSZEGZÉS: " + summary)
     (run_dir / "alpha-check.json").write_text(json.dumps(
         {"passed": passed, "results": [{"check": c, "ok": o, "detail": d} for c, o, d in results],
          "doctor": doctor, "python": sys.version, "home": str(HOME), "env_tessdata":

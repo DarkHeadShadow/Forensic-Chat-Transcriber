@@ -4,6 +4,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva – szabad kiadás előkészítése (2026-12-01)
+
+- `LICENSE` (Apache-2.0) és `NOTICE`; ADR 0005: a PyAV és az FFmpeg nem része a csomagnak, külön, opcionálisan a telepítő által ellenőrzötten telepíthető (`components.json`, docs/COMPONENTS.md; a lenyomatok még üresek).
+- A motor PyAV nélkül is betölt; a videófeldolgozás `pyav_missing` hibát ad. A csomagépítő alapból kihagyja a PyAV-ot; az alpha önellenőrzés ilyenkor „részleges” összegzést ad.
+
 ### Hozzáadva – M10: opcionális AI OCR (2026-12-01)
 
 - MiniCPM-OCR adapter a helyi Ollamán (`fct_engine/ai/`):

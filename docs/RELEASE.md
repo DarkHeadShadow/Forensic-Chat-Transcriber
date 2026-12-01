@@ -80,7 +80,7 @@ A gate szkript: `scripts/release_gate.py`; a jelentés: `docs/release/alpha-gate
 - **Támogatott profil:** Signal Android, álló, világos/sötét téma, HU/EN. Nem támogatott: tapéta, kijelzőfotó, fekvő tájolás, iOS, más messengerek (M9).
 - **Mérés:** a benchmark elmaradt céljai a gate-jelentésben szerepelnek. A szegmensek összekapcsolása kézi döntés; a valódi DPI-ellenőrzés és a VM-teszt kézi lépés.
 - **Licenc (terjesztés előtt jogi döntés kell):**
-  - a PyAV beépített FFmpeg-jének GPL/LGPL-ellentmondása (docs/DEPENDENCIES.md);
+  - a PyAV beépített FFmpeg-jének GPL/LGPL-ellentmondása (docs/DEPENDENCIES.md): az ADR 0005 szerint a PyAV és az FFmpeg nem része a csomagnak, a telepítő csak kérésre, ellenőrzött forrásból tölti le (docs/COMPONENTS.md); a már megépített `dist/FCT-0.1.0a1` még tartalmazza a PyAV-ot, ezért NEM terjeszthető;
   - a GPL-es ffprobe terjesztése;
   - az FCT saját licence még nincs eldöntve.
 - **Név:** az „FCT – Forensic Chat Transcriber” név ideiglenes, védjegy szempontjából nem tisztázott (docs/NAMING.md).
