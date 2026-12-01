@@ -14,5 +14,7 @@ folyamatként, illetve külön telepített könyvtárként használja.
 A csomagban lévő további harmadik féltől származó komponensek és licenceik:
 docs/THIRD_PARTY.md, docs/sbom/.
 
-A jóváhagyott FCT-arculat (logó, ikonok) a megrendelő tulajdona; felhasználására
-az assets/ mappában rögzített feltételek érvényesek (docs/BRANDING.md).
+A jóváhagyott FCT-arculat (logó, ikonok az assets/ mappában) az FCT szerzőinek saját készítésű, AI-val generált arculata.
+Az Apache-2.0 licenc a forráskódra vonatkozik; az arculat erre nem terjed ki.
+Az arculat az FCT azonosítására használható; módosított vagy továbbfejlesztett
+változatok (forkok) más logót használjanak (docs/BRANDING.md, „Jogi státusz”).

@@ -142,7 +142,7 @@ def main() -> int:
         (".NET 10 Desktop Runtime (FCT.exe futtatása)", "10.0.x", "MIT", "keretrendszer-függő FCT.exe; NuGet csomag nincs"),  # noqa: E501
         ("PaddleOCR / PaddlePaddle (opcionális, külön környezet)", "3.7.0 / 3.3.1", "Apache-2.0",
          "csak összehasonlító motor; nem része az alpha csomagnak"),
-        ("FCT arculati csomag (assets/)", "jóváhagyott", "a megrendelő tulajdona",
+        ("FCT arculati csomag (assets/)", "jóváhagyott", "saját készítésű, AI-val generált; az Apache-2.0-tól elkülönítve",
          "változatlan, SHA256SUMS szerint ellenőrzött"),
         # M10: opcionális AI – külső, a felhasználó által telepített futtató és
         # modell; egyik sem része a csomagnak, az FCT nem tölti le (ADR 0004).

@@ -2,6 +2,19 @@
 
 Forrás: [FCT-arculati-integracio.md](../FCT-arculati-integracio.md) (a plan.md követelményei az irányadók).
 
+## Jogi státusz (2026-12-01)
+
+- **Eredet:** a logót és az ikonokat az FCT szerzői maguk készítették, AI-val (ChatGPT) generálták. Külső megrendelő vagy harmadik fél jogosult nincs.
+- **Licenc:** az Apache-2.0 (`LICENSE`) a forráskódra vonatkozik, az arculatra nem. Az arculat az FCT azonosítására használható; módosított vagy továbbfejlesztett változatok (forkok) más logót használjanak, hogy ne téveszthessék meg a felhasználókat.
+- **Szerzői jogi bizonytalanság:** kizárólag AI-val generált kép szerzői jogi védelme országonként eltér (az USA-ban és Magyarországon emberi alkotót kíván), ezért másolás elleni oltalom nem biztos. A megkülönböztető használat védelme védjegybejegyzéssel lehetséges, ez nem szerzői jogi kérdés.
+- **Hasonlóság:** AI-generált logó véletlenül emlékeztethet meglévőre. Kiadás előtt fordított képkeresés (pl. Google Lens, TinEye) javasolt, az eredményt ide kell rögzíteni.
+- Ez nem jogi vélemény.
+
+| Fordított képkeresés | Dátum | Eredmény | Végezte |
+| --- | --- | --- | --- |
+| Google Lens | 2026-12-01 | Azonos találat nincs (a felhasználó közlése) | a felhasználó |
+| TinEye | – | **Még nem történt meg** | – |
+
 ## M0 állapot (2026-11-29)
 
 A grafikus felület (WPF) és a riportgenerálás még nem létezik, ezért a követelmény 12. pontja szerint a tényleges integráció **későbbi feladatként** van rögzítve. M0-ban elvégezve:

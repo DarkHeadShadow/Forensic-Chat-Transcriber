@@ -14,7 +14,7 @@ Előállítva: 2026-11-30 · `scripts/generate_sbom.py` · fct_engine 0.1.0a1 ·
 | Tesseract nyelvi adatok (hun, eng, osd; tessdata_fast) | lásd docs/DEPENDENCIES.md | Apache-2.0 | modell-lenyomatok a profilban rögzítve |
 | .NET 10 Desktop Runtime (FCT.exe futtatása) | 10.0.x | MIT | keretrendszer-függő FCT.exe; NuGet csomag nincs |
 | PaddleOCR / PaddlePaddle (opcionális, külön környezet) | 3.7.0 / 3.3.1 | Apache-2.0 | csak összehasonlító motor; nem része az alpha csomagnak |
-| FCT arculati csomag (assets/) | jóváhagyott | a megrendelő tulajdona | változatlan, SHA256SUMS szerint ellenőrzött |
+| FCT arculati csomag (assets/) | jóváhagyott | az FCT szerzőinek saját készítésű, AI-val generált arculata; az Apache-2.0-tól elkülönítve | változatlan, SHA256SUMS szerint ellenőrzött |
 | Ollama (opcionális, külső program; M10) | 0.40.17 | MIT | nem része a csomagnak; csak loopback címen érjük el (ADR 0004) |
 | MiniCPM-OCR 1.0 GGUF modell (opcionális; M10) | Q4_K_M, lenyomat `1e5957df…` | Apache-2.0 (OpenBMB) | nem része a csomagnak; az FCT nem tölti le |
 
