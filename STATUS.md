@@ -1,6 +1,6 @@
 # Projektállapot
 
-Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M10 lezárva (2026-12-01, felhasználói döntés). A mért modell a vak készleten nem ad hozzáadott értéket; az AI alapból kikapcsolt. Minden tervezett mérföldkő (M0–M10) kész.**
+Utolsó frissítés: 2026-12-30 · Aktuális mérföldkő: **M10 lezárva (2026-12-01, felhasználói döntés). A mért modell a vak készleten nem ad hozzáadott értéket; az AI alapból kikapcsolt. Minden tervezett mérföldkő (M0–M10) kész.**
 
 ## Mérföldkő-checklist
 
@@ -15,6 +15,13 @@ Utolsó frissítés: 2026-12-01 · Aktuális mérföldkő: **M10 lezárva (2026-
 - [x] **M8 – Benchmark és alpha csomag** (commit `6cf7dee`; a VM-es offline telepítési teszt és a valódi DPI-ellenőrzés kézi lépés)
 - [x] **M9 – Viber/WhatsApp** (commit `40ad2c9`, második kör `8426ddb`, harmadik kör: lásd git log; **lezárva dokumentált korláttal**. Független v3 mérés: Viber 98,0%, WhatsApp 96,3% recall, 0 téves összevonás)
 - [x] **M10 – Opcionális AI OCR** (2026-12-01, lezárva; commit: lásd git log. MiniCPM-OCR adapter, elkülönített javaslatok, mérés: docs/AI.md)
+
+## Első próba valódi felvételen (2026-12-30)
+
+Egy valódi Signal-felvétel 90 másodperces részletén talált hibák javítva (adapter 0.3.2, `RECON_VERSION = 5`; CHANGELOG, docs/RECONSTRUCTION.md). A szegmensek száma 279-ről 51-re csökkent.
+
+- Referencia-átirat nincs, a pontosság és a teljesség nincs mérve; a teljes felvétel az új kóddal nem futott.
+- Tesztek: 443 sikeres, 8 kihagyva, 1 sikertelen (`test_m5_reconstruction::test_gold_reconstruction`, a módosítások előtt is elbukott). A lenti „Tesztek” szakasz a 2026-12-01-i állapot.
 
 ## M10 – opcionális AI OCR (2026-12-01)
 
@@ -70,7 +77,7 @@ A hangolás csak a v2 *hangolási* részén történt, a független mérés új,
 - Minden maradék hiba szegmenstörés: a WhatsAppnál 3, a Vibernél 2 videó esik két szegmensre. Üzenet nem vész el.
 - A v2 hangolási részén mindkét messenger 100%-os, a v2 vak rész nem változott (WhatsApp 96,5%, Viber 93,2%). A WhatsApp-javítások tehát nem általánosítanak.
 - Signal-regresszió (`e2e-v1`, 30 videó): minden pontossági mérőszám azonos az M8-cal.
-- Minőségkapu (`scripts	est.ps1`): lásd „Tesztek”.
+- Minőségkapu (`scripts\test.ps1`): lásd „Tesztek”.
 
 ## M9 második kör (2026-12-01)
 
@@ -498,7 +505,7 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Ismert korlátok és kockázatok
 
-- **Valódi felvételen nem validált** sem a layout, sem az OCR (2026-11-29: nincs felhasználható valódi Signal-minta). Az OCR-mérés Windows-betűkkel készült; az Android Roboto betűje nem volt mérhető.
+- **Valódi felvételen nem validált** sem a layout, sem az OCR: valódi Signal-felvételen eddig csak egy rövid részleten volt hibakeresés, mért pontosság nincs. Az OCR-mérés Windows-betűkkel készült; az Android Roboto betűje nem volt mérhető.
 - A Windows OCR kizárva (nincs magyar nyelv). A PaddleOCR profil-pinjei (det/rec) opcionálisak, nincsenek beállítva.
 - Rekonstrukció (M5): lásd fent, „Korlátok”.
 - Több előfeldolgozási változatnál a bizonyosság-alapú választás üres régiónál a kitalált szöveget részesítheti előnyben – ezért alapértelmezés az egyetlen `gray_norm`.
@@ -508,11 +515,7 @@ Dokumentáltság: minden új modul magyar fejléccel, minden függvény/osztály
 
 ## Következő lépés
 
-1. Magyar finomhangolt modell (MiniCPM-OCR-HUN) elkészülte után az AI-mérés megismétlése ugyanezzel a szkripttel (`benchmark/run_ai_benchmark.py`).
-2. Az M9 dokumentált korlátja: a WhatsApp független recallja 96,3% (cél: 98%), minden hiba szegmenstörés. A szintetikus készleten további hangolás nem általánosít, a következő érdemi mérés valódi felvételen lehetséges.
-3. Kézi lépések a terjesztés előtt (docs/RELEASE.md):
-   - offline telepítési teszt hálózat nélküli VM-ben;
-   - valódi DPI- és monitorváltás-ellenőrzés;
-   - jogi döntés az FFmpeg-licencekről és az FCT saját licencéről;
-   - névellenőrzés (docs/NAMING.md).
-4. Valódi, jogszerűen anonimizált (Signal, WhatsApp, Viber) minták esetén a benchmark megismétlése valódi felvételen.
+1. Pontosság mérése valódi felvételen: kézzel ellenőrzött referencia-átirat egy részleten, majd a teljes felvétel újrafuttatása.
+2. A sikertelen görgetésmérések és a `test_m5_reconstruction` hibájának kivizsgálása.
+3. Bináris kiadás előtt (docs/RELEASE.md): csomag újraépítése, release gate, `THIRD_PARTY` kiegészítése, tiszta VM-es próba, DPI-ellenőrzés, névellenőrzés (docs/NAMING.md).
+4. Magyar finomhangolt modell (MiniCPM-OCR-HUN) elkészülte után az AI-mérés megismétlése (`benchmark/run_ai_benchmark.py`).

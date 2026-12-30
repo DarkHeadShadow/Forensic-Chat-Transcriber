@@ -24,7 +24,7 @@ readme = "README.md"
 # A terv a 3.12-t jelöli meg; a gépen 3.13 és 3.14 érhető el. Az alsó határ
 # 3.12 marad, a ténylegesen támogatott verzió jóváhagyásra vár (STATUS.md).
 requires-python = ">=3.12"
-license = { text = "Proprietary – licenc még nem eldöntött" }
+license = { text = "Apache-2.0" }
 # M2-től: időbélyeg-helyes dekódolás (PyAV) és képelemzés (NumPy, OpenCV).
 # Licencek: PyAV BSD-3, NumPy BSD-3, OpenCV Apache-2.0 (docs/DEPENDENCIES.md).
 # A headless OpenCV-t választjuk: nincs GUI-függősége, kisebb és szerveren is fut.
