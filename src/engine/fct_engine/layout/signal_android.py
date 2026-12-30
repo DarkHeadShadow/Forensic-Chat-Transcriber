@@ -48,7 +48,7 @@ from fct_engine.layout.model import Box, BubbleRegion, Direction, FrameLayout, T
 from fct_engine.selection.metrics import BgrImage
 
 #: Az adapter algoritmusának verziója (az observation rekordokba kerül).
-ADAPTER_VERSION = "0.3.0"
+ADAPTER_VERSION = "0.3.2"
 
 #: Logikai maszk / címketömb típusok.
 Mask = npt.NDArray[np.bool_]
@@ -77,6 +77,34 @@ class SignalLayoutConfig:
     header_gap_dp: float = 8.0
     composer_search_frac: float = 0.15
     composer_gap_dp: float = 12.0
+    #: A legalsó tartalomsáv ennél alacsonyabban rendszersávnak (Android
+    #: navigációs gombok, gesztuscsík) számít, ha fölötte magasabb sáv áll;
+    #: a beviteli sáv ekkor a fölötte lévő sáv.
+    system_bar_max_h_dp: float = 32.0
+    #: A képernyő bal vagy jobb szélét érintő, ennél nem nagyobb (szélesség és
+    #: magasság) elem lebegő rátét (rendszer-gomb), nem buborék: a buborékoknak
+    #: mindig van oldalmargójuk. 0 = kikapcsolva.
+    edge_overlay_max_dp: float = 56.0
+    #: Középre igazított, mindkét oldalon szabad, ennél nem magasabb kitöltött
+    #: felület a lebegő (ragadós) dátumcímke, nem buborék. Nem lesz
+    #: dátumelválasztó sem: görgetéskor nem a tartalommal mozog. 0 = kikapcsolva.
+    floating_pill_max_h_dp: float = 0.0
+    #: Buborék nélküli nagy emojik sorának felismerése egy üzenetként.
+    emoji_rows: bool = False
+    #: Egy nagy emoji legkisebb és legnagyobb magassága.
+    emoji_min_dp: float = 46.0
+    emoji_max_dp: float = 100.0
+    #: Egy soron belüli emojik legnagyobb vízszintes köze.
+    emoji_gap_dp: float = 32.0
+    #: Az emoji-sor igazodó szélének legnagyobb távolsága a képernyő szélétől.
+    emoji_margin_dp: float = 64.0
+    #: Az emoji foltjának legalább ekkora hányada telített színű, és a
+    #: befoglalót legfeljebb ennyire tölti ki (a buborék ennél teltebb).
+    emoji_saturated_frac: float = 0.35
+    emoji_max_fill: float = 0.9
+    #: A szöveg nélküli, bizonytalan irányú elem (törmelék) nem teszi
+    #: ``unsupported``-tá a képkockát, ha van ismert irányú buborék is.
+    tolerate_textless_unknown: bool = False
     min_bubble_h_dp: float = 30.0
     min_bubble_w_dp: float = 40.0
     min_partial_h_dp: float = 6.0
@@ -162,7 +190,8 @@ class SignalLayoutConfig:
                      "region_min_w_frac",
                      "quote_uniform_min", "footer_min_left_frac", "footer_small_frac",
                      "date_center_tol_frac", "header_solid_frac",
-                     "max_unknown_fraction", "header_search_frac", "composer_search_frac"):
+                     "max_unknown_fraction", "header_search_frac", "composer_search_frac",
+                     "emoji_saturated_frac", "emoji_max_fill"):
             if not 0.0 <= float(getattr(self, name)) <= 1.0:
                 bad.append(name)
         if bad:
@@ -514,7 +543,8 @@ class SignalAndroidAdapter:
     @classmethod
     def default_config(cls) -> SignalLayoutConfig:
         """Az adapter alapértelmezett küszöbei (a leszármazott felülírja)."""
-        return SignalLayoutConfig()
+        return SignalLayoutConfig(floating_pill_max_h_dp=44.0, emoji_rows=True,
+                                  tolerate_textless_unknown=True)
 
     # --- fő belépési pont -----------------------------------------------------
 
@@ -617,10 +647,17 @@ class SignalAndroidAdapter:
                                          2 * dp(2) + 1)
         count, labels, stats, _ = cv2.connectedComponentsWithStats(filled, connectivity=8)
 
+        emoji_labels, emoji_rows = self._find_emoji_rows(
+            image, np.asarray(labels, np.int32), np.asarray(stats, np.int32), viewport, dp,
+            w) if cfg.emoji_rows else (set(), [])
         bubbles_raw: list[tuple[int, Box]] = []
         small: list[tuple[int, Box, float]] = []
         for label in range(1, count):
+            if label in emoji_labels:
+                continue
             x, y, bw, bh, area = (int(v) for v in stats[label])
+            if cfg.floating_pill_max_h_dp and self._is_floating_pill((x, y, bw, bh), w, dp):
+                continue
             if cfg.wallpaper_open_dp > 0 and bh > 2:
                 # Tapétánál a két buborék közti résben ülő minta „hídcsonkja” a
                 # befoglalót megnyújtaná (M9 benchmark: 4,5 dp-es magasság-
@@ -631,6 +668,10 @@ class SignalAndroidAdapter:
                 rows = np.flatnonzero(counts >= 0.3 * counts.max())
                 y, bh = y + int(rows[0]), int(rows[-1] - rows[0] + 1)
                 area = int(counts[rows[0]:rows[-1] + 1].sum())
+            overlay = dp(cfg.edge_overlay_max_dp) if cfg.edge_overlay_max_dp else 0
+            if bw <= overlay and bh <= overlay and (x <= dp(1) or x + bw >= w - dp(1)):
+                # Lebegő rátét: sem buborék, sem buborékhoz csatolható kis elem.
+                continue
             ratio = area / float(bw * bh)
             touches = y <= header_bottom + dp(cfg.partial_edge_tol_dp) or \
                 y + bh >= composer_top - dp(cfg.partial_edge_tol_dp)
@@ -676,6 +717,7 @@ class SignalAndroidAdapter:
                 bubbles.append(region)
 
         bubbles = self._attach_small(bubbles, small, dp, w)
+        bubbles = sorted(bubbles + emoji_rows, key=lambda b: b.bbox[1])
         date_seps = self._date_separators(nonbg, bubbles, viewport, dp, w)
 
         if not bubbles:
@@ -683,7 +725,10 @@ class SignalAndroidAdapter:
             return FrameLayout(self.name, self.version, "unsupported", theme, viewport, header,
                                composer, (), tuple(date_seps), tuple(warnings))
         unknown = sum(1 for b in bubbles if b.direction == "unknown")
-        if unknown / len(bubbles) > cfg.max_unknown_fraction:
+        counted = unknown
+        if cfg.tolerate_textless_unknown and unknown < len(bubbles):
+            counted = sum(1 for b in bubbles if b.direction == "unknown" and b.text_lines)
+        if counted / len(bubbles) > cfg.max_unknown_fraction:
             warnings.append("direction_ambiguous")
             status = "unsupported"
         elif unknown:
@@ -693,6 +738,75 @@ class SignalAndroidAdapter:
             status = "supported"
         return FrameLayout(self.name, self.version, status, theme, viewport, header, composer,  # type: ignore[arg-type]
                            tuple(bubbles), tuple(date_seps), tuple(warnings))
+
+    # --- emoji-sorok és lebegő dátumcímke ------------------------------------
+
+    def _is_floating_pill(self, box: Box, width: int, dp: Px) -> bool:
+        """Középre igazított, mindkét oldalon szabad, alacsony felület-e."""
+        cfg = self.config
+        x, _y, bw, bh = box
+        centred = abs((x + bw / 2) - width / 2) <= cfg.date_center_tol_frac * width
+        free = min(x, width - (x + bw)) >= dp(cfg.min_opposite_gap_dp)
+        return centred and free and bh <= dp(cfg.floating_pill_max_h_dp)
+
+    def _find_emoji_rows(self, image: BgrImage, labels: npt.NDArray[np.int32],
+                         stats: npt.NDArray[np.int32], viewport: Box, dp: Px,
+                         width: int) -> tuple[set[int], list[BubbleRegion]]:
+        """Buborék nélküli nagy emojik soronként egy üzenetként.
+
+        Jelölt: közel négyzetes, nem telt (buboréknál ritkább), telített színű
+        kitöltött komponens. A nézetablak szélén levágott darab alacsonyabb is
+        lehet, de csak teljes méretű társsal együtt vagy az alsó/felső élen.
+
+        Returns:
+            (a felhasznált komponens-címkék, a sorokból képzett elemek).
+        """
+        cfg = self.config
+        _vx, vy, _vw, vh = viewport
+        tol = dp(cfg.partial_edge_tol_dp)
+        saturated = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)[..., 1] > 110
+        found: list[tuple[int, Box]] = []
+        for label in range(1, stats.shape[0]):
+            x, y, bw, bh, area = (int(v) for v in stats[label])
+            clipped = y <= vy + tol or y + bh >= vy + vh - tol
+            low = dp(12) if clipped else dp(cfg.emoji_min_dp)
+            if not (low <= bh <= dp(cfg.emoji_max_dp)
+                    and dp(cfg.emoji_min_dp) <= bw <= dp(cfg.emoji_max_dp)):
+                continue
+            if area > cfg.emoji_max_fill * bw * bh or (not clipped and bw > 1.6 * bh):
+                continue
+            own = labels[y:y + bh, x:x + bw] == label
+            if float(saturated[y:y + bh, x:x + bw][own].mean()) < cfg.emoji_saturated_frac:
+                continue
+            found.append((label, (x, y, bw, bh)))
+        rows: list[list[tuple[int, Box]]] = []
+        for label, box in sorted(found, key=lambda item: item[1][0]):
+            x, y, _bw, bh = box
+            for row in rows:
+                _l, (lx, ly, lw, lh) = row[-1]
+                if min(ly + lh, y + bh) - max(ly, y) >= 0.5 * min(lh, bh) \
+                        and x - (lx + lw) <= dp(cfg.emoji_gap_dp):
+                    row.append((label, box))
+                    break
+            else:
+                rows.append([(label, box)])
+        used: set[int] = set()
+        regions: list[BubbleRegion] = []
+        for row in rows:
+            left = min(b[0] for _, b in row)
+            top = min(b[1] for _, b in row)
+            right = max(b[0] + b[2] for _, b in row)
+            bottom = max(b[1] + b[3] for _, b in row)
+            left_gap, right_gap = left, width - right
+            if min(left_gap, right_gap) > dp(cfg.emoji_margin_dp) or left_gap == right_gap:
+                continue
+            direction: Direction = "incoming" if left_gap < right_gap else "outgoing"
+            box = (left, top, right - left, bottom - top)
+            regions.append(BubbleRegion(
+                bbox=box, direction=direction, partial_top=top <= vy + tol,
+                partial_bottom=bottom >= vy + vh - tol, attachment=box))
+            used.update(label for label, _ in row)
+        return used, regions
 
     # --- fejléc és beviteli sáv -------------------------------------------------
 
@@ -743,13 +857,19 @@ class SignalAndroidAdapter:
         rows = nonbg[start:].mean(axis=1) > 0.003
         if not rows[-1] and not rows[-to_px(30):].any():
             return int(h)
-        # Alulról felfelé az első (legalsó) tartalomblokk teteje.
-        i = len(rows) - 1
-        while i >= 0 and not rows[i]:
-            i -= 1
-        while i >= 0 and rows[i]:
-            i -= 1
-        block_top = start + i + 1
+        # Alulról felfelé az első (legalsó) tartalomblokk teteje. Ha a legalsó
+        # blokk alacsony, és fölötte magasabb áll, az alsó a telefon navigációs
+        # sávja: a beviteli sáv a fölötte lévő (valós felvételen talált hiba,
+        # különben a beviteli mező minden képkockán „üzenet” lett).
+        runs = _bands(rows, 0)
+        if not runs:
+            return int(h)
+        top, bottom = runs[-1]
+        bar = to_px(cfg.system_bar_max_h_dp)
+        if len(runs) > 1 and bottom - top < bar and runs[-2][1] - runs[-2][0] >= bar:
+            top = runs[-2][0]
+        block_top = start + top
+        i = top - 1
         gap = 0
         while i >= 0 and not rows[i] and gap < to_px(cfg.composer_gap_dp):
             gap += 1

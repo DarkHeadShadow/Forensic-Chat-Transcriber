@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from fct_engine.errors import InputError
-from fct_engine.layout.signal_android import SignalAndroidAdapter, SignalLayoutConfig
+from fct_engine.layout.signal_android import SignalAndroidAdapter
 from fct_engine.profile import load_profile, profile_path
 from fct_engine.selection.config import SelectionConfig
 
@@ -27,7 +27,7 @@ def test_signal_profile_matches_code_defaults() -> None:
     """
     profile = load_profile("signal-android")
     assert isinstance(profile.adapter, SignalAndroidAdapter)
-    assert profile.adapter.config == SignalLayoutConfig()
+    assert profile.adapter.config == SignalAndroidAdapter.default_config()
     assert profile.selection == replace(SelectionConfig(), roi_top_frac=0.125,
                                         roi_bottom_frac=0.1)
 

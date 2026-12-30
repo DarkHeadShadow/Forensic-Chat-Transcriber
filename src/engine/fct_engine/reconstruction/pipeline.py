@@ -59,6 +59,8 @@ import uuid
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 
+import cv2
+
 from fct_engine.jobs import begin_job, fail_job
 from fct_engine.reconstruction.align import (
     Entity,
@@ -68,11 +70,13 @@ from fct_engine.reconstruction.align import (
     Segment,
     reconstruct,
 )
+from fct_engine.reconstruction.scroll import Gray, measure_scroll
 from fct_engine.review.carryover import carry_over_and_activate
 from fct_engine.storage import audit, db
 from fct_engine.storage.audit import canonical_json
 from fct_engine.storage.case import CaseHandle
 from fct_engine.timestamps import utc_now_iso
+from fct_engine.video.frame_store import read_verified_png
 
 #: A feladat fajtája.
 JOB_KIND = "reconstruct"
@@ -88,7 +92,7 @@ JOB_KIND = "reconstruct"
 #: 4 (M9, második kör): illesztéshez tartalmi bizonyíték kell; az elveszett vezető
 #: számjegyű idő nem kemény ellentmondás; ékezet nélküli szövegösszevetés; az üzenet
 #: ideje a nézetek többségi ideje.
-RECON_VERSION = 4
+RECON_VERSION = 5
 
 #: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``). Az óra előtt nem állhat
 #: számjegy; a perc után viszont betű vagy számjegy is: az OCR a kézbesítési
@@ -200,7 +204,7 @@ def run_reconstruct_job(
     job_id = start.job_id
     try:
         frames, breaks, obs_info, break_reasons = _load(
-            case, frames_job_id, layout_job_id, ocr_job_id)
+            case, frames_job_id, layout_job_id, ocr_job_id, use_scroll=cfg.use_scroll)
         segments = reconstruct(frames, cfg, breaks)
         row = case.conn.execute("SELECT profile FROM frame_layouts WHERE job_id = ? LIMIT 1",
                                 (layout_job_id,)).fetchone()
@@ -242,7 +246,20 @@ def _selected_text(case: CaseHandle, ocr_job_id: str, observation_id: str,
     return row["text"], json.loads(row["flags_json"] or "[]"), row["confidence"]
 
 
-def _load(case: CaseHandle, frames_job_id: str, layout_job_id: str, ocr_job_id: str
+def _viewport_scroll(prev: tuple[Gray, int, int] | None, image: Gray, top: int,
+                     bottom: int) -> int | None:
+    """A két képkocka közös nézetablakán mért görgetés, vagy ``None``."""
+    if prev is None:
+        return None
+    before, prev_top, prev_bottom = prev
+    top, bottom = max(top, prev_top), min(bottom, prev_bottom)
+    if before.shape != image.shape or bottom <= top:
+        return None
+    return measure_scroll(before[top:bottom], image[top:bottom])
+
+
+def _load(case: CaseHandle, frames_job_id: str, layout_job_id: str, ocr_job_id: str, *,
+          use_scroll: bool = True
           ) -> tuple[list[FrameView], set[str], dict[str, _ObsInfo], dict[str, str]]:
     """Képkockánkénti elemsorok, kötelező szegmenshatárok és observation-adatok."""
     frames: list[FrameView] = []
@@ -253,9 +270,12 @@ def _load(case: CaseHandle, frames_job_id: str, layout_job_id: str, ocr_job_id: 
                              (frames_job_id,)).fetchall()
     pending_break: str | None = None
     prev_pos: int | None = None
+    # Az előző felhasznált képkocka (szürke kép, nézetablak teteje és alja).
+    previous: tuple[Gray, int, int] | None = None
     for frame in case.conn.execute(
             "SELECT f.frame_id, f.video_position_us, f.width, fl.status, fl.viewport_y, "
-            "fl.viewport_height, fl.frame_layout_id FROM frames f JOIN frame_layouts fl ON "
+            "fl.viewport_height, fl.frame_layout_id, f.png_relpath, f.sha256 "
+            "FROM frames f JOIN frame_layouts fl ON "
             "fl.frame_id = f.frame_id AND fl.job_id = ? WHERE f.job_id = ? "
             "ORDER BY f.decode_index", (layout_job_id, frames_job_id)).fetchall():
         position = frame["video_position_us"]
@@ -277,9 +297,18 @@ def _load(case: CaseHandle, frames_job_id: str, layout_job_id: str, ocr_job_id: 
         pending_break = None
         prev_pos = position
         items = _frame_items(case, frame, ocr_job_id, obs_info)
-        frames.append(FrameView(frame["frame_id"], position, frame["viewport_y"],
-                                frame["viewport_y"] + frame["viewport_height"],
-                                frame["width"] / 360.0, tuple(items)))
+        top = frame["viewport_y"]
+        bottom = top + frame["viewport_height"]
+        scroll = None
+        if use_scroll:
+            color = read_verified_png(case.root / str(frame["png_relpath"]),
+                                      str(frame["sha256"]), str(frame["frame_id"]))
+            image: Gray = cv2.cvtColor(color, cv2.COLOR_BGR2GRAY).astype("uint8")
+            if frame["frame_id"] not in breaks:
+                scroll = _viewport_scroll(previous, image, top, bottom)
+            previous = (image, top, bottom)
+        frames.append(FrameView(frame["frame_id"], position, top, bottom,
+                                frame["width"] / 360.0, tuple(items), scroll))
     return frames, breaks, obs_info, reasons
 
 

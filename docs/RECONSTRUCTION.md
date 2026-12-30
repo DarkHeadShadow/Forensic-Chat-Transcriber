@@ -167,3 +167,16 @@ Eredmény:
 Egységtesztek (`tests/unit/test_reconstruction_align.py`, 12 eset): A B C / B C D, források megőrzése, két és három azonos „OK”, visszagörgetés, dátumváltás, chatváltás, azonos szöveg eltérő idővel, csak darabokban látott hosszú üzenet, átfedés nélküli fűzés, periodikus kétértelműség, egyértelmű eset jelzés nélkül.
 
 **Korlát:** a mérés szintetikus felvételen készült. A valódi Signal-felvételen mért pontosság az M8 benchmark feladata.
+
+## Mért görgetés (`RECON_VERSION = 5`, valós Signal-felvétel alapján)
+
+**Miért:** valós felvételen a layout nem minden képkockán ugyanazokat a dobozokat találta meg (kimaradó fotó, lebegő dátumcímke, buborék nélküli emoji), ezért a dobozok egyezésére épülő illesztés a szomszédos képkockák nagy részén elbukott.
+
+**Mérés (`reconstruction/scroll.py`):** a nézetablak mintasávjai adják a jelölt eltolásokat; minden jelöltet az élpontok egyezése pontoz. Nincs eredmény, ha a legjobb gyenge (< 0,6), vagy egy másik eltolás 0,2-en belül van (ismétlődő tartalom).
+
+**Elhelyezés (`align.place`):** egyértelmű mérésnél minden elem a szegmens tartalmi koordinátájába vetül, és az azonos helyen álló elem ugyanaz az üzenet. Irány-, idő-, feladó- vagy szövegellentmondásnál a mérést elvetjük (csatolmánynál a szöveg nem ellenérv), és a korábbi tartalmi illesztés fut.
+
+**Korlátok:**
+- a küszöbök egyetlen valós felvétel 90 másodperces részletén és szintetikus adaton ellenőrzöttek;
+- a nem támogatott layoutú képkocka továbbra is szegmenshatár;
+- ha a layout két fotót egy dobozba von, azt az illesztés nem választja szét.

@@ -33,7 +33,7 @@ from dataclasses import replace
 from fct_engine.layout.signal_android import SignalAndroidAdapter, SignalLayoutConfig
 
 #: Az adapter algoritmusának verziója (az observation rekordokba kerül).
-WHATSAPP_ADAPTER_VERSION = "0.1.0"
+WHATSAPP_ADAPTER_VERSION = "0.1.1"
 
 #: A WhatsApp-felület alapértelmezett küszöbei (a Signal-értékektől eltérők).
 #: A profilfájl (profiles/whatsapp/profile.json) minden kulcsot megad; ezek az

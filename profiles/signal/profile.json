@@ -65,7 +65,18 @@
     "date_max_h_dp": 30.0,
     "date_min_w_dp": 14.0,
     "date_word_gap_dp": 24.0,
-    "max_unknown_fraction": 0.2
+    "max_unknown_fraction": 0.2,
+    "system_bar_max_h_dp": 32.0,
+    "edge_overlay_max_dp": 56.0,
+    "floating_pill_max_h_dp": 44.0,
+    "emoji_rows": true,
+    "emoji_min_dp": 46.0,
+    "emoji_max_dp": 100.0,
+    "emoji_gap_dp": 32.0,
+    "emoji_margin_dp": 64.0,
+    "emoji_saturated_frac": 0.35,
+    "emoji_max_fill": 0.9,
+    "tolerate_textless_unknown": true
   },
   "ocr": {
     "engine": "tesseract",

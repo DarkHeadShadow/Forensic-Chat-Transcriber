@@ -4,6 +4,19 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Javítva – valós Signal-felvételen talált hibák
+
+- Layout (Signal adapter 0.3.1; WhatsApp és Viber 0.1.1):
+  - az Android navigációs sávja alatt a beviteli mező már nem számít üzenetnek (`system_bar_max_h_dp`);
+  - a képernyő szélét érintő kis lebegő gomb nem buborék (`edge_overlay_max_dp`).
+- Layout (Signal adapter 0.3.2):
+  - a középen lebegő dátumcímke nem buborék;
+  - a buborék nélküli nagy emojik sora egy üzenet, az igazítás szerinti iránnyal;
+  - a szöveg nélküli, bizonytalan irányú törmelék nem teszi `unsupported`-tá a képkockát.
+- Rekonstrukció (`RECON_VERSION = 5`):
+  - a görgetés mértékét a képpontokból is méri (`reconstruction/scroll.py`); egyértelmű mérésnél az elemek a helyük alapján párosodnak, így egy kimaradó doboz nem töri szét a beszélgetést;
+  - két szöveg nélküli buborék egyezése nem bizonyíték (valós felvételen hamis fotó-összevonást okozott).
+
 ### Hozzáadva – szabad kiadás előkészítése (2026-12-01)
 
 - A telepítő figyelmeztet a hiányzó külső előfeltételekre (.NET 10 Desktop Runtime, Tesseract, ffprobe); nem blokkoló, csendes módban a naplóba kerül. README: Előfeltételek szakasz.
