@@ -46,6 +46,14 @@ Eredmény:
     pontszámú és más hozzárendelést adna → ``ambiguous`` (review). Ha nincs
     érvényes eltolás → ``valid = False`` → a hívó új szegmenst nyit.
 
+Mért görgetés (valós felvétel alapján):
+    Ha a képpontokból egyértelmű a görgetés mértéke (:attr:`FrameView.scroll`),
+    a hozzárendelést a HELY dönti el: minden elem a szegmens tartalmi
+    koordinátájába vetül, és az azonos helyen álló elem ugyanaz az entitás
+    (:func:`place`). Így egy-egy képkockán kimaradó doboz nem töri szét a
+    beszélgetést. Irány-, idő-, feladó- vagy egyértelmű szövegellentmondás
+    esetén a mérést elvetjük, és az alábbi tartalmi illesztés fut.
+
 Korlátozások:
     - Az illesztés mindig az előző (feldolgozott) képkockához viszonyít; ha két
       képkocka között nincs közös elem, a folytonosság nem igazolható → új
@@ -129,6 +137,8 @@ class FrameView:
         viewport_bottom: A nézetablak alja (px, kizárólagos).
         px_per_dp: Pixel / dp (a tűrések felbontásfüggetlenségéhez).
         items: Az elemek fentről lefelé.
+        scroll: A tartalom mért függőleges elmozdulása (px) a lista előző
+            képkockájához képest (``y_aktuális - y_előző``), vagy ``None``.
     """
 
     frame_id: str
@@ -137,6 +147,7 @@ class FrameView:
     viewport_bottom: int
     px_per_dp: float
     items: tuple[Item, ...]
+    scroll: float | None = None
 
 
 @dataclass(frozen=True)
@@ -152,6 +163,11 @@ class ReconConfig:
         shift_tolerance_dp: A párok Δy-jának megengedett eltérése a mediántól.
         ambiguity_margin: Ha a második legjobb érvényes eltolás pontszáma ennyin
             belül van, a döntés kétértelmű (review).
+        use_scroll: A képpontokból mért görgetés használata.
+        position_tolerance_dp: Mért görgetésnél ugyanannak az elemnek a
+            megengedett helyeltérése.
+        conflict_text: Azonos helyen álló, teljes buborékok szöveg-hasonlósága
+            ez alatt ellentmondás (a mért görgetés elvetendő).
     """
 
     text_match: float = 0.85
@@ -159,6 +175,9 @@ class ReconConfig:
     height_tolerance_dp: float = 4.0
     shift_tolerance_dp: float = 6.0
     ambiguity_margin: float = 0.5
+    use_scroll: bool = True
+    position_tolerance_dp: float = 8.0
+    conflict_text: float = 0.5
 
 
 @dataclass
@@ -320,6 +339,11 @@ def compatibility(a: Item, b: Item, cfg: ReconConfig, px_per_dp: float) -> float
             return None
         if abs(a.height - b.height) > cfg.height_tolerance_dp * px_per_dp:
             return None
+        if not a.lines and not b.lines:
+            # Két szöveg nélküli buborék (pl. két különböző, azonos méretű
+            # fotó) egyezése nem bizonyíték: gyenge pár, a geometria dönt
+            # (valós felvétel: hamis összevonás keletkezett belőle).
+            return 0.1
         sim = text_similarity("\n".join(a.lines), "\n".join(b.lines))
         return sim if sim >= cfg.text_match else None
     # Legalább az egyik csonkolt: a megbízható sorok tartalmazása.
@@ -530,6 +554,143 @@ class Segment:
     frames: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class _Position:
+    """Egy entitás helye a szegmens tartalmi koordinátáiban (px)."""
+
+    top: float
+    bottom: float
+    partial_top: bool
+    partial_bottom: bool
+
+    @property
+    def center(self) -> float:
+        """A látott terület közepe."""
+        return (self.top + self.bottom) / 2
+
+    @classmethod
+    def of(cls, item: Item, offset: float) -> _Position:
+        """Az elem helye a megadott görgetési eltolással."""
+        return cls(item.top - offset, item.bottom - offset, item.partial_top,
+                   item.partial_bottom)
+
+
+def _overlap(a: _Position, b: _Position) -> float:
+    """A két terület közös része a kisebbik magasságához képest (0–1)."""
+    common = min(a.bottom, b.bottom) - max(a.top, b.top)
+    smaller = min(a.bottom - a.top, b.bottom - b.top)
+    return max(0.0, common) / smaller if smaller > 0 else 0.0
+
+
+def _same_place(a: _Position, b: _Position, tol: float) -> bool:
+    """Ugyanazt a helyet jelöli-e a két megfigyelés (a levágott él nem számít)."""
+    if not a.partial_top and not b.partial_top and abs(a.top - b.top) <= tol:
+        return _overlap(a, b) >= 0.5
+    if not a.partial_bottom and not b.partial_bottom and abs(a.bottom - b.bottom) <= tol:
+        return _overlap(a, b) >= 0.5
+    cut = a.partial_top or a.partial_bottom or b.partial_top or b.partial_bottom
+    return cut and _overlap(a, b) >= 0.8
+
+
+def _contradicts(entity: Entity, item: Item, cfg: ReconConfig) -> bool:
+    """Kizárja-e a tartalom, hogy az azonos helyen álló elem ez az entitás."""
+    if item.kind != "message":
+        return False
+    for _, source in entity.sources:
+        if "unknown" not in (source.direction, item.direction) \
+                and source.direction != item.direction:
+            return True
+        if times_conflict(source.time, item.time):
+            return True
+        if source.sender and item.sender \
+                and text_similarity(source.sender, item.sender) < 0.8:
+            return True
+    best = entity.best
+    # Csatolmánynál az „OCR-szöveg” a képen látható felirat zaja, képkockánként
+    # más: nem ellenérv (valós felvétel).
+    if best.has_attachment or item.has_attachment:
+        return False
+    a, b = "\n".join(best.lines), "\n".join(item.lines)
+    return (not best.partial and not item.partial and min(len(a), len(b)) >= 10
+            and text_similarity(a, b) < cfg.conflict_text)
+
+
+def place(segment: Segment, positions: dict[int, _Position], offset: float,
+          frame: FrameView, cfg: ReconConfig) -> tuple[list[Entity], float] | None:
+    """Egy képkocka elemeinek elhelyezése mért görgetés alapján.
+
+    Args:
+        segment: Az élő szegmens (helyben bővül).
+        positions: Entitás (``id``) → hely; helyben frissül.
+        offset: A képkocka görgetési eltolása a szegmens koordinátáiban.
+        frame: A képkocka.
+        cfg: Küszöbök.
+
+    Returns:
+        (az elemek entitásai sorrendben, a pontosított eltolás), vagy ``None``,
+        ha a tartalom ellentmond a mért görgetésnek (ekkor semmi nem változik).
+    """
+    tol = cfg.position_tolerance_dp * frame.px_per_dp
+    taken: set[int] = set()
+    matches: list[Entity | None] = []
+    for item in frame.items:
+        here = _Position.of(item, offset)
+        found = [e for e in segment.entities if e.kind == item.kind and id(e) not in taken
+                 and _same_place(positions[id(e)], here, tol)]
+        match = min(found, key=lambda e: abs(positions[id(e)].center - here.center),
+                    default=None)
+        if match is not None:
+            if _contradicts(match, item, cfg):
+                return None
+            taken.add(id(match))
+        matches.append(match)
+    # A mérés apró hibája ne halmozódjon: a párosított ép élek pontosítják.
+    residuals = sorted(item.top - positions[id(e)].top
+                       for item, e in zip(frame.items, matches, strict=True)
+                       if e is not None and not item.partial_top
+                       and not positions[id(e)].partial_top)
+    if residuals:
+        offset = residuals[len(residuals) // 2]
+    entities: list[Entity] = []
+    for item, match in zip(frame.items, matches, strict=True):
+        here = _Position.of(item, offset)
+        if match is None:
+            entity = Entity(item.kind, [(frame.frame_id, item)])
+            # Átfed egy meglévő elemmel, de nem azonos vele (összeolvadt vagy
+            # szétesett doboz): lehetséges ismétlés, ezért review-jelzés.
+            if item.kind == "message" and any(
+                    e.kind == "message" and _overlap(positions[id(e)], here) >= 0.3
+                    for e in segment.entities):
+                entity.flags.add("ambiguous_alignment")
+            index = next((i for i, e in enumerate(segment.entities)
+                          if positions[id(e)].center > here.center), len(segment.entities))
+            segment.entities.insert(index, entity)
+            positions[id(entity)] = here
+        else:
+            entity = match
+            entity.sources.append((frame.frame_id, item))
+            known = positions[id(entity)]
+            if (known.partial_top or known.partial_bottom) and not item.partial:
+                positions[id(entity)] = here
+        entities.append(entity)
+    return entities, offset
+
+
+def _anchor(frame: FrameView, entities: list[Entity], positions: dict[int, _Position],
+            fallback: float) -> float:
+    """Tartalmi illesztés után a képkocka eltolása, és az új entitások helye."""
+    known = [(item, positions[id(e)]) for item, e in zip(frame.items, entities, strict=True)
+             if id(e) in positions]
+    shifts = sorted(
+        [item.top - p.top for item, p in known if not item.partial_top and not p.partial_top]
+        or [item.bottom - p.bottom for item, p in known
+            if not item.partial_bottom and not p.partial_bottom])
+    offset = shifts[len(shifts) // 2] if shifts else fallback
+    for item, entity in zip(frame.items, entities, strict=True):
+        positions.setdefault(id(entity), _Position.of(item, offset))
+    return offset
+
+
 def reconstruct(frames: list[FrameView], cfg: ReconConfig | None = None,
                 breaks_before: set[str] | None = None) -> list[Segment]:
     """A képkockák sorozatából szegmensek és rendezett entitások.
@@ -549,23 +710,41 @@ def reconstruct(frames: list[FrameView], cfg: ReconConfig | None = None,
     current: Segment | None = None
     prev: FrameView | None = None
     prev_entities: list[Entity] = []
+    positions: dict[int, _Position] = {}
+    offset = 0.0
+    # Az elem nélküli képkockákon átívelő mért görgetés (None: nem ismert).
+    skipped: float | None = 0.0
     for frame in frames:
+        scroll = None if skipped is None or frame.scroll is None else skipped + frame.scroll
+        if frame.frame_id in breaks:
+            current, scroll = None, None
         if not frame.items:
+            skipped = scroll
             continue
+        skipped = 0.0
+        placed = None
+        if cfg.use_scroll and current is not None and scroll is not None:
+            placed = place(current, positions, offset + scroll, frame, cfg)
         result = Alignment(False)
-        if current is not None and prev is not None and frame.frame_id not in breaks:
+        if placed is None and current is not None and prev is not None:
             result = align(current.entities, prev, prev_entities, frame, cfg)
-        if not result.valid:
+        if placed is not None:
+            entities, offset = placed
+        elif result.valid:
+            assert current is not None  # noqa: S101 - az illesztés csak élő szegmensen fut
+            entities = _apply(current, frame, result)
+            offset = _anchor(frame, entities, positions, offset)
+        else:
             current = Segment()
             segments.append(current)
+            positions, offset = {}, 0.0
             entities = []
             for item in frame.items:
                 entity = Entity(item.kind, [(frame.frame_id, item)])
                 current.entities.append(entity)
                 entities.append(entity)
-        else:
-            assert current is not None  # noqa: S101 - az illesztés csak élő szegmensen fut
-            entities = _apply(current, frame, result)
+            _anchor(frame, entities, positions, offset)
+        assert current is not None  # noqa: S101 - minden ág beállította
         current.frames.append(frame.frame_id)
         prev, prev_entities = frame, entities
     return segments

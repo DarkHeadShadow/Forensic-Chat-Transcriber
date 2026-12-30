@@ -30,7 +30,7 @@ from dataclasses import replace
 from fct_engine.layout.signal_android import SignalAndroidAdapter, SignalLayoutConfig
 
 #: Az adapter algoritmusának verziója (az observation rekordokba kerül).
-VIBER_ADAPTER_VERSION = "0.1.0"
+VIBER_ADAPTER_VERSION = "0.1.1"
 
 #: A Viber-felület alapértelmezett küszöbei (a Signal-értékektől eltérők).
 VIBER_DEFAULTS = replace(

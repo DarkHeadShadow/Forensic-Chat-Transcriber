@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import itertools
 
+import cv2
 import numpy as np
 import pytest
 
@@ -202,3 +203,86 @@ def test_edge_sliver_is_not_a_date() -> None:
         for box in result.date_separators:
             assert top < box[1] and box[1] + box[3] < bottom, (scroll, box)
         assert len(result.date_separators) <= len(truth.date_separators), scroll
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_system_navigation_bar_keeps_composer_out_of_chat(theme: str) -> None:
+    """A beviteli sáv alatti navigációs sáv nem teszi a beviteli mezőt üzenetté.
+
+    Előfeltétel: a képernyő alá alacsony rendszersáv (három gomb) kerül, mint a
+    valós felvételen. Várt eredmény: ugyanazok a buborékok, mint nélküle, és a
+    nézetablak alja nem változik.
+    """
+    image, _truth = render_signal_screen(sample_conversation(1), width=1080, height=2196,
+                                         theme=theme)
+    bar = np.full((144, 1080, 3), image[1000, 3], np.uint8)
+    for x in (240, 540, 840):
+        bar[50:92, x - 21:x + 21] = 128
+    adapter = SignalAndroidAdapter()
+    plain = adapter.analyze(image)
+    with_bar = adapter.analyze(np.vstack([image, bar]))
+    assert [b.bbox for b in with_bar.bubbles] == [b.bbox for b in plain.bubbles]
+    assert with_bar.viewport == plain.viewport
+
+
+@pytest.mark.parametrize("left", [False, True])
+def test_floating_button_at_screen_edge_is_not_a_bubble(left: bool) -> None:
+    """A képernyő szélét érintő lebegő gomb nem buborék, és nem módosít mást."""
+    image, _truth = render_signal_screen(sample_conversation(1, count=3), width=1080,
+                                         height=2400, theme="light")
+    x = 0 if left else 1080 - 132
+    covered = image.copy()
+    covered[1900:2032, x:x + 132] = (150, 150, 150)
+    covered[1945:1987, x + 45:x + 87] = (30, 30, 30)  # a gomb ikonja
+    adapter = SignalAndroidAdapter()
+    plain = adapter.analyze(image)
+    result = adapter.analyze(covered)
+    assert [b.bbox for b in result.bubbles] == [b.bbox for b in plain.bubbles]
+
+
+def _emoji(image: np.ndarray, x: int, y: int, size: int = 216) -> None:
+    """Sárga, arcszerű kör (nagy emoji buborék nélkül)."""
+    centre, radius = (x + size // 2, y + size // 2), size // 2
+    cv2.circle(image, centre, radius, (30, 190, 250), -1)
+    cv2.circle(image, (centre[0], centre[1] + radius // 3), radius // 4, (20, 40, 90), -1)
+
+
+@pytest.mark.parametrize("outgoing", [False, True])
+def test_emoji_row_is_one_message(outgoing: bool) -> None:
+    """Egymás melletti nagy emojik egy üzenet, az igazítás szerinti iránnyal."""
+    image, _truth = render_signal_screen(sample_conversation(1, count=3), width=1080,
+                                         height=2400, theme="light")
+    adapter = SignalAndroidAdapter()
+    plain = adapter.analyze(image)
+    start = 1080 - 60 - 504 if outgoing else 60
+    for x in (start, start + 288):
+        _emoji(image, x, 1700)
+    result = adapter.analyze(image)
+    added = [b for b in result.bubbles if b.bbox not in [p.bbox for p in plain.bubbles]]
+    assert result.status == "supported" and len(added) == 1
+    assert added[0].direction == ("outgoing" if outgoing else "incoming")
+    assert added[0].attachment == added[0].bbox and added[0].bbox[2] > 450
+
+
+def test_floating_date_pill_is_not_a_bubble() -> None:
+    """A középen lebegő dátumcímke nem lesz üzenet, és nem rontja a státuszt."""
+    image, _truth = render_signal_screen(sample_conversation(1, count=3), width=1080,
+                                         height=2400, theme="light")
+    adapter = SignalAndroidAdapter()
+    plain = adapter.analyze(image)
+    image[1700:1810, 340:740] = (225, 225, 225)
+    cv2.putText(image, "2026. apr. 10.", (380, 1770), 0, 1.4, (40, 40, 40), 3)
+    result = adapter.analyze(image)
+    assert [b.bbox for b in result.bubbles] == [b.bbox for b in plain.bubbles]
+    assert result.status == "supported"
+
+
+def test_textless_debris_does_not_drop_the_frame() -> None:
+    """Középen álló, szöveg nélküli folt csak bizonytalanná teszi a képkockát."""
+    image, _truth = render_signal_screen(sample_conversation(1, count=3), width=1080,
+                                         height=2400, theme="light")
+    image[1600:1900, 390:690] = (90, 120, 60)
+    image[1630:1870, 420:660] = np.random.default_rng(3).integers(0, 255, (240, 240, 3), np.uint8)
+    result = SignalAndroidAdapter().analyze(image)
+    assert any(b.direction == "unknown" for b in result.bubbles)
+    assert result.status == "uncertain"

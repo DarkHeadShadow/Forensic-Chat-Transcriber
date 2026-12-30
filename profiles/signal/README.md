@@ -34,6 +34,11 @@ Egység: dp, ahol `d = képszélesség / 360` px/dp. A szín csak kiegészítő 
 | `reaction_delta`, `reaction_search_dp`, `reaction_attach_dp`, `reaction_max_h_dp`, `reaction_max_w_dp` | Reakció: a buborék aljához tapadó kis elem; reakciónyi elem soha nem buborék. |
 | `avatar_max_dp` | Avatar: bal oldali kör, a bejövő buborék aljához igazítva. |
 | `date_center_tol_frac`, `date_max_h_dp`, `date_min_w_dp`, `date_word_gap_dp` | Dátumelválasztó: buborékon kívüli, középre igazított rövid szöveg, legalább 14 dp széles; a szavai (legfeljebb 24 dp köz) egy régióba vonódnak; a nézetablak szélét érintő folt nem dátum (adapter 0.3.0). |
+| `system_bar_max_h_dp` | A legalsó, ennél alacsonyabb tartalomsáv rendszersáv, ha fölötte magasabb áll; a beviteli sáv a fölötte lévő (adapter 0.3.1, valós felvétel alapján). |
+| `edge_overlay_max_dp` | A képernyő szélét érintő, ennél nem nagyobb elem lebegő rátét, nem buborék; 0 = kikapcsolva (adapter 0.3.1). |
+| `floating_pill_max_h_dp` | Középen lebegő, ennél nem magasabb felület a ragadós dátumcímke, nem buborék (adapter 0.3.2). |
+| `emoji_rows`, `emoji_*` | Buborék nélküli nagy emojik sora egy üzenet: méret, sorköz, igazítás, telítettség és kitöltöttség küszöbei. |
+| `tolerate_textless_unknown` | A szöveg nélküli, bizonytalan irányú elem csak `uncertain` státuszt ad, ha van ismert irányú buborék. |
 | `max_unknown_fraction` | Ha az ismeretlen irányú buborékok aránya ennél nagyobb: `unsupported`; ha 0-nál nagyobb: `uncertain`. |
 
 ## `ocr`
