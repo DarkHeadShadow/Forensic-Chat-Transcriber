@@ -22,7 +22,7 @@ A program induláskor az utoljára megnyitott ügyet nyitja meg újra. A nyelv (
 2. **Ügy → Bizonyíték felvétele…**: válassza ki a felvételt (MP4, MOV, MKV, PNG, JPG).
    - Az eredeti fájl csak olvasásra nyílik meg.
    - A program SHA-256 lenyomatot számol, és a munkapéldányon dolgozik.
-3. Válassza ki a bizonyítékot és a **profilt** a felvétel alkalmazása szerint: signal-android, whatsapp-android vagy iber-android (az utóbbi kettő M9, szintetikus felületen kalibrálva). A profilt nem ismeri fel a program automatikusan. Az OCR-nyelvek alapértelmezése `hun,eng`. Indítsa a **Feldolgozás** gombbal.
+3. Válassza ki a bizonyítékot és a **profilt** a felvétel alkalmazása szerint: `signal-android`, `whatsapp-android` vagy `viber-android` (az utóbbi kettő M9, szintetikus felületen kalibrálva). A profilt nem ismeri fel a program automatikusan. Az OCR-nyelvek alapértelmezése `hun,eng`. Indítsa a **Feldolgozás** gombbal.
    - A haladás az állapotsorban látszik.
    - A feladat a **Megszakítás** gombbal leállítható. A megszakított feldolgozás folytatható: újraindításkor a kész lépéseket újrahasznosítja.
 

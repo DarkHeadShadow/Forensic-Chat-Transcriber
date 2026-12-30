@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** M7 – CLI és Windows grafikus felület (`FCT.exe`). A feldolgozás, a kézi javítás, a keresés és az export manifesttel szintetikus adaton validálva (lásd [STATUS.md](STATUS.md)). Valódi felvételen végzett validáció és telepítőcsomag (M8) még nincs, ezért a program éles ügyadat feldolgozására nem alkalmas.
+> **Állapot:** alpha (0.1.0-alpha.1), M0–M10 kész: parancssor, Windows grafikus felület (`FCT.exe`) és telepítő-forrás. A pontosság csak szintetikus adaton mért. Valódi Signal-felvételen eddig egy rövid részleten volt hibakeresés, referencia-átirat nélkül, ezért **a program éles ügyadat feldolgozására nem alkalmas** (lásd [STATUS.md](STATUS.md) és [docs/RELEASE.md](docs/RELEASE.md)). Kiadott csomag nincs.
 
 ## Előfeltételek (telepített programhoz)
 
@@ -87,7 +87,7 @@ profiles/          messenger layout profilok (Signal: M3, WhatsApp és Viber: M9
 tests/             unit / integration / e2e tesztek, szintetikus fixture-ök
 benchmark/         mérési manifest, ground truth, jelentések (M8)
 scripts/           bootstrap, test, verify-offline
-installer/         telepítő (M8, csak jóváhagyással)
+installer/         Inno Setup telepítő (FCT.iss)
 ```
 
 ## Alapszabályok

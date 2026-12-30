@@ -1,6 +1,6 @@
 # FCT 0.1.0-alpha.1 – kiadási leírás
 
-**Státusz: alpha.** A csomag helyben készül (`scripts/build_alpha.py`), **nincs publikálva**. Terjeszteni csak a lenti nyitott kérdések lezárása után lehet. Éles ügyadat feldolgozására nem validált.
+**Státusz: alpha.** A csomag helyben készül (`scripts/build_alpha.py`), **kiadott (publikált) bináris nincs**. Éles ügyadat feldolgozására nem validált.
 
 ## 1. Mit tartalmaz
 
@@ -76,12 +76,10 @@ A gate szkript: `scripts/release_gate.py`; a jelentés: `docs/release/alpha-gate
 
 ## 7. Ismert korlátok (alpha)
 
-- **Valódi felvétel:** csak szintetikus Signal-szerű felületen validált. Valódi Signal-felvételen mért pontosság nem állítható; két független emberi ellenőrzővel készült gold minta nincs.
+- **Valódi felvétel:** a pontosság csak szintetikus Signal-szerű felületen mért. Egy valódi Signal-felvétel 90 másodperces részletén hibakeresés és javítás történt (CHANGELOG), referencia-átirat nélkül; valódi felvételen mért pontosság ezért nem állítható.
 - **Támogatott profil:** Signal Android, álló, világos/sötét téma, HU/EN. Nem támogatott: tapéta, kijelzőfotó, fekvő tájolás, iOS, más messengerek (M9).
 - **Mérés:** a benchmark elmaradt céljai a gate-jelentésben szerepelnek. A szegmensek összekapcsolása kézi döntés; a valódi DPI-ellenőrzés és a VM-teszt kézi lépés.
-- **Licenc (terjesztés előtt jogi döntés kell):**
-  - a PyAV beépített FFmpeg-jének GPL/LGPL-ellentmondása (docs/DEPENDENCIES.md): az ADR 0005 szerint a PyAV és az FFmpeg nem része a csomagnak, a telepítő csak kérésre, ellenőrzött forrásból tölti le (docs/COMPONENTS.md); a már megépített `dist/FCT-0.1.0a1` még tartalmazza a PyAV-ot, ezért NEM terjeszthető;
-  - a GPL-es ffprobe terjesztése;
-  - az FCT saját licence még nincs eldöntve.
+- **Licenc:** a forráskód Apache-2.0 (LICENSE, NOTICE); az arculatra a licenc nem terjed ki. A PyAV és az FFmpeg nem része a csomagnak (ADR 0005): a telepítő csak kérésre, ellenőrzött forrásból tölti le (docs/COMPONENTS.md). PyAV-ot tartalmazó, korábban épített csomag nem terjeszthető.
+- **Bináris kiadás előtt nyitott:** a csomag újraépítése a jelenlegi kóddal; a release gate újrafuttatása (utoljára M8-ban futott); a docs/THIRD_PARTY.md kiegészítése a csomagolt Pythonnal és az OpenCV FFmpeg-könyvtárával.
 - **Név:** az „FCT – Forensic Chat Transcriber” név ideiglenes, védjegy szempontjából nem tisztázott (docs/NAMING.md).
-- **Csomagolás:** telepítő (Inno Setup, arculati B9) csak jóváhagyott csomagolásnál készül; ez az alpha kicsomagolható mappa.
+- **Csomagolás:** kicsomagolható mappa és Inno Setup telepítő (`installer/FCT.iss`); a telepítő a fejlesztői gépen és Windows Sandboxban kipróbálva.
