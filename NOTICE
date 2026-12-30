@@ -3,8 +3,10 @@ Copyright 2026 DarkHeadShadow
 
 Az FCT az Apache License 2.0 feltételei szerint szabadon használható (LICENSE).
 
-Az FCT csomag NEM tartalmazza a következő komponenseket; ezeket a felhasználó
-telepíti (a telepítő felajánlhatja a letöltésüket; lásd docs/COMPONENTS.md):
+A PyAV-val épített bináris csomag (GitHub Release) egésze GPL-3.0 szerint
+terjeszthető (LICENSE-GPL-3.0.txt, LICENSE-PACKAGE.txt). A PyAV nélkül épített
+csomag nem tartalmazza a PyAV-ot. Külön komponensek (lásd docs/COMPONENTS.md;
+az ffmpeg/ffprobe programokat egyik csomag sem tartalmazza):
   - PyAV (BSD-3-Clause) a hozzá tartozó FFmpeg-könyvtárakkal (LGPL/GPL, a
     kerékcsomag buildje GPL-es x264/x265 részeket is tartalmaz),
   - ffmpeg / ffprobe programok (LGPL vagy GPL, a build szerint).

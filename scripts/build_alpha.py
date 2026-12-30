@@ -53,10 +53,10 @@ NAME = f"FCT-{__version__}"
 #: Futásidejű csomagok a site-packages-ből (mappák és dist-info).
 #: A PyAV szándékosan NINCS a listán: a kerékcsomag GPL-es FFmpeg-részeket
 #: (x264/x265) tartalmaz, ezért külön telepítendő komponens (ADR 0005,
-#: docs/COMPONENTS.md). Csak a ``--dev-with-pyav`` kapcsolóval kerül be, és az
-#: így épült csomag NEM terjeszthető.
+#: docs/COMPONENTS.md). A ``--with-pyav`` kapcsolóval kerül be; az így épült csomag
+#: egésze GPL-3.0 szerint terjeszthető, a források mellékelésével (licenses/).
 RUNTIME_PACKAGES = ["numpy", "opencv_python_headless"]
-DEV_PACKAGES = ["av"]
+PYAV_PACKAGES = ["av"]
 
 #: A standard könyvtárból kihagyott részek (teszt, GUI, dokumentáció).
 STDLIB_SKIP = {"site-packages", "test", "idlelib", "tkinter", "turtledemo", "__pycache__",
@@ -109,7 +109,8 @@ def copy_runtime_site(target: Path) -> list[str]:
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, destination)
                 copied.append(relative)
-        shutil.copytree(info, target / info.name, dirs_exist_ok=True)
+        shutil.copytree(info, target / info.name, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__"))
     return copied
 
 
@@ -169,8 +170,8 @@ if not defined FCT_TESSDATA set "FCT_TESSDATA=%FCT_HOME%models\tessdata"
 """
 
 
-#: Fejlesztői csomag PyAV-val (nem terjeszthető); a ``--dev-with-pyav`` állítja.
-DEV_WITH_PYAV = "--dev-with-pyav" in sys.argv
+#: Csomag PyAV-val (GPL-3.0); a ``--with-pyav`` állítja.
+WITH_PYAV = "--with-pyav" in sys.argv
 
 
 def main() -> int:
@@ -183,10 +184,10 @@ def main() -> int:
     publish_app(target / "app")
     print("Python értelmező és futásidejű csomagok …", file=sys.stderr)
     copy_python(target / "python")
-    if DEV_WITH_PYAV:
-        print("FIGYELEM: fejlesztői csomag PyAV-val (GPL-es részekkel) – NEM terjeszthető.",
-              file=sys.stderr)
-        RUNTIME_PACKAGES.extend(DEV_PACKAGES)
+    if WITH_PYAV:
+        print("FIGYELEM: a csomag PyAV-val GPL-3.0 szerint terjeszthető, a források "
+              "mellékelésével.", file=sys.stderr)
+        RUNTIME_PACKAGES.extend(PYAV_PACKAGES)
     copied = copy_runtime_site(target / "site")
     shutil.copytree(ROOT / "src" / "engine" / "fct_engine", target / "engine" / "fct_engine",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
@@ -201,6 +202,10 @@ def main() -> int:
     shutil.copytree(ROOT / "docs" / "sbom", docs / "sbom")
     for name in ("README.md", "CHANGELOG.md", "LICENSE", "NOTICE", "components.json"):
         shutil.copy2(ROOT / name, target / name)
+    if WITH_PYAV:
+        shutil.copy2(ROOT / "licenses" / "GPL-3.0.txt", target / "LICENSE-GPL-3.0.txt")
+        shutil.copy2(ROOT / "licenses" / "BINARY-DISTRIBUTION.txt",
+                     target / "LICENSE-PACKAGE.txt")
     shutil.copy2(ROOT / "docs" / "COMPONENTS.md", docs / "COMPONENTS.md")
     (target / "tools").mkdir()
     shutil.copy2(ROOT / "scripts" / "check_alpha.py", target / "tools" / "check_alpha.py")

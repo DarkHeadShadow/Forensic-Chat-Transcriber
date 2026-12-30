@@ -1,0 +1,29 @@
+FCT bináris csomag – licencelési megjegyzés
+===========================================
+
+Ez a csomag egésze a GNU General Public License 3.0-s verziója (GPL-3.0) szerint
+terjeszthető; a licenc szövege: LICENSE-GPL-3.0.txt.
+
+Ok: a csomagban lévő PyAV a saját FFmpeg-könyvtáraival együtt GPL-es részeket
+(x264, x265) tartalmaz.
+
+Az FCT saját forráskódja továbbra is Apache-2.0 licencű (LICENSE, NOTICE); az
+Apache-2.0 összefér a GPL-3.0-val. A logó és az ikonok (assets/) nem tartoznak
+egyik licenc alá sem (NOTICE).
+
+Forráskód (ugyanott, ahonnan a csomag letölthető, a GitHub Release oldalon):
+  - a harmadik féltől származó GPL/LGPL könyvtárak megfelelő forrása és build
+    szkriptjei: FCT-0.1.0a1-third-party-sources.zip;
+  - az FCT forrása: https://github.com/DarkHeadShadow/Forensic-Chat-Transcriber
+    (a kiadás címkéje).
+
+A többi komponens licencszövege a saját mappájában található (python/LICENSE.txt,
+site/*.dist-info, site/cv2/LICENSE*.txt); jegyzék: docs/THIRD_PARTY.md, docs/sbom/.
+
+Nincs garancia, a GPL-3.0 15–16. szakasza szerint.
+
+----
+English: this binary package as a whole is distributed under GPL-3.0 (see
+LICENSE-GPL-3.0.txt) because it includes PyAV with GPL components (x264, x265).
+FCT's own source code remains Apache-2.0. Corresponding source for the third-party
+GPL/LGPL libraries is attached to the same GitHub Release.

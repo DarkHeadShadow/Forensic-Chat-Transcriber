@@ -32,6 +32,7 @@ DefaultGroupName=FCT
 ; Rendszergazdai jog nélkül, a felhasználó saját mappájába telepít.
 PrivilegesRequired=lowest
 LicenseFile=..\LICENSE
+InfoBeforeFile=..\licenses\BINARY-DISTRIBUTION.txt
 SetupIconFile=..\assets\icons\FCT.ico
 OutputDir=..\dist
 OutputBaseFilename=FCT-{#AppVersion}-setup
