@@ -147,15 +147,23 @@ begin
     SetupMessage(msgPreparingDesc), @OnDownloadProgress);
 end;
 
-{ PowerShell Expand-Archive rögzített argumentumokkal (shell nélkül, felhasználói jog). }
-function Unzip(const Zip, Dest: String): Boolean;
+{ PowerShell-parancs futtatása (shell nélkül, felhasználói jog). A PSModulePath-ot a saját
+  modulmappára állítja: PowerShell 7-ből indított telepítő különben annak modulútvonalát
+  örökli, és a beépített parancsok (Expand-Archive) nem töltődnek be. Hiba esetén hamis. }
+function RunPowerShell(const Command: String): Boolean;
 var
   Code: Integer;
 begin
   Result := Exec('powershell.exe',
-    '-NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath ''' + Zip +
-    ''' -DestinationPath ''' + Dest + ''' -Force"',
+    '-NoProfile -NonInteractive -Command "$ErrorActionPreference = ''Stop''; $env:PSModulePath = $PSHOME + ''\Modules''; ' + Command + '"',
     '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+{ PowerShell Expand-Archive rögzített argumentumokkal. }
+function Unzip(const Zip, Dest: String): Boolean;
+begin
+  Result := RunPowerShell('Expand-Archive -LiteralPath ''' + Zip +
+    ''' -DestinationPath ''' + Dest + ''' -Force');
 end;
 
 procedure InstallComponents;
@@ -163,8 +171,7 @@ var
 #ifndef HasPyav
   Wheel: String;
 #endif
-  Bundle, Extracted: String;
-  CopyCode: Integer;
+  Bundle, Extracted, Target: String;
 begin
   DownloadPage.Clear;
   { A harmadik paraméter a kötelező SHA-256: eltérésnél a letöltés hibával áll le. }
@@ -193,18 +200,17 @@ begin
 #endif
   Bundle := ExpandConstant('{tmp}\ffmpeg.zip');
   Extracted := ExpandConstant('{tmp}\ffmpeg-extracted');
+  Target := ExpandConstant('{app}\tools\ffmpeg');
+  ForceDirectories(Target);
+  { A zip egy verziózott almappát tartalmaz; abból csak az ffmpeg és az ffprobe kell. }
   if Unzip(Bundle, Extracted) then
-  begin
-    ForceDirectories(ExpandConstant('{app}\tools\ffmpeg'));
-    { A zip egy verziózott almappát tartalmaz; a bin mappából csak az ffmpeg és az ffprobe kell. }
-    Exec('powershell.exe',
-      '-NoProfile -NonInteractive -Command "Get-ChildItem -LiteralPath ''' + Extracted +
-      ''' -Recurse -Include ffmpeg.exe,ffprobe.exe | Copy-Item -Destination ''' +
-      ExpandConstant('{app}\tools\ffmpeg') + ''' -Force"',
-      '', SW_HIDE, ewWaitUntilTerminated, CopyCode);
-  end
-  else
-    SuppressibleMsgBox('Az ffmpeg kicsomagolása nem sikerült.', mbError, MB_OK, IDOK);
+    RunPowerShell('Get-ChildItem -LiteralPath ''' + Extracted +
+      ''' -Recurse -File | Where-Object { $_.Name -in ''ffmpeg.exe'', ''ffprobe.exe'' } | Copy-Item -Destination ''' +
+      Target + ''' -Force');
+  { A sikert a célfájlok megléte dönti el, így egyik lépés sem hibázhat csendben. }
+  if not (FileExists(Target + '\ffmpeg.exe') and FileExists(Target + '\ffprobe.exe')) then
+    SuppressibleMsgBox('Az ffmpeg kicsomagolása nem sikerült, ezért videó feldolgozása egyelőre nem lehetséges; lásd docs/COMPONENTS.md.',
+      mbError, MB_OK, IDOK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
