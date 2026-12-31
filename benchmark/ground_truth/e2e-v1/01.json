@@ -109,12 +109,12 @@
    "time": "9:28",
    "date": null,
    "date_iso": null,
-   "text": "Uzenet 4 sit ipsum\ntalalkozo",
+   "text": "Uzenet 4 sit ipsum talalkozo",
    "fully_visible": true,
    "footer_visible": true,
    "frame_interval": [
     0,
-    29
+    28
    ]
   },
   {
@@ -127,7 +127,7 @@
    "fully_visible": true,
    "footer_visible": true,
    "frame_interval": [
-    9,
+    0,
     31
    ]
   },
@@ -141,7 +141,7 @@
    "fully_visible": true,
    "footer_visible": true,
    "frame_interval": [
-    11,
+    10,
     34
    ]
   },
@@ -155,7 +155,7 @@
    "fully_visible": true,
    "footer_visible": true,
    "frame_interval": [
-    15,
+    14,
     37
    ]
   },
@@ -170,7 +170,7 @@
    "footer_visible": true,
    "frame_interval": [
     17,
-    41
+    40
    ]
   },
   {
@@ -183,7 +183,7 @@
    "fully_visible": true,
    "footer_visible": true,
    "frame_interval": [
-    21,
+    20,
     44
    ]
   },
@@ -198,7 +198,7 @@
    "footer_visible": true,
    "frame_interval": [
     24,
-    49
+    48
    ]
   },
   {
@@ -211,7 +211,7 @@
    "fully_visible": true,
    "footer_visible": true,
    "frame_interval": [
-    29,
+    28,
     51
    ]
   },

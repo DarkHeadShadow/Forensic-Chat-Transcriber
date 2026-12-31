@@ -105,7 +105,8 @@ def run_desktop() -> tuple[bool, str]:
 
 def latest_benchmark() -> tuple[Path | None, dict | None]:  # type: ignore[type-arg]
     """A legutóbbi teljes (all) e2e benchmarkjelentés."""
-    reports = sorted((ROOT / "benchmark" / "reports").glob("e2e-*.json"))
+    # Csak a Signal-jelentések (e2e-<dátum>): a gate célértékei a támogatott profilra vonatkoznak.
+    reports = sorted((ROOT / "benchmark" / "reports").glob("e2e-2*.json"))
     for path in reversed(reports):
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("split_run", "all") == "all" and "all" in data["aggregate"]:
