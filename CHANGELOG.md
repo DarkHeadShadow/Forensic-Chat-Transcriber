@@ -4,6 +4,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Hozzáadva
+
+- Használati útmutató telepítéssel és felvételi tanácsokkal, magyarul (`docs/USER_GUIDE.md`) és angolul (`docs/USER_GUIDE.en.md`).
+
 ## [0.1.0-alpha.2] – 2026-12-31
 
 ### Javítva – téves szétválasztás (`RECON_VERSION = 6`)

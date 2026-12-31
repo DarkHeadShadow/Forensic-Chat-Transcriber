@@ -1,45 +1,132 @@
-# FCT – felhasználói útmutató (alpha)
+# FCT – használati útmutató (alpha)
 
-Ez az útmutató a vizsgálóknak szól. Leírja, hogyan dolgozható fel egy chatet tartalmazó képernyőfelvétel, hogyan javíthatók kézzel a felismerési hibák, és hogyan exportálható az eredmény.
+[English version](USER_GUIDE.en.md)
+
+Az FCT (Forensic Chat Transcriber) egy chatet mutató képernyőfelvételből visszaállítja az olvasható üzeneteket. Minden üzenetnél megmutatja, a felvétel melyik képkockáján látható. A program a saját gépén dolgozik, a felvételt nem küldi el sehova.
 
 > **Fontos.**
-> - Az FCT a felvételen **látható** üzeneteket rekonstruálja. Nem állít vissza eredeti messenger-adatbázist, és nem pótol hiányzó tartalmat.
-> - Az export **nem automatikusan hiteles jegyzőkönyv**. A nem ellenőrzött üzenetek nem tekinthetők hitelesítettnek.
-> - Az alpha változat szintetikus mintán validált (docs/RELEASE.md).
+> - **Alpha változat, kipróbálásra. Éles ügyadat feldolgozására nem alkalmas:** a pontosságát csak szintetikus (mesterségesen készített) mintán mérték.
+> - Az FCT a felvételen **látható** üzeneteket rekonstruálja. Nem állít vissza messenger-adatbázist, és nem pótol hiányzó tartalmat.
+> - Az export **nem automatikusan hiteles jegyzőkönyv**. A felismerés hibázhat, ezért minden fontos üzenetet vessen össze a forrásképpel.
 
-## 1. Indítás
+## Tartalom
 
-| Telepítés | Indítás |
+1. [Telepítés](#1-telepítés)
+2. [A felvétel elkészítése](#2-a-felvétel-elkészítése)
+3. [Gyors kezdés](#3-gyors-kezdés)
+4. [Ügy, bizonyíték, feldolgozás](#4-ügy-bizonyíték-feldolgozás)
+5. [Ellenőrzés és javítás](#5-ellenőrzés-és-javítás)
+6. [Export és annak ellenőrzése](#6-export-és-annak-ellenőrzése)
+7. [AI-javaslatok (nem kötelező)](#7-ai-javaslatok-nem-kötelező)
+8. [Hibaelhárítás](#8-hibaelhárítás)
+9. [Adatvédelem és eltávolítás](#9-adatvédelem-és-eltávolítás)
+
+## 1. Telepítés
+
+### Előfeltételek
+
+| Mire van szükség | Megjegyzés |
 | --- | --- |
-| Alpha csomag | `FCT.cmd` a csomag gyökeréből |
-| Fejlesztői elrendezés | `FCT.exe` (lásd README) |
+| Windows 10 vagy 11, 64 bites | |
+| [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) | a grafikus felülethez |
+| [Tesseract OCR 5.5](https://github.com/UB-Mannheim/tesseract/wiki) | a szövegfelismeréshez; az alapértelmezett helyre telepítse |
+| ffmpeg és ffprobe | új videó feldolgozásához; a telepítő kérésre letölti |
 
-A program induláskor az utoljára megnyitott ügyet nyitja meg újra. A nyelv (magyar / angol) és a téma (sötét / világos) a menüből váltható, és a beállítás megmarad.
+### Letöltés
 
-## 2. Ügy és bizonyíték
+A [Releases oldalról](https://github.com/DarkHeadShadow/Forensic-Chat-Transcriber/releases) a legfrissebb kiadást töltse le. Két lehetőség közül választhat:
 
-1. **Ügy → Új ügy…**: válasszon egy üres mappát. Az ügy minden adata ebbe kerül: bizonyíték-munkapéldány, képkockák, kivágások, adatbázis, napló, exportok.
-2. **Ügy → Bizonyíték felvétele…**: válassza ki a felvételt (MP4, MOV, MKV, PNG, JPG).
-   - Az eredeti fájl csak olvasásra nyílik meg.
-   - A program SHA-256 lenyomatot számol, és a munkapéldányon dolgozik.
-3. Válassza ki a bizonyítékot és a **profilt** a felvétel alkalmazása szerint: `signal-android`, `whatsapp-android` vagy `viber-android` (az utóbbi kettő M9, szintetikus felületen kalibrálva). A profilt nem ismeri fel a program automatikusan. Az OCR-nyelvek alapértelmezése `hun,eng`. Indítsa a **Feldolgozás** gombbal.
-   - A haladás az állapotsorban látszik.
-   - A feladat a **Megszakítás** gombbal leállítható. A megszakított feldolgozás folytatható: újraindításkor a kész lépéseket újrahasznosítja.
+- `FCT-…-setup.exe` – telepítő (ajánlott);
+- `FCT-….zip` – telepítés nélkül, kicsomagolva futtatható.
 
-## 3. Ellenőrzés és javítás
+A letöltött fájl épségét a `SHA256SUMS.txt` alapján ellenőrizheti (PowerShell):
 
-A jobb oldalon az üzenetek buborékként jelennek meg. Minden üzenet mellett szövegesen és ikonnal is látszik a státusza:
+```powershell
+Get-FileHash .\FCT-<verzió>-setup.exe -Algorithm SHA256
+```
 
-| Ikon és státusz | Jelentés |
+A kapott értéknek egyeznie kell a `SHA256SUMS.txt` megfelelő sorával.
+
+### Telepítővel
+
+1. Indítsa el a `setup.exe` fájlt. Rendszergazdai jog nem kell.
+2. A telepítő nincs digitálisan aláírva, ezért a Windows figyelmeztethet. Ha a lenyomat egyezik: **További információ → Futtatás mindenképpen**.
+3. A telepítő ablakai angol nyelvűek. Fogadja el a licencet, majd jelölje be az **ffmpeg és ffprobe letöltése** lehetőséget (kb. 115 MB, internetkapcsolat kell). Alapból nincs bejelölve.
+4. Ha valamelyik előfeltétel hiányzik, a telepítő megnevezi.
+5. Indítás: **Start menü → FCT**.
+
+### ZIP-ből
+
+1. Csomagolja ki a ZIP-et egy írható mappába.
+2. Az ffmpeg.exe és az ffprobe.exe fájlt tegye a `tools\ffmpeg` mappába a kicsomagolt mappán belül (vagy legyenek a PATH-on).
+3. Futtassa a `FCT-check.cmd` fájlt. Minden sornak `[OK]`-t kell mutatnia.
+4. Indítás: `FCT.cmd`.
+
+Az önellenőrzés (`FCT-check.cmd`) a telepített változatban is ott van a program mappájában.
+
+## 2. A felvétel elkészítése
+
+A végeredmény minősége leginkább a felvételen múlik.
+
+**Támogatott:** a Signal, a WhatsApp és a Viber Android-os, **álló** nézete. A Signalnál a világos és a sötét téma, magyar és angol felülettel. A WhatsApp- és a Viber-profil csak szintetikus felületen van beállítva, ezért ezeknél még alaposabban ellenőrizzen.
+
+**Nem támogatott:** fekvő tájolás, egyedi háttérkép (tapéta), a kijelző lefényképezése vagy külső kamerás felvétele, iOS, más alkalmazások.
+
+**Tanácsok:**
+- Használja a telefon beépített képernyőfelvevőjét.
+- Lassan, egyenletesen görgessen, egy irányban. A túl gyors görgetés hiányt okozhat.
+- Egy felvételben egy beszélgetést rögzítsen.
+- Ne vágja, ne méretezze át, és ne küldje át olyan alkalmazáson, amely újratömöríti a videót.
+- Tartsa meg az eredeti fájlt változatlanul.
+- Ha a felvétel fekete lesz, a chatalkalmazás képernyővédelmi beállítása tilthatja a rögzítést.
+
+Elfogadott fájlok: MP4, MOV, MKV, PNG, JPG.
+
+## 3. Gyors kezdés
+
+A program mappájában a `samples` alatt van egy szintetikus bemutató videó, ezzel kockázat nélkül kipróbálhatja a teljes folyamatot.
+
+1. **Ügy → Új ügy…** – válasszon egy üres mappát.
+2. **Bizonyíték felvétele…** – válassza ki a videót.
+3. Jelölje ki a bizonyítékot, válassza a **signal-android** profilt, majd **Feldolgozás**.
+4. Lépjen végig az ellenőrizendő üzeneteken (**Alt+↓**), javítson, majd **Jóváhagyás**.
+5. A bal alsó **Export** dobozban válasszon formátumot, majd **Export**.
+
+A nyelvet a **Nyelv**, a sötét vagy világos megjelenést a **Téma** menüben válthatja; a beállítás megmarad.
+
+### A főablak
+
+| Rész | Tartalom |
 | --- | --- |
-| ? nem ellenőrzött | a rekonstrukció nem jelzett bizonytalanságot, de senki nem ellenőrizte |
-| ! ellenőrizendő | bizonytalanság (pl. csak részben látszott, alacsony OCR-bizonyosság), vagy mentett, de még nem jóváhagyott javítás |
-| ✔ ellenőrzött / ellenőrzött, javított | jóváhagyva (változtatás nélkül / javítással) |
+| bal oldal | bizonyítékok, feldolgozás, export |
+| közép | **Pontos képkocka** és **Videó** fül |
+| jobb oldal | szűrők, üzenetlista, szerkesztő, források, előzmény |
+
+## 4. Ügy, bizonyíték, feldolgozás
+
+1. Az **ügy** egy mappa. Minden ide kerül: a bizonyíték munkapéldánya, a képkockák, a kivágások, az adatbázis, a napló és az exportok. Meglévő ügyet az **Ügy → Ügy megnyitása…** nyit meg; induláskor a program az utoljára használtat tölti be.
+2. **Bizonyíték felvételekor** az eredeti fájl csak olvasásra nyílik meg. A program SHA-256 lenyomatot számol, és a munkapéldányon dolgozik.
+3. **Feldolgozás előtt** állítsa be:
+   - **Profil:** a felvételen látható alkalmazás (`signal-android`, `whatsapp-android`, `viber-android`). A program ezt nem ismeri fel magától. A `generic` profil nem keres üzenetbuborékokat, ezért átirat készítésére nem alkalmas.
+   - **OCR-nyelvek:** alapértelmezés `hun,eng`.
+4. A haladás az alsó állapotsorban látszik. A **Megszakítás** leállítja a feladatot; újraindításkor a kész lépéseket nem végzi el újra.
+
+## 5. Ellenőrzés és javítás
+
+Az üzenetek buborékként jelennek meg, mindegyiken látszik a státusza:
+
+| Státusz | Jelentés |
+| --- | --- |
+| ? nem ellenőrzött | a program nem jelzett bizonytalanságot, de még senki nem nézte meg |
+| ! ellenőrizendő | bizonytalan (pl. csak részben látszott, alacsony felismerési bizonyosság), vagy mentett, de még nem jóváhagyott javítás |
+| ✔ ellenőrzött / ellenőrzött, javított | jóváhagyva, változtatás nélkül vagy javítással |
 | ✖ olvashatatlan · ⊘ kizárt | vizsgálói döntés |
 
-**Szűrés:** státusz, irány, szöveg (ékezet nélkül is) és dátum szerint. A számlálók státuszonként mutatják az üzenetek számát.
+A „nem ellenőrzött” nem jelent hibátlant.
 
-**Navigáció:**
+**Szűrés:** státusz, irány, szöveg (ékezet nélkül is) és dátum (ÉÉÉÉ-HH-NN) szerint.
+
+**Billentyűk:**
 
 | Billentyű | Művelet |
 | --- | --- |
@@ -47,87 +134,92 @@ A jobb oldalon az üzenetek buborékként jelennek meg. Minden üzenet mellett s
 | Alt+→ / Alt+← | következő / előző képkocka |
 | Ctrl+S | mentés |
 
-### A forrás ellenőrzése
+### A forrás megtekintése
 
-Üzenet kiválasztásakor középen a **pontos képkocka** jelenik meg, a forrásbuborék kiemelve; a nézet odagörget.
-- A források listájából másik forrás választható, majd **Ugrás a forrásra**.
-- A **Videó** fülön a lejátszó a forrás idejére ugrik. Ez a pozicionálás közelítő; a bizonyíték mindig a pontos képkocka.
+Ha kiválaszt egy üzenetet, középen megjelenik a **pontos képkocka**, rajta kiemelve a forrásbuborék.
 
-### Javítás
+- Ha több forrás van, a **Források** listából választhat, majd **Ugrás a forrásra**.
+- A **Videó** fülön a lejátszó a forrás idejére ugrik. Ez csak közelítő; a bizonyíték mindig a pontos képkocka.
 
-1. A **Nyers OCR** mező a felismert szöveget mutatja; ez nem szerkeszthető, és megmarad.
-2. A **Munkaváltozat** mezőben javítsa a szöveget (ékezetek, sortörések).
-   - A feladó, a látható idő és az irány is javítható.
-   - A nem igazolható adat „ismeretlen”-nek jelölhető.
-3. Írjon **indoklást**, majd **Mentés**. A mentett javítás „ellenőrizendő” marad.
-4. Ellenőrzés után **Jóváhagyás**. A mentés és a jóváhagyás szándékosan két lépés.
+### Javítás lépései
 
-**Egyéb műveletek:**
+1. A **Nyers OCR** mező a felismert szöveg. Nem szerkeszthető, és megmarad.
+2. A **Munkaváltozat** mezőben javítsa a szöveget. A **Feladó**, az **Irány** és a **Látható idő** is javítható; ami nem állapítható meg, az „ismeretlen”.
+3. Írjon **indoklást** (kötelező), majd **Mentés**.
+4. Ellenőrzés után **Jóváhagyás**. A mentés és a jóváhagyás szándékosan két külön lépés.
 
-| Művelet | Használat |
+### További műveletek
+
+| Művelet | Mire való |
 | --- | --- |
-| Kizárás | Téves felismerés (nem chatüzenet). Nem törlés: visszavonható. |
-| Eredeti visszaállítása | A rekonstrukció eredményére állítja vissza; új eseményként naplózódik. |
-| Összevonás | Két kijelölt, szomszédos üzenet (Ctrl+kattintás). Például ha egy üzenet tévesen két részre esett, vagy ugyanaz kétszer szerepel. |
-| Szétválasztás | A munkaváltozat szövegében egy csak `---` tartalmú sor jelöli a határt. |
-| ▲ Fel / ▼ Le | Sorrend javítása. |
-| Hiányzó üzenet felvétele | Húzzon téglalapot a buborékra a képkockán, írja be a szövegét és irányát, majd **Felvétel a kijelölt után**. Az új üzenet forrása a kijelölt terület. |
-| Kijelöltek jóváhagyása… | Csak előnézet után fut; minden üzenet külön naplózódik. |
+| Kizárás | téves felismerés (nem chatüzenet); nem törlés, visszavonható |
+| Eredeti visszaállítása | vissza a program eredeti eredményére |
+| Összevonás | két szomszédos üzenet (Ctrl+kattintás), ha egy üzenet két részre esett vagy kétszer szerepel |
+| Szétválasztás | ha két üzenet egybeolvadt: a munkaváltozatban egy csak `---` tartalmú sorral jelölje a határt |
+| ▲ Fel / ▼ Le | sorrend javítása |
+| Hiányzó üzenet felvétele | húzzon téglalapot a buborékra a képkockán, írja be a szöveget és az irányt, majd **Felvétel a kijelölt után** |
+| Kijelöltek jóváhagyása… | előnézet után hagyja jóvá a kijelölteket |
 
-**Védelem:**
-- Mentetlen módosításnál a program üzenetváltáskor és kilépéskor rákérdez.
-- Ha az üzenetet közben más is módosította, a program betölti a friss állapotot, de az Ön szerkesztését megtartja; ellenőrizze, majd mentse újra.
+Minden módosítás látszik az **Előzmény** részben: ki, mikor, mit és miért változtatott. Mentetlen módosításnál a program rákérdez, mielőtt elvetné.
 
-Minden módosítás előzménye a **Előzmény** részben látható: ki, mikor, mit és miért változtatott.
+## 6. Export és annak ellenőrzése
 
-## 3a. AI-javaslatok (opcionális, M10)
-
-Az **AI** menüben bekapcsolható. Alapból kikapcsolt; kikapcsolva a program semmilyen AI-kérést nem küld.
-
-Feltétel: a gépen fut az Ollama a MiniCPM-OCR modellel (`127.0.0.1:11434`). Az FCT modellt nem tölt le, és csak a helyi gépre csatlakozik.
-
-- **Javaslat kérése:** a kijelölt üzenet forráskivágását a modell felolvassa. A javaslat külön listában jelenik meg; a nyers OCR és a munkaváltozat nem változik.
-- **Gyanújelzések** (pirossal):
-  - `repetition`: ismétlődő szöveg;
-  - `prompt_echo`: a kérés szövegét írta vissza;
-  - `text_where_ocr_empty`: az OCR üres, a modell mégis írt valamit;
-  - `much_longer_than_ocr`: jóval hosszabb, mint az OCR-szöveg;
-  - `truncated`: a kimenet a korlátnál megszakadt.
-
-  A jelzés nélküli javaslat is lehet hibás.
-- **Átvétel:** csak a kivágással összevetve, indoklással. Az átvétel **mentés, nem jóváhagyás** (az üzenet „ellenőrizendő” lesz); az előzményben az AI-eredet és a modell látszik.
-- **Elutasítás:** indoklással; az üzenet nem változik.
-
-**Figyelem:** a mérés szerint a modell a magyar ő/ű betűt gyakran ó/ö, ü betűre cseréli, és üres kivágásra szöveget talál ki (docs/AI.md). Ékezetes szövegnél a hagyományos OCR a megbízhatóbb.
-
-CLI: `python -m fct_engine ai status|suggest|list|accept|reject` (lásd `--help`).
-
-## 4. Export
-
-1. Válassza ki a formátumot (HTML, JSON, CSV, TXT) és a változatot:
+1. Válasszon **formátumot** (HTML, JSON, CSV, TXT) és **változatot**:
 
    | Változat | Tartalom |
    | --- | --- |
    | munkaváltozat | minden üzenet a státuszával |
-   | csak jóváhagyott | csak a jóváhagyott üzenetek; a program részlegesként jelöli |
-   | nyers OCR | a review előtti állapot |
+   | csak jóváhagyott | csak a jóváhagyott üzenetek; a program részlegesnek jelöli |
+   | nyers OCR | az ellenőrzés előtti állapot |
    | összehasonlító | a munkaváltozat a nyers értékkel együtt |
 
-2. **Export** – adja meg a fájlnevet. Létező fájlt a program nem ír felül.
-3. A fájl mellé `.manifest.json` kerül, a fájlok SHA-256 lenyomatával, és mellé a review-előzmény is.
+2. Nyomja meg az **Export** gombot, és adja meg a fájlnevet. Meglévő fájlt a program nem ír felül. Az elkészült fájl útvonala az állapotsorban jelenik meg.
+3. A fájl mellé `.manifest.json` kerül a lenyomatokkal, valamint a módosítások előzménye.
 
-**Ellenőrzés a címzettnél:**
+A **RÉSZLEGES export** jelzés azt jelenti, hogy nem minden tartalom van benne (például a felvételen lefedetlen szakasz van, vagy csak a jóváhagyottakat exportálta).
+
+A HTML export a forrásképekre hivatkozik, nem tartalmazza őket. Ha a képek is kellenek a címzettnek, az ügymappa szerkezetét is át kell adni.
+
+**Az export épségének ellenőrzése** (PowerShell, a program mappájából; a telepített változat alapértelmezett helye `%LOCALAPPDATA%\Programs\FCT`):
 
 ```powershell
-FCT-check.cmd                     # a csomag önellenőrzése
-python -m fct_engine verify-export --manifest <export>.manifest.json
+$env:PYTHONPATH = "$PWD\engine;$PWD\site"
+.\python\python.exe -m fct_engine verify-export --manifest "D:\ugy\exports\export.html.manifest.json"
 ```
 
-## 5. Hibaelhárítás
+## 7. AI-javaslatok (nem kötelező)
+
+Alapból kikapcsolt, az **AI** menüben kapcsolható be. A program AI nélkül is teljes értékű.
+
+Feltétele, hogy a gépen fusson az Ollama a MiniCPM-OCR modellel (`127.0.0.1:11434`). Az FCT modellt nem tölt le, és csak a helyi géphez csatlakozik.
+
+- **Javaslat kérése:** a modell felolvassa a kijelölt üzenet képkivágását. A nyers OCR és a munkaváltozat nem változik.
+- **Átvétel:** csak a kivágással összevetve, indoklással. Ez mentés, nem jóváhagyás.
+- **Elutasítás:** indoklással.
+
+**Figyelem:** a modell tévedhet, és szöveget is kitalálhat. A magyar ő/ű betűt gyakran elrontja. A pirossal jelölt gyanújelzéseket vegye komolyan, de a jelzés nélküli javaslat is lehet hibás. Részletek: `AI.md`.
+
+## 8. Hibaelhárítás
 
 | Jelenség | Teendő |
 | --- | --- |
-| Piros sáv: „A feldolgozómotor leállt” | **Motor újraindítása**. Ha ismétlődik, futtassa: `FCT-check.cmd`. |
-| A feldolgozás „részleges” | A felvételben lefedetlen szakasz van (pl. túl gyors görgetés). Ellenőrizze a hiányokat, vagy készítsen lassabb felvételt. |
-| Sok „ellenőrizendő” üzenet | Rossz képminőség vagy nem támogatott felület. Támogatott: a Signal, a WhatsApp és a Viber Android álló felülete (a választott profilnak egyeznie kell a felvétellel). |
-| Az ffprobe vagy a Tesseract nem található | Lásd docs/RELEASE.md, előfeltételek. |
+| A program nem indul, .NET-et kér | telepítse a .NET 10 **Desktop** Runtime-ot |
+| Az ffprobe nem található | futtassa újra a telepítőt a letöltés bejelölésével, vagy másolja az ffmpeg.exe és ffprobe.exe fájlt a `tools\ffmpeg` mappába |
+| A Tesseract nem található | telepítse az alapértelmezett helyre |
+| Piros sáv: „A feldolgozómotor leállt” | **Motor újraindítása**; ha ismétlődik, futtassa a `FCT-check.cmd` fájlt |
+| A feldolgozás „részleges” | a felvételben lefedetlen szakasz van (pl. túl gyors görgetés); ellenőrizze, vagy készítsen lassabb felvételt |
+| Sok az „ellenőrizendő” üzenet | gyenge képminőség, rossz profil vagy nem támogatott felület |
+| Hiányzik vagy kétszer szerepel egy üzenet | vesse össze a képkockákkal; **Hiányzó üzenet felvétele** vagy **Összevonás** |
+
+Hibát a [GitHub Issues](https://github.com/DarkHeadShadow/Forensic-Chat-Transcriber/issues) oldalon jelezhet. **Ne csatoljon valódi beszélgetést, képernyőképet vagy ügymappát:** az oldal nyilvános.
+
+## 9. Adatvédelem és eltávolítás
+
+- A program nem küld adatot a hálózatra. A telepítő csak akkor tölt le, ha ezt bejelöli.
+- Az **ügymappa** a teljes felvételt és az üzeneteket tartalmazza, titkosítás nélkül. Kezelje úgy, mint magát a bizonyítékot.
+- A beállítások (utolsó ügy, nyelv, téma) helye: `%APPDATA%\FCT`.
+- Eltávolítás: **Windows Gépház → Alkalmazások**. Az ügymappák megmaradnak; ha nincs rájuk szükség, külön törölje őket.
+
+## Licenc
+
+A kiadott csomag egésze GPL-3.0 szerint terjeszthető; az FCT saját forráskódja Apache-2.0. Részletek a program mappájában: `LICENSE-PACKAGE.txt`.

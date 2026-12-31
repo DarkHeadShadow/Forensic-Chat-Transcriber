@@ -196,7 +196,8 @@ def main() -> int:
     check_tessdata(target / "models" / "tessdata")
     docs = target / "docs"
     docs.mkdir()
-    for name in ("RELEASE.md", "USER_GUIDE.md", "THIRD_PARTY.md", "DESKTOP.md", "REVIEW.md",
+    for name in ("RELEASE.md", "USER_GUIDE.md", "USER_GUIDE.en.md",
+                 "THIRD_PARTY.md", "DESKTOP.md", "REVIEW.md",
                  "EXPORT.md", "FORENSIC_POLICY.md", "SECURITY.md"):
         shutil.copy2(ROOT / "docs" / name, docs / name)
     shutil.copytree(ROOT / "docs" / "sbom", docs / "sbom")

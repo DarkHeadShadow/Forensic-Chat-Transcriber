@@ -27,7 +27,7 @@ Az FCT Apache-2.0 licencű ([LICENSE](LICENSE)). A kiadott csomag tartalmazza a 
 - Rekonstrukció: [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md)
 - Kézi javítás és keresés: [docs/REVIEW.md](docs/REVIEW.md); export és manifest: [docs/EXPORT.md](docs/EXPORT.md)
 - Grafikus felület és IPC: [docs/DESKTOP.md](docs/DESKTOP.md)
-- Felhasználói útmutató: [docs/USER_GUIDE.md](docs/USER_GUIDE.md); kiadás (alpha): [docs/RELEASE.md](docs/RELEASE.md)
+- Használati útmutató: [magyar](docs/USER_GUIDE.md), [English](docs/USER_GUIDE.en.md); kiadás (alpha): [docs/RELEASE.md](docs/RELEASE.md)
 - Benchmark-módszertan: [docs/BENCHMARK.md](docs/BENCHMARK.md); licencek és SBOM: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)
 - Döntések: [docs/adr/](docs/adr/)
 
