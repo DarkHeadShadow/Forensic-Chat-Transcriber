@@ -1,6 +1,6 @@
-# FCT 0.1.0-alpha.2 – kiadási leírás
+# FCT 0.1.0 – kiadási leírás
 
-**Státusz: alpha.** A csomag helyben készül (`scripts/build_alpha.py`), a kiadott alpha binárisok a GitHub Release oldalon vannak; PyAV-val épültek, ezért a csomag egésze GPL-3.0 szerint terjeszthető (licenses/). Éles ügyadat feldolgozására nem validált.
+**Státusz: első végleges kiadás (0.1.0), szűk hatókörrel.** A csomag helyben készül (`scripts/build_alpha.py`), a kiadott binárisok a GitHub Release oldalon vannak; PyAV-val épültek, ezért a csomag egésze GPL-3.0 szerint terjeszthető (licenses/). Éles ügyadat feldolgozására nem validált.
 
 ## 1. Mit tartalmaz
 
@@ -12,7 +12,7 @@
 - **Offline működés.** Futásidőben nincs hálózati forgalom, telemetria, felhős OCR vagy modellletöltés. Teszt bizonyítja: a teljes lánc lefut letiltott hálózattal (`tests/integration/test_m8_offline.py`), és a motorban nincs hálózati modul.
 - **AI csak opcionálisan.** A program AI nélkül teljes funkcionalitású. Az M10 AI-javaslat alapból kikapcsolt; helyi futtatót (Ollama) és modellt igényel, ezeket a csomag nem tartalmazza (docs/AI.md).
 
-## 2. A csomag felépítése (`dist/FCT-0.1.0a2/`)
+## 2. A csomag felépítése (`dist/FCT-0.1.0/`)
 
 | Mappa / fájl | Tartalom |
 | --- | --- |
@@ -35,7 +35,7 @@
 
 ## 4. Telepítés és offline telepítési teszt (VM)
 
-1. Másolja a `FCT-0.1.0a2.zip` fájlt a célgépre, és ellenőrizze a ZIP SHA-256 lenyomatát (a build kiírja).
+1. Másolja a `FCT-0.1.0.zip` fájlt a célgépre, és ellenőrizze a ZIP SHA-256 lenyomatát (a build kiírja).
 2. Csomagolja ki egy írható mappába.
 3. Futtassa: `FCT-check.cmd`. Minden sor `[OK]` kell legyen.
 4. Indítsa: `FCT.cmd`.
@@ -52,7 +52,7 @@ A gate szkript: `scripts/release_gate.py`; a jelentés: `docs/release/alpha-gate
 | Rész | Tartalom | Következmény |
 | --- | --- | --- |
 | Kritikus kapu (kötelező) | integritás, provenance, offline, XSS/CSV, ismétlődő üzenet, kézi javítás és a GUI smoke teszt (forrásra ugrás, javítás, export, újranyitás) | mind sikeres, kihagyás nélkül |
-| Célértékek (plan.md 10.) | a teljes e2e benchmark ([docs/BENCHMARK.md](BENCHMARK.md)) | az elmaradt célok alpha korlátozásként jelölve |
+| Célértékek (plan.md 10.) | a teljes e2e benchmark ([docs/BENCHMARK.md](BENCHMARK.md)) | az elmaradt célok korlátozásként jelölve |
 
 **Eredmény (2026-12-31):**
 - **Kritikus kapu: TELJESÜL.** Egyetlen engedélyezett, indokolt kihagyás van: a symlink teszt, mert jogosultság nélkül nem hozható létre symlink; ugyanezt a junction-teszt lefedi.
@@ -74,12 +74,12 @@ A gate szkript: `scripts/release_gate.py`; a jelentés: `docs/release/alpha-gate
 - [ ] Javítás, mentés, jóváhagyás; kilépés mentetlen módosítással (figyelmeztetés); újranyitás.
 - [ ] Export (HTML) megnyitása böngészőben: státuszok, figyelmeztetés, logó; `verify-export` → ép.
 
-## 7. Ismert korlátok (alpha)
+## 7. Ismert korlátok
 
 - **Valódi felvétel:** a pontosság csak szintetikus Signal-szerű felületen mért. Egy valódi Signal-felvétel 90 másodperces részletén hibakeresés és javítás történt (CHANGELOG), referencia-átirat nélkül; valódi felvételen mért pontosság ezért nem állítható.
 - **Támogatott profil:** Signal Android, álló, világos/sötét téma, HU/EN. Nem támogatott: tapéta, kijelzőfotó, fekvő tájolás, iOS, más messengerek (M9).
 - **Mérés:** a benchmark elmaradt céljai a gate-jelentésben szerepelnek. A szegmensek összekapcsolása kézi döntés; a valódi DPI-ellenőrzés és a VM-teszt kézi lépés.
 - **Licenc:** a forráskód Apache-2.0 (LICENSE, NOTICE); az arculatra a licenc nem terjed ki. A kiadott csomag tartalmazza a PyAV-ot, ezért egésze GPL-3.0 szerint terjeszthető, a források mellékelésével (ADR 0005 módosítása). Az ffmpeg/ffprobe program nem része; a telepítő kérésre, ellenőrzött forrásból tölti le (docs/COMPONENTS.md).
-- **Kiadás:** a 0.1.0-alpha.2 csomag a release gate sikeres futása után, a kiadás címkéjének kódjából épült.
+- **Kiadás:** a 0.1.0 csomag a release gate sikeres futása után, a kiadás címkéjének kódjából épült.
 - **Név:** az „FCT – Forensic Chat Transcriber” név ideiglenes, védjegy szempontjából nem tisztázott (docs/NAMING.md).
 - **Csomagolás:** kicsomagolható mappa és Inno Setup telepítő (`installer/FCT.iss`); a telepítő a fejlesztői gépen és Windows Sandboxban kipróbálva.

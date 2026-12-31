@@ -1,6 +1,6 @@
 # Külön telepítendő komponensek (PyAV, FFmpeg)
 
-> A 0.1.0-alpha.2 kiadott csomag a PyAV-ot **tartalmazza** (GPL-3.0, lásd `licenses/`); ennek telepítője csak az ffmpeg-et és ffprobe-ot tölti le. Az alábbi, PyAV-ra vonatkozó leírás a PyAV nélkül épített csomagra érvényes.
+> A 0.1.0 kiadott csomag a PyAV-ot **tartalmazza** (GPL-3.0, lásd `licenses/`); ennek telepítője csak az ffmpeg-et és ffprobe-ot tölti le. Az alábbi, PyAV-ra vonatkozó leírás a PyAV nélkül épített csomagra érvényes.
 
 Az FCT csomag szándékosan **nem tartalmaz GPL-es kódot**, ezért az FCT saját licence az Apache-2.0 lehet (ADR 0005).
 

@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** alpha (0.1.0-alpha.2), M0–M10 kész: parancssor, Windows grafikus felület (`FCT.exe`) és telepítő-forrás. A pontosság csak szintetikus adaton mért. Valódi Signal-felvételen eddig egy rövid részleten volt hibakeresés, referencia-átirat nélkül, ezért **a program éles ügyadat feldolgozására nem alkalmas** (lásd [STATUS.md](STATUS.md) és [docs/RELEASE.md](docs/RELEASE.md)). Az alpha binárisok a Releases oldalon vannak; a csomag egésze GPL-3.0 szerint terjeszthető ([licenses/](licenses/)), a saját forráskód Apache-2.0.
+> **Állapot:** 0.1.0, M0–M10 kész: parancssor, Windows grafikus felület (`FCT.exe`) és telepítő-forrás. A pontosság csak szintetikus adaton mért. Valódi Signal-felvételen eddig egy rövid részleten volt hibakeresés, referencia-átirat nélkül, ezért **a program éles ügyadat feldolgozására nem alkalmas** (lásd [STATUS.md](STATUS.md) és [docs/RELEASE.md](docs/RELEASE.md)). A binárisok a Releases oldalon vannak; a csomag egésze GPL-3.0 szerint terjeszthető ([licenses/](licenses/)), a saját forráskód Apache-2.0.
 
 ## Előfeltételek (telepített programhoz)
 
@@ -27,7 +27,7 @@ Az FCT Apache-2.0 licencű ([LICENSE](LICENSE)). A kiadott csomag tartalmazza a 
 - Rekonstrukció: [docs/RECONSTRUCTION.md](docs/RECONSTRUCTION.md)
 - Kézi javítás és keresés: [docs/REVIEW.md](docs/REVIEW.md); export és manifest: [docs/EXPORT.md](docs/EXPORT.md)
 - Grafikus felület és IPC: [docs/DESKTOP.md](docs/DESKTOP.md)
-- Használati útmutató: [magyar](docs/USER_GUIDE.md), [English](docs/USER_GUIDE.en.md); kiadás (alpha): [docs/RELEASE.md](docs/RELEASE.md)
+- Használati útmutató: [magyar](docs/USER_GUIDE.md), [English](docs/USER_GUIDE.en.md); kiadási leírás: [docs/RELEASE.md](docs/RELEASE.md)
 - Benchmark-módszertan: [docs/BENCHMARK.md](docs/BENCHMARK.md); licencek és SBOM: [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)
 - Döntések: [docs/adr/](docs/adr/)
 

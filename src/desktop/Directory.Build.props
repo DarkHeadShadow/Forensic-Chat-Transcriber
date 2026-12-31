@@ -15,9 +15,9 @@
     <Deterministic>true</Deterministic>
     <Company>FCT</Company>
     <Product>FCT – Forensic Chat Transcriber</Product>
-    <!-- Célkiadás: v0.1.0-alpha (plan.md); az assembly-verzió numerikus. -->
+    <!-- Kiadás: v0.1.0; az assembly-verzió numerikus. -->
     <Version>0.1.0</Version>
-    <InformationalVersion>0.1.0-alpha.2</InformationalVersion>
+    <InformationalVersion>0.1.0</InformationalVersion>
     <NeutralLanguage>hu-HU</NeutralLanguage>
     <SatelliteResourceLanguages>hu;en</SatelliteResourceLanguages>
   </PropertyGroup>

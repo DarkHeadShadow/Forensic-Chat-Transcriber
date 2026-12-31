@@ -4,12 +4,12 @@
 
 | Csoport | Eredmény | Összegzés |
 | --- | --- | --- |
-| integritás (bizonyíték, hash, audit lánc, migráció, verify) | ✔ | 72 passed, 1 skipped, 15 subtests passed in 1.73s |
-| provenance (forráshivatkozás, kivágás-hash, export-manifest) | ✔ | 16 passed in 35.25s |
-| offline (nincs hálózati modul, teljes lánc tiltott hálózattal) | ✔ | 3 passed in 8.42s |
-| XSS / CSV injection | ✔ | 2 passed in 0.37s |
-| ismétlődő üzenetek (azonos „OK”, visszagörgetés) | ✔ | 17 passed in 36.93s |
-| kézi javítás (plan.md 15. elfogadási tesztek) | ✔ | 17 passed in 1.48s |
+| integritás (bizonyíték, hash, audit lánc, migráció, verify) | ✔ | 72 passed, 1 skipped, 15 subtests passed in 1.54s |
+| provenance (forráshivatkozás, kivágás-hash, export-manifest) | ✔ | 16 passed in 30.50s |
+| offline (nincs hálózati modul, teljes lánc tiltott hálózattal) | ✔ | 3 passed in 6.84s |
+| XSS / CSV injection | ✔ | 2 passed in 0.36s |
+| ismétlődő üzenetek (azonos „OK”, visszagörgetés) | ✔ | 17 passed in 37.26s |
+| kézi javítás (plan.md 15. elfogadási tesztek) | ✔ | 17 passed in 1.49s |
 | desktop: IPC, felület, UI Automation smoke (forrásra ugrás, javítás, export, újranyitás) | ✔ | Összesen: 24 · sikeres: 24 · hibás: 0 · kihagyva: 0 |
 
 Engedélyezett, indokolt kihagyások (minden más kihagyás bukás):

@@ -17,7 +17,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fct_engine"
-version = "0.1.0a2"
+version = "0.1.0"
 description = "Forensic Chat Transcriber – offline chat-videó feldolgozómotor"
 # A setuptools csak a csomaggyökéren belüli fájlt fogad el leírásként.
 readme = "README.md"

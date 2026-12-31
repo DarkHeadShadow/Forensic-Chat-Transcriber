@@ -1,11 +1,11 @@
-# FCT – user guide (alpha)
+# FCT – user guide (0.1.0)
 
 [Magyar változat](USER_GUIDE.md)
 
 FCT (Forensic Chat Transcriber) reconstructs the readable messages from a screen recording of a chat. For every message it shows the video frame the message came from. The program works on your own computer and does not send the recording anywhere.
 
 > **Important.**
-> - **Alpha version, for trying out. Not suitable for processing real case data:** its accuracy has only been measured on synthetic (artificially generated) samples.
+> - **Not suitable for processing real case data:** its accuracy has only been measured on synthetic (artificially generated) samples.
 > - FCT reconstructs the messages **visible** in the recording. It does not restore a messenger database and does not fill in missing content.
 > - An export is **not automatically an authenticated record**. Recognition can be wrong, so compare every important message with its source image.
 

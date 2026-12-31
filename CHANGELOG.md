@@ -4,6 +4,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+## [0.1.0] – 2026-12-31
+
+Az első végleges kiadás; a működés a 0.1.0-alpha.2-vel azonos.
+
 ### Hozzáadva
 
 - Használati útmutató telepítéssel és felvételi tanácsokkal, magyarul (`docs/USER_GUIDE.md`) és angolul (`docs/USER_GUIDE.en.md`).

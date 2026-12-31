@@ -1,11 +1,11 @@
-# FCT – használati útmutató (alpha)
+# FCT – használati útmutató (0.1.0)
 
 [English version](USER_GUIDE.en.md)
 
 Az FCT (Forensic Chat Transcriber) egy chatet mutató képernyőfelvételből visszaállítja az olvasható üzeneteket. Minden üzenetnél megmutatja, a felvétel melyik képkockáján látható. A program a saját gépén dolgozik, a felvételt nem küldi el sehova.
 
 > **Fontos.**
-> - **Alpha változat, kipróbálásra. Éles ügyadat feldolgozására nem alkalmas:** a pontosságát csak szintetikus (mesterségesen készített) mintán mérték.
+> - **Éles ügyadat feldolgozására nem alkalmas:** a pontosságát csak szintetikus (mesterségesen készített) mintán mérték.
 > - Az FCT a felvételen **látható** üzeneteket rekonstruálja. Nem állít vissza messenger-adatbázist, és nem pótol hiányzó tartalmat.
 > - Az export **nem automatikusan hiteles jegyzőkönyv**. A felismerés hibázhat, ezért minden fontos üzenetet vessen össze a forrásképpel.
 
