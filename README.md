@@ -8,13 +8,13 @@ Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból
 
 ## Előfeltételek (telepített programhoz)
 
-Az FCT Apache-2.0 licencű ([LICENSE](LICENSE)). A telepítő a következőket **nem** tartalmazza; hiányukra a telepítő figyelmeztet:
+Az FCT Apache-2.0 licencű ([LICENSE](LICENSE)). A kiadott csomag tartalmazza a PyAV-ot (videódekódolás). A telepítő a következőket **nem** tartalmazza; hiányukra figyelmeztet:
 
 | Előfeltétel | Mire kell | Honnan |
 | --- | --- | --- |
 | .NET 10 Desktop Runtime | a grafikus felület (`FCT.exe`) indulásához | https://dotnet.microsoft.com/download/dotnet/10.0 |
 | Tesseract OCR magyar és angol nyelvi adatokkal | szövegfelismerés | https://github.com/UB-Mannheim/tesseract/wiki |
-| PyAV és ffmpeg/ffprobe | videófeldolgozás | a telepítő kérésre letölti, SHA-256 ellenőrzéssel ([docs/COMPONENTS.md](docs/COMPONENTS.md)) |
+| ffmpeg/ffprobe | videófeldolgozás | a telepítő kérésre letölti, SHA-256 ellenőrzéssel ([docs/COMPONENTS.md](docs/COMPONENTS.md)) |
 
 ## Dokumentáció
 

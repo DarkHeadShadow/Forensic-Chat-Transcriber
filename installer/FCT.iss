@@ -6,7 +6,8 @@
 ;   - a dist\FCT-<verzió> csomag másolása (rendszergazdai jog nélkül, felhasználói
 ;     mappába), a LICENSE megjelenítése;
 ;   - OPCIONÁLISAN (alapból kikapcsolt feladat), a felhasználó kifejezett
-;     kérésére: a külön telepítendő komponensek (PyAV, ffmpeg/ffprobe)
+;     kérésére: a külön telepítendő komponensek (ffmpeg/ffprobe, és PyAV, ha
+;     a csomag nélküle épült)
 ;     letöltése a components.json-ban rögzített forrásból, a rögzített SHA-256
 ;     lenyomat ellenőrzésével. Eltérő lenyomatnál a letöltés hibát ad, és a
 ;     komponens NEM kerül telepítésre. Más hálózati forgalom nincs.
@@ -18,6 +19,14 @@
 ; =============================================================================
 
 #define AppVersion "0.1.0a1"
+
+; Ha a csomag PyAV-val épült (build_alpha.py --with-pyav), a telepítő csak az ffmpeg-et tölti le.
+#ifexist "..\dist\FCT-" + AppVersion + "\site\av\__init__.py"
+  #define HasPyav
+  #define ComponentsText "ffmpeg és ffprobe letöltése (videófeldolgozáshoz; kb. 115 MB, SHA-256 ellenőrzéssel; GPL-es program)"
+#else
+  #define ComponentsText "Videófeldolgozási komponensek letöltése (PyAV, ffmpeg; kb. 140 MB, a components.json szerinti SHA-256 ellenőrzéssel; GPL-es részeket tartalmaznak, lásd NOTICE)"
+#endif
 
 #define PyavUrl "https://files.pythonhosted.org/packages/32/5a/743a83666ded197df8b9957e2800bef9a39d52b23be2ca211bbd14b5fb22/av-19.0.2-cp312-abi3-win_amd64.whl"
 #define PyavSha256 "3ce5a1d7b916d13c16ac58f1756f0fee4af2d53f02bc1403e18550b50d375a22"
@@ -58,7 +67,7 @@ Type: filesandordirs; Name: "{app}\tools"
 
 [Tasks]
 ; Alapból kikapcsolt: a letöltés csak kifejezett kérésre történik.
-Name: "components"; Description: "Videófeldolgozási komponensek letöltése (PyAV, ffmpeg; kb. 140 MB, a components.json szerinti SHA-256 ellenőrzéssel; GPL-es részeket tartalmaznak, lásd NOTICE)"; Flags: unchecked
+Name: "components"; Description: "{#ComponentsText}"; Flags: unchecked
 
 [Code]
 var
@@ -151,12 +160,17 @@ end;
 
 procedure InstallComponents;
 var
-  Wheel, Bundle, Extracted: String;
+#ifndef HasPyav
+  Wheel: String;
+#endif
+  Bundle, Extracted: String;
   CopyCode: Integer;
 begin
   DownloadPage.Clear;
   { A harmadik paraméter a kötelező SHA-256: eltérésnél a letöltés hibával áll le. }
+#ifndef HasPyav
   DownloadPage.Add('{#PyavUrl}', 'av.zip', '{#PyavSha256}');
+#endif
   DownloadPage.Add('{#FfmpegUrl}', 'ffmpeg.zip', '{#FfmpegSha256}');
   DownloadPage.Show;
   try
@@ -172,9 +186,11 @@ begin
     DownloadPage.Hide;
   end;
   { A PyAV kerékcsomag zip: a site mappába kicsomagolva a PYTHONPATH része. }
+#ifndef HasPyav
   Wheel := ExpandConstant('{tmp}\av.zip');
   if not Unzip(Wheel, ExpandConstant('{app}\site')) then
     SuppressibleMsgBox('A PyAV kicsomagolása nem sikerült.', mbError, MB_OK, IDOK);
+#endif
   Bundle := ExpandConstant('{tmp}\ffmpeg.zip');
   Extracted := ExpandConstant('{tmp}\ffmpeg-extracted');
   if Unzip(Bundle, Extracted) then
