@@ -41,6 +41,36 @@ from fct_engine import __version__  # noqa: E402
 #: Futásidejű közvetlen függőségek (src/engine/pyproject.toml).
 RUNTIME = {"av", "numpy", "opencv-python-headless"}
 
+#: A bináris csomagba kerülő, nem pip-csomagként nyilvántartott komponensek
+#: (név, verzió, licenc, megjegyzés). A PyAV könyvtárainak verziói a pyav-ffmpeg
+#: 9.0.2-1 build rögzített forráslistájából valók; a PyAV vagy az OpenCV frissítésekor
+#: ezt a listát is frissíteni kell.
+_PYAV = "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+BUNDLED = [
+    ("CPython értelmező és standard könyvtár (python/)", "3.13", "PSF-2.0",
+     "licencszöveg: python/LICENSE.txt"),
+    ("FFmpeg az OpenCV-ben (opencv_videoio_ffmpeg DLL)", "9.0.2", "LGPL-2.1-or-later",
+     "licencszöveg: site/cv2/LICENSE-3RD-PARTY.txt; benne libvpx, aom, OpenH264-illesztés"),
+    ("OpenBLAS és GCC futtatókönyvtárak (numpy.libs)", "a numpy kerékcsomag szerint",
+     "BSD-3-Clause; GPL-3.0 with GCC exception",
+     "licencszöveg: site/numpy-*.dist-info/licenses/"),
+    ("x264", "b35605ac", "GPL-2.0-or-later", _PYAV),
+    ("x265", "4.3", "GPL-2.0-or-later", _PYAV),
+    ("LAME (bwlame)", "3.101.0", "LGPL-2.0-or-later", _PYAV),
+    ("libiconv", "1.19", "LGPL-2.1-or-later", _PYAV),
+    ("dav1d", "1.5.4", "BSD-2-Clause", _PYAV),
+    ("SVT-AV1", "4.2.0", "BSD-3-Clause-Clear", _PYAV),
+    ("libvpx", "1.17.0", "BSD-3-Clause", _PYAV),
+    ("libwebp", "1.6.0", "BSD-3-Clause", _PYAV),
+    ("libvmaf", "3.2.1", "BSD-2-Clause-Patent", _PYAV),
+    ("Opus", "1.6.1", "BSD-3-Clause", _PYAV),
+    ("libpng", "1.6.58", "libpng-2.0", _PYAV),
+    ("libvpl", "2.16.0", "MIT", _PYAV),
+    ("zlib", "MSYS2", "Zlib", _PYAV),
+    ("libgcc, libstdc++, winpthread", "MSYS2",
+     "GPL-3.0 with GCC exception; MIT", _PYAV),
+]
+
 #: Fejlesztői közvetlen függőségek.
 DEV = {"pillow", "pytest", "ruff", "mypy"}
 
@@ -133,16 +163,18 @@ def main() -> int:
     tools = [
         ("ffprobe / ffmpeg (külső program)", _tool_version(["ffprobe", "-version"]) or "nem található",  # noqa: E501
          "GPL-3.0 (a gyan.dev „essentials” build)", "FIGYELMET IGÉNYEL: terjesztéshez LGPL build vagy jogi döntés"),  # noqa: E501
+        *BUNDLED,
         ("FFmpeg a PyAV-ban (beépített)", ffav.get("version", "?"),
          f"saját bevallás: {ffav.get('license', '?')}",
-         f"FIGYELMET IGÉNYEL: a konfiguráció GPL-es könyvtárakat is említ ({ffav.get('gpl_related_flags')})"),  # noqa: E501
+         f"GPL-es könyvtárakkal épült ({ffav.get('gpl_related_flags')}); a PyAV-os csomag egésze GPL-3.0 (licenses/)"),  # noqa: E501
         ("Tesseract OCR (külső program)", "5.5.3", "Apache-2.0", "–"),
         ("Tesseract nyelvi adatok (hun, eng, osd; tessdata_fast)", "lásd docs/DEPENDENCIES.md",
          "Apache-2.0", "modell-lenyomatok a profilban rögzítve"),
         (".NET 10 Desktop Runtime (FCT.exe futtatása)", "10.0.x", "MIT", "keretrendszer-függő FCT.exe; NuGet csomag nincs"),  # noqa: E501
         ("PaddleOCR / PaddlePaddle (opcionális, külön környezet)", "3.7.0 / 3.3.1", "Apache-2.0",
          "csak összehasonlító motor; nem része az alpha csomagnak"),
-        ("FCT arculati csomag (assets/)", "jóváhagyott", "saját készítésű, AI-val generált; az Apache-2.0-tól elkülönítve",
+        ("FCT arculati csomag (assets/)", "jóváhagyott",
+         "saját készítésű, AI-val generált; az Apache-2.0-tól elkülönítve",
          "változatlan, SHA256SUMS szerint ellenőrzött"),
         # M10: opcionális AI – külső, a felhasználó által telepített futtató és
         # modell; egyik sem része a csomagnak, az FCT nem tölti le (ADR 0004).

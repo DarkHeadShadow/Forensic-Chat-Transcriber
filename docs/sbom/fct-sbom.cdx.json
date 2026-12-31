@@ -1,10 +1,10 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
- "serialNumber": "urn:uuid:fe6cc4a1-7a50-422d-b755-94b97e1f1f15",
+ "serialNumber": "urn:uuid:cbd09fd9-f834-45e5-bd03-71ffff2d5a31",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-11-30T09:48:11Z",
+  "timestamp": "2026-12-31T00:43:46Z",
   "component": {
    "type": "application",
    "name": "FCT – Forensic Chat Transcriber",
@@ -377,6 +377,312 @@
   },
   {
    "type": "application",
+   "name": "CPython értelmező és standard könyvtár (python/)",
+   "version": "3.13",
+   "licenses": [
+    {
+     "license": {
+      "name": "PSF-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "licencszöveg: python/LICENSE.txt"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "FFmpeg az OpenCV-ben (opencv_videoio_ffmpeg DLL)",
+   "version": "9.0.2",
+   "licenses": [
+    {
+     "license": {
+      "name": "LGPL-2.1-or-later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "licencszöveg: site/cv2/LICENSE-3RD-PARTY.txt; benne libvpx, aom, OpenH264-illesztés"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "OpenBLAS és GCC futtatókönyvtárak (numpy.libs)",
+   "version": "a numpy kerékcsomag szerint",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause; GPL-3.0 with GCC exception"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "licencszöveg: site/numpy-*.dist-info/licenses/"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "x264",
+   "version": "b35605ac",
+   "licenses": [
+    {
+     "license": {
+      "name": "GPL-2.0-or-later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "x265",
+   "version": "4.3",
+   "licenses": [
+    {
+     "license": {
+      "name": "GPL-2.0-or-later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "LAME (bwlame)",
+   "version": "3.101.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "LGPL-2.0-or-later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libiconv",
+   "version": "1.19",
+   "licenses": [
+    {
+     "license": {
+      "name": "LGPL-2.1-or-later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "dav1d",
+   "version": "1.5.4",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-2-Clause"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "SVT-AV1",
+   "version": "4.2.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause-Clear"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libvpx",
+   "version": "1.17.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libwebp",
+   "version": "1.6.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libvmaf",
+   "version": "3.2.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-2-Clause-Patent"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "Opus",
+   "version": "1.6.1",
+   "licenses": [
+    {
+     "license": {
+      "name": "BSD-3-Clause"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libpng",
+   "version": "1.6.58",
+   "licenses": [
+    {
+     "license": {
+      "name": "libpng-2.0"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libvpl",
+   "version": "2.16.0",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "zlib",
+   "version": "MSYS2",
+   "licenses": [
+    {
+     "license": {
+      "name": "Zlib"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "libgcc, libstdc++, winpthread",
+   "version": "MSYS2",
+   "licenses": [
+    {
+     "license": {
+      "name": "GPL-3.0 with GCC exception; MIT"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "a PyAV av.libs mappájában vagy az FFmpeg-DLL-ekbe építve"
+    }
+   ]
+  },
+  {
+   "type": "application",
    "name": "FFmpeg a PyAV-ban (beépített)",
    "version": "9.0.2",
    "licenses": [
@@ -389,7 +695,7 @@
    "properties": [
     {
      "name": "fct:note",
-     "value": "FIGYELMET IGÉNYEL: a konfiguráció GPL-es könyvtárakat is említ (--enable-libx265 --enable-libx264)"
+     "value": "GPL-es könyvtárakkal épült (--enable-libx265 --enable-libx264); a PyAV-os csomag egésze GPL-3.0 (licenses/)"
     }
    ]
   },
@@ -480,6 +786,42 @@
     {
      "name": "fct:note",
      "value": "változatlan, SHA256SUMS szerint ellenőrzött"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "Ollama (opcionális, külső program; M10)",
+   "version": "0.40.17",
+   "licenses": [
+    {
+     "license": {
+      "name": "MIT"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "nem része a csomagnak; csak loopback címen érjük el (ADR 0004)"
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "MiniCPM-OCR 1.0 GGUF modell (opcionális; M10)",
+   "version": "Q4_K_M, lenyomat `1e5957df…`",
+   "licenses": [
+    {
+     "license": {
+      "name": "Apache-2.0 (OpenBMB)"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "fct:note",
+     "value": "nem része a csomagnak; az FCT nem tölti le"
     }
    ]
   }

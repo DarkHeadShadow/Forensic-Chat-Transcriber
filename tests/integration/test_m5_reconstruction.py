@@ -106,6 +106,16 @@ def test_gold_reconstruction(case: CaseHandle, recording: tuple[Path, list[str]]
     # A vágás új szegmenst nyit; a második chat egyik üzenete sem kerül az elsőbe.
     assert len(segments) >= 2, texts_by_segment
     first = texts_by_segment[0]
+    # A nézetablak szélén épp csak látszó, szöveg nélküli szelet is üzenet marad (nincs
+    # tartalomvesztés), de csak a szegmens szélén állhat, és „partial_only” jelzést kap.
+    # Szöveg híján nem párosítható az arany sorral, ezért a sorrendpróbából kimarad.
+    flags = [r[0] or "" for r in case.conn.execute(
+        "SELECT reconstruction_flags_json FROM messages WHERE conversation_id = ? "
+        "ORDER BY order_index", (segments[0]["conversation_id"],))]
+    slivers = [i for i, text in enumerate(first) if not text.strip()]
+    assert all(i in (0, len(first) - 1) and "partial_only" in flags[i] for i in slivers), (
+        slivers, flags)
+    first = [text for text in first if text.strip()]
     second_texts = {m.lines[0] for m in SECOND}
     assert not any(t.split("\n")[0] in second_texts for t in first)
 
