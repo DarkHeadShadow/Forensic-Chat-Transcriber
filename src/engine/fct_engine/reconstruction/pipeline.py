@@ -92,7 +92,7 @@ JOB_KIND = "reconstruct"
 #: 4 (M9, második kör): illesztéshez tartalmi bizonyíték kell; az elveszett vezető
 #: számjegyű idő nem kemény ellentmondás; ékezet nélküli szövegösszevetés; az üzenet
 #: ideje a nézetek többségi ideje.
-RECON_VERSION = 5
+RECON_VERSION = 6
 
 #: Óra:perc a lábléc-szövegben (pl. ``9:07``, ``23.59``). Az óra előtt nem állhat
 #: számjegy; a perc után viszont betű vagy számjegy is: az OCR a kézbesítési

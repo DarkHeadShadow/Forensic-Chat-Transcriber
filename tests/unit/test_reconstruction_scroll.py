@@ -118,3 +118,28 @@ def test_textless_photos_are_not_merged_without_measurement() -> None:
     frames = [_view("f1", [_msg("a1", 500, has_attachment=True)], None),
               _view("f2", [_msg("x2", 630, has_attachment=True)], None)]
     assert len(reconstruct(frames)) == 2
+
+
+def test_content_alignment_refreshes_cut_positions() -> None:
+    """Tartalmi illesztés után a korábban csonkán látott elem helye a teljes nézeté lesz.
+
+    Különben a később felül levágva látott darab nem talál rá, és másodszor is
+    üzenetként kerül be (benchmark, 19. videó).
+    """
+    first = "jövő héten beszélünk"
+    second = "hozom a papírokat"
+    cut = Item(key="b1", kind="message", top=1100, bottom=H, direction="incoming",
+               partial_bottom=True, lines=(first,))
+    whole = Item(key="b2", kind="message", top=600, bottom=860, direction="incoming",
+                 lines=(first, second))
+    tail = Item(key="b3", kind="message", top=0, bottom=160, direction="incoming",
+                partial_top=True, lines=(second,))
+    frames = [
+        _view("f1", [_msg("a1", 800, "holnap tízkor találkozunk"), cut], None),
+        _view("f2", [_msg("a2", 300, "holnap tízkor találkozunk"), whole], None),
+        _view("f3", [tail], -700),
+    ]
+    segments = reconstruct(frames)
+    assert len(segments) == 1
+    assert [[i.key for _, i in e.sources] for e in segments[0].entities] == [
+        ["a1", "a2"], ["b1", "b2", "b3"]]

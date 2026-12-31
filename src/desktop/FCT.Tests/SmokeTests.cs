@@ -288,28 +288,45 @@ public static class SmokeTests
         // bejárása nagyon lassú lenne).
         foreach (var dialog in Dialogs(app))
         {
-            var texts = dialog.FindAll(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
-            var message = string.Join(" | ", texts.Cast<AutomationElement>().Select(t => t.Current.Name));
-            throw new AssertException($"váratlan párbeszédablak: {dialog.Current.Name}: {message}");
+            string description;
+            try
+            {
+                var texts = dialog.FindAll(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
+                var message = string.Join(" | ", texts.Cast<AutomationElement>().Select(t => t.Current.Name));
+                description = $"{dialog.Current.Name}: {message}";
+            }
+            catch (ElementNotAvailableException)
+            {
+                continue; // Közben bezárult – a következő próbálkozás újra ellenőriz.
+            }
+            throw new AssertException($"váratlan párbeszédablak: {description}");
         }
     }
 
     /// <summary>A folyamat párbeszédablakai: felső szinten, vagy (tulajdonolt ablakként) a főablak alatt.</summary>
-    private static IEnumerable<AutomationElement> Dialogs(App app)
+    private static IEnumerable<AutomationElement> Dialogs(App app) =>
+        TopLevel(app).SelectMany(DialogsOf);
+
+    /// <summary>Egy felső szintű ablak párbeszédablakai. A rövid életű ablakok (menü, súgóbuborék)
+    /// a felsorolás és a lekérdezés között eltűnhetnek – ezek kimaradnak.</summary>
+    private static List<AutomationElement> DialogsOf(AutomationElement top)
     {
-        var dialogClass = new PropertyCondition(AutomationElement.ClassNameProperty, "#32770");
-        foreach (var top in TopLevel(app))
+        var found = new List<AutomationElement>();
+        try
         {
             if (top.Current.ClassName == "#32770")
             {
-                yield return top;
+                found.Add(top);
             }
-            foreach (AutomationElement owned in top.FindAll(TreeScope.Children, dialogClass))
-            {
-                yield return owned;
-            }
+            var dialogClass = new PropertyCondition(AutomationElement.ClassNameProperty, "#32770");
+            found.AddRange(top.FindAll(TreeScope.Children, dialogClass).Cast<AutomationElement>());
         }
+        catch (ElementNotAvailableException)
+        {
+            // Az ablak közben eltűnt.
+        }
+        return found;
     }
 
     private static IEnumerable<AutomationElement> TopLevel(App app) =>

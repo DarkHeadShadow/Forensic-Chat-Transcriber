@@ -678,7 +678,12 @@ def place(segment: Segment, positions: dict[int, _Position], offset: float,
 
 def _anchor(frame: FrameView, entities: list[Entity], positions: dict[int, _Position],
             fallback: float) -> float:
-    """Tartalmi illesztés után a képkocka eltolása, és az új entitások helye."""
+    """Tartalmi illesztés után a képkocka eltolása, és az entitások helye.
+
+    Az új entitás helyet kap; a csak csonkán ismert entitás helyét a teljes
+    nézet felülírja (mint a mért görgetés ágában), különben egy későbbi,
+    másik végén levágott darab nem találna rá.
+    """
     known = [(item, positions[id(e)]) for item, e in zip(frame.items, entities, strict=True)
              if id(e) in positions]
     shifts = sorted(
@@ -687,7 +692,10 @@ def _anchor(frame: FrameView, entities: list[Entity], positions: dict[int, _Posi
             if not item.partial_bottom and not p.partial_bottom])
     offset = shifts[len(shifts) // 2] if shifts else fallback
     for item, entity in zip(frame.items, entities, strict=True):
-        positions.setdefault(id(entity), _Position.of(item, offset))
+        place_now = positions.get(id(entity))
+        if place_now is None or (
+                (place_now.partial_top or place_now.partial_bottom) and not item.partial):
+            positions[id(entity)] = _Position.of(item, offset)
     return offset
 
 

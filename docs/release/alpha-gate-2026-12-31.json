@@ -5,7 +5,7 @@
   {
    "group": "integritás (bizonyíték, hash, audit lánc, migráció, verify)",
    "ok": true,
-   "summary": "72 passed, 1 skipped, 15 subtests passed in 1.97s",
+   "summary": "72 passed, 1 skipped, 15 subtests passed in 1.39s",
    "targets": [
     "tests/unit/test_hashing.py",
     "tests/unit/test_ingest.py",
@@ -22,7 +22,7 @@
   {
    "group": "provenance (forráshivatkozás, kivágás-hash, export-manifest)",
    "ok": true,
-   "summary": "16 passed in 21.33s",
+   "summary": "16 passed in 21.20s",
    "targets": [
     "tests/unit/test_export.py",
     "tests/integration/test_m6_end_to_end.py",
@@ -33,7 +33,7 @@
   {
    "group": "offline (nincs hálózati modul, teljes lánc tiltott hálózattal)",
    "ok": true,
-   "summary": "3 passed in 5.63s",
+   "summary": "3 passed in 5.13s",
    "targets": [
     "tests/integration/test_m8_offline.py"
    ],
@@ -42,7 +42,7 @@
   {
    "group": "XSS / CSV injection",
    "ok": true,
-   "summary": "2 passed in 0.33s",
+   "summary": "2 passed in 0.37s",
    "targets": [
     "tests/unit/test_export.py::test_html_is_escaped_self_contained_and_branded",
     "tests/unit/test_export.py::test_csv_formula_injection_and_bom"
@@ -52,7 +52,7 @@
   {
    "group": "ismétlődő üzenetek (azonos „OK”, visszagörgetés)",
    "ok": true,
-   "summary": "17 passed in 26.64s",
+   "summary": "17 passed in 26.51s",
    "targets": [
     "tests/unit/test_reconstruction_align.py",
     "tests/integration/test_m5_reconstruction.py",
@@ -63,7 +63,7 @@
   {
    "group": "kézi javítás (plan.md 15. elfogadási tesztek)",
    "ok": true,
-   "summary": "17 passed in 1.51s",
+   "summary": "17 passed in 1.43s",
    "targets": [
     "tests/unit/test_review.py",
     "tests/unit/test_ipc_worker.py"
@@ -88,27 +88,27 @@
    "target": "< 0.02",
    "met": true,
    "detail": {
-    "samples": 413,
-    "chars": 16522,
+    "samples": 414,
+    "chars": 16550,
     "char_errors": 20,
     "cer": 0.0012,
-    "words": 3091,
+    "words": 3097,
     "word_errors": 15,
-    "wer": 0.0049
+    "wer": 0.0048
    }
   },
   {
    "metric": "Üzenet-recall (kiválasztott képkockák)",
-   "value": 0.9976,
+   "value": 1.0,
    "target": "> 0.98",
    "met": true,
    "detail": {
-    "k": 413,
+    "k": 414,
     "n": 414,
-    "value": 0.9976,
+    "value": 1.0,
     "ci95": [
-     0.9864,
-     0.9996
+     0.9908,
+     1.0
     ]
    }
   },
@@ -118,8 +118,8 @@
    "target": "> 0.99",
    "met": true,
    "detail": {
-    "k": 413,
-    "n": 413,
+    "k": 414,
+    "n": 414,
     "value": 1.0,
     "ci95": [
      0.9908,
@@ -134,7 +134,7 @@
    "met": true,
    "detail": {
     "k": 0,
-    "n": 415,
+    "n": 414,
     "value": 0.0,
     "ci95": [
      0.0,
@@ -148,8 +148,8 @@
    "target": "> 0.99",
    "met": true,
    "detail": {
-    "k": 383,
-    "n": 383,
+    "k": 384,
+    "n": 384,
     "value": 1.0,
     "ci95": [
      0.9901,
@@ -163,8 +163,8 @@
    "target": ">= 1.0",
    "met": true,
    "detail": {
-    "k": 420,
-    "n": 420,
+    "k": 419,
+    "n": 419,
     "value": 1.0,
     "ci95": [
      0.9909,

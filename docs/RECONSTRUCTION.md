@@ -180,3 +180,5 @@ Egységtesztek (`tests/unit/test_reconstruction_align.py`, 12 eset): A B C / B C
 - a küszöbök egyetlen valós felvétel 90 másodperces részletén és szintetikus adaton ellenőrzöttek;
 - a nem támogatott layoutú képkocka továbbra is szegmenshatár;
 - ha a layout két fotót egy dobozba von, azt az illesztés nem választja szét.
+
+**`RECON_VERSION = 6`:** tartalmi illesztés után a csak csonkán ismert elem helyét a teljes nézet felülírja. Enélkül egy később, a másik végén levágva látott darab új üzenetként jelent meg (benchmark, 19. videó).

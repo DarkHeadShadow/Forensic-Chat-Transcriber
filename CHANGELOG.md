@@ -4,6 +4,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+### Javítva – téves szétválasztás (`RECON_VERSION = 6`)
+
+- Tartalmi illesztés után a csonkán látott üzenet helye a teljes nézetből frissül; a később levágva látott darab nem kerül be másodszor.
+
 ### Javítva – valós Signal-felvételen talált hibák
 
 - Layout (Signal adapter 0.3.1; WhatsApp és Viber 0.1.1):
