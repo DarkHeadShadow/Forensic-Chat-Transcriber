@@ -4,9 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) ajánlás
 
 ## [Nem kiadott]
 
+## [0.1.0-alpha.2] – 2026-12-31
+
 ### Javítva – téves szétválasztás (`RECON_VERSION = 6`)
 
 - Tartalmi illesztés után a csonkán látott üzenet helye a teljes nézetből frissül; a később levágva látott darab nem kerül be másodszor.
+- A felületpróba nem bukik el, ha egy rövid életű ablak a párbeszédablakok keresése közben eltűnik.
 
 ### Javítva – valós Signal-felvételen talált hibák
 

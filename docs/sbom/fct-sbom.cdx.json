@@ -1,14 +1,14 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.5",
- "serialNumber": "urn:uuid:cbd09fd9-f834-45e5-bd03-71ffff2d5a31",
+ "serialNumber": "urn:uuid:1093f1a2-90b1-4661-adfc-eb8706ca9b55",
  "version": 1,
  "metadata": {
-  "timestamp": "2026-12-31T00:43:46Z",
+  "timestamp": "2026-12-31T10:24:06Z",
   "component": {
    "type": "application",
    "name": "FCT – Forensic Chat Transcriber",
-   "version": "0.1.0a1"
+   "version": "0.1.0a2"
   },
   "tools": [
    {

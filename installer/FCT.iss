@@ -18,7 +18,7 @@
 ; components.json-nal; változtatásukhoz mindkettőt frissíteni kell.
 ; =============================================================================
 
-#define AppVersion "0.1.0a1"
+#define AppVersion "0.1.0a2"
 
 ; Ha a csomag PyAV-val épült (build_alpha.py --with-pyav), a telepítő csak az ffmpeg-et tölti le.
 #ifexist "..\dist\FCT-" + AppVersion + "\site\av\__init__.py"

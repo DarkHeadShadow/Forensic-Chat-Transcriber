@@ -13,7 +13,7 @@ egyik licenc alá sem (NOTICE).
 
 Forráskód (ugyanott, ahonnan a csomag letölthető, a GitHub Release oldalon):
   - a harmadik féltől származó GPL/LGPL könyvtárak megfelelő forrása és build
-    szkriptjei: FCT-0.1.0a1-third-party-sources.zip;
+    szkriptjei: FCT-0.1.0a2-third-party-sources.zip;
   - az FCT forrása: https://github.com/DarkHeadShadow/Forensic-Chat-Transcriber
     (a kiadás címkéje).
 

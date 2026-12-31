@@ -17,7 +17,7 @@
     <Product>FCT – Forensic Chat Transcriber</Product>
     <!-- Célkiadás: v0.1.0-alpha (plan.md); az assembly-verzió numerikus. -->
     <Version>0.1.0</Version>
-    <InformationalVersion>0.1.0-alpha.1</InformationalVersion>
+    <InformationalVersion>0.1.0-alpha.2</InformationalVersion>
     <NeutralLanguage>hu-HU</NeutralLanguage>
     <SatelliteResourceLanguages>hu;en</SatelliteResourceLanguages>
   </PropertyGroup>

@@ -4,7 +4,7 @@
 
 Offline eszköz képernyőfelvételek és lefényképezett kijelzők videóiból látható chat üzenetek forráshoz visszavezethető rekonstrukciójára (szöveg, irány, dátum/idő, sorrend, csatolmányok, reakciók). **Nem** eredeti messenger adatbázis visszaállítása, és nem pótol hiányzó tartalmat.
 
-> **Állapot:** alpha (0.1.0-alpha.1), M0–M10 kész: parancssor, Windows grafikus felület (`FCT.exe`) és telepítő-forrás. A pontosság csak szintetikus adaton mért. Valódi Signal-felvételen eddig egy rövid részleten volt hibakeresés, referencia-átirat nélkül, ezért **a program éles ügyadat feldolgozására nem alkalmas** (lásd [STATUS.md](STATUS.md) és [docs/RELEASE.md](docs/RELEASE.md)). Az alpha binárisok a Releases oldalon vannak; a csomag egésze GPL-3.0 szerint terjeszthető ([licenses/](licenses/)), a saját forráskód Apache-2.0.
+> **Állapot:** alpha (0.1.0-alpha.2), M0–M10 kész: parancssor, Windows grafikus felület (`FCT.exe`) és telepítő-forrás. A pontosság csak szintetikus adaton mért. Valódi Signal-felvételen eddig egy rövid részleten volt hibakeresés, referencia-átirat nélkül, ezért **a program éles ügyadat feldolgozására nem alkalmas** (lásd [STATUS.md](STATUS.md) és [docs/RELEASE.md](docs/RELEASE.md)). Az alpha binárisok a Releases oldalon vannak; a csomag egésze GPL-3.0 szerint terjeszthető ([licenses/](licenses/)), a saját forráskód Apache-2.0.
 
 ## Előfeltételek (telepített programhoz)
 

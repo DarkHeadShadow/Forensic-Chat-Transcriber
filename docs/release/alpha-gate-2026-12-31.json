@@ -5,7 +5,7 @@
   {
    "group": "integritás (bizonyíték, hash, audit lánc, migráció, verify)",
    "ok": true,
-   "summary": "72 passed, 1 skipped, 15 subtests passed in 1.39s",
+   "summary": "72 passed, 1 skipped, 15 subtests passed in 1.73s",
    "targets": [
     "tests/unit/test_hashing.py",
     "tests/unit/test_ingest.py",
@@ -22,7 +22,7 @@
   {
    "group": "provenance (forráshivatkozás, kivágás-hash, export-manifest)",
    "ok": true,
-   "summary": "16 passed in 21.20s",
+   "summary": "16 passed in 35.25s",
    "targets": [
     "tests/unit/test_export.py",
     "tests/integration/test_m6_end_to_end.py",
@@ -33,7 +33,7 @@
   {
    "group": "offline (nincs hálózati modul, teljes lánc tiltott hálózattal)",
    "ok": true,
-   "summary": "3 passed in 5.13s",
+   "summary": "3 passed in 8.42s",
    "targets": [
     "tests/integration/test_m8_offline.py"
    ],
@@ -52,7 +52,7 @@
   {
    "group": "ismétlődő üzenetek (azonos „OK”, visszagörgetés)",
    "ok": true,
-   "summary": "17 passed in 26.51s",
+   "summary": "17 passed in 36.93s",
    "targets": [
     "tests/unit/test_reconstruction_align.py",
     "tests/integration/test_m5_reconstruction.py",
@@ -63,7 +63,7 @@
   {
    "group": "kézi javítás (plan.md 15. elfogadási tesztek)",
    "ok": true,
-   "summary": "17 passed in 1.43s",
+   "summary": "17 passed in 1.48s",
    "targets": [
     "tests/unit/test_review.py",
     "tests/unit/test_ipc_worker.py"

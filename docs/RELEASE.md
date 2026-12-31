@@ -1,4 +1,4 @@
-# FCT 0.1.0-alpha.1 – kiadási leírás
+# FCT 0.1.0-alpha.2 – kiadási leírás
 
 **Státusz: alpha.** A csomag helyben készül (`scripts/build_alpha.py`), a kiadott alpha binárisok a GitHub Release oldalon vannak; PyAV-val épültek, ezért a csomag egésze GPL-3.0 szerint terjeszthető (licenses/). Éles ügyadat feldolgozására nem validált.
 
@@ -12,7 +12,7 @@
 - **Offline működés.** Futásidőben nincs hálózati forgalom, telemetria, felhős OCR vagy modellletöltés. Teszt bizonyítja: a teljes lánc lefut letiltott hálózattal (`tests/integration/test_m8_offline.py`), és a motorban nincs hálózati modul.
 - **AI csak opcionálisan.** A program AI nélkül teljes funkcionalitású. Az M10 AI-javaslat alapból kikapcsolt; helyi futtatót (Ollama) és modellt igényel, ezeket a csomag nem tartalmazza (docs/AI.md).
 
-## 2. A csomag felépítése (`dist/FCT-0.1.0a1/`)
+## 2. A csomag felépítése (`dist/FCT-0.1.0a2/`)
 
 | Mappa / fájl | Tartalom |
 | --- | --- |
@@ -35,7 +35,7 @@
 
 ## 4. Telepítés és offline telepítési teszt (VM)
 
-1. Másolja a `FCT-0.1.0a1.zip` fájlt a célgépre, és ellenőrizze a ZIP SHA-256 lenyomatát (a build kiírja).
+1. Másolja a `FCT-0.1.0a2.zip` fájlt a célgépre, és ellenőrizze a ZIP SHA-256 lenyomatát (a build kiírja).
 2. Csomagolja ki egy írható mappába.
 3. Futtassa: `FCT-check.cmd`. Minden sor `[OK]` kell legyen.
 4. Indítsa: `FCT.cmd`.
@@ -54,12 +54,12 @@ A gate szkript: `scripts/release_gate.py`; a jelentés: `docs/release/alpha-gate
 | Kritikus kapu (kötelező) | integritás, provenance, offline, XSS/CSV, ismétlődő üzenet, kézi javítás és a GUI smoke teszt (forrásra ugrás, javítás, export, újranyitás) | mind sikeres, kihagyás nélkül |
 | Célértékek (plan.md 10.) | a teljes e2e benchmark ([docs/BENCHMARK.md](BENCHMARK.md)) | az elmaradt célok alpha korlátozásként jelölve |
 
-**Eredmény (2026-11-30):**
+**Eredmény (2026-12-31):**
 - **Kritikus kapu: TELJESÜL.** Egyetlen engedélyezett, indokolt kihagyás van: a symlink teszt, mert jogosultság nélkül nem hozható létre symlink; ugyanezt a junction-teszt lefedi.
 - **Célértékek:** mind teljesülnek, a szintetikus készleten:
   - recall és precision 100% (414/414);
   - téves összevonás 0/414;
-  - CER 0,13%;
+  - CER 0,12%;
   - forráslefedettség 100%.
 - **Fenntartás:** a téves összevonás <0,1%-os célja ekkora mintán statisztikailag nem igazolható (95% CI felső határa 0,9%).
 
@@ -80,6 +80,6 @@ A gate szkript: `scripts/release_gate.py`; a jelentés: `docs/release/alpha-gate
 - **Támogatott profil:** Signal Android, álló, világos/sötét téma, HU/EN. Nem támogatott: tapéta, kijelzőfotó, fekvő tájolás, iOS, más messengerek (M9).
 - **Mérés:** a benchmark elmaradt céljai a gate-jelentésben szerepelnek. A szegmensek összekapcsolása kézi döntés; a valódi DPI-ellenőrzés és a VM-teszt kézi lépés.
 - **Licenc:** a forráskód Apache-2.0 (LICENSE, NOTICE); az arculatra a licenc nem terjed ki. A kiadott csomag tartalmazza a PyAV-ot, ezért egésze GPL-3.0 szerint terjeszthető, a források mellékelésével (ADR 0005 módosítása). Az ffmpeg/ffprobe program nem része; a telepítő kérésre, ellenőrzött forrásból tölti le (docs/COMPONENTS.md).
-- **Bináris kiadás előtt nyitott:** a csomag újraépítése a jelenlegi kóddal; a release gate újrafuttatása (utoljára M8-ban futott); a docs/THIRD_PARTY.md kiegészítése a csomagolt Pythonnal és az OpenCV FFmpeg-könyvtárával.
+- **Kiadás:** a 0.1.0-alpha.2 csomag a release gate sikeres futása után, a kiadás címkéjének kódjából épült.
 - **Név:** az „FCT – Forensic Chat Transcriber” név ideiglenes, védjegy szempontjából nem tisztázott (docs/NAMING.md).
 - **Csomagolás:** kicsomagolható mappa és Inno Setup telepítő (`installer/FCT.iss`); a telepítő a fejlesztői gépen és Windows Sandboxban kipróbálva.

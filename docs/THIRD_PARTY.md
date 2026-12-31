@@ -1,6 +1,6 @@
 # Harmadik féltől származó komponensek és licencek
 
-Előállítva: 2026-12-31 · `scripts/generate_sbom.py` · fct_engine 0.1.0a1 · SBOM: [sbom/fct-sbom.cdx.json](sbom/fct-sbom.cdx.json) (SHA-256 `82965c0b01daa973…`)
+Előállítva: 2026-12-31 · `scripts/generate_sbom.py` · fct_engine 0.1.0a2 · SBOM: [sbom/fct-sbom.cdx.json](sbom/fct-sbom.cdx.json) (SHA-256 `f61260f029a039ef…`)
 
 > A licencadat a komponensek saját metaadata; ez nem jogi vélemény. A „FIGYELMET IGÉNYEL” tételekről terjesztés előtt emberi (jogi) döntés szükséges.
 
